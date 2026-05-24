@@ -40,8 +40,9 @@ export class HistoryPanel {
       <div class="history-grid">
 
         <!-- 7-day chart -->
-        <div class="history-chart-wrap">
-          <canvas id="history-chart" width="420" height="80" aria-label="7-day browsing activity chart"></canvas>
+        <div class="history-chart-wrap" style="grid-column:1/-1">
+          <p class="history-section__label" style="margin-bottom:var(--space-3)">Activity — Last 7 Days</p>
+          <canvas id="history-chart" width="780" height="72" aria-label="7-day browsing activity chart"></canvas>
         </div>
 
         <!-- Top sites -->

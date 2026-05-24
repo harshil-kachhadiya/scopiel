@@ -1,10 +1,22 @@
 import { wallpaperModule, PRESETS } from '@/modules/wallpaper'
 import { themeEngine } from '@/modules/themeEngine'
 import { toastManager } from '@/utils/ToastManager'
+import type { WallpaperTheme, WallpaperCategory, WallpaperEntry } from '@/modules/wallpaper'
+
+const CATEGORY_LABELS: Record<WallpaperCategory, string> = {
+  nature:   '🌿 Nature',
+  space:    '🌌 Space',
+  city:     '🌃 City',
+  abstract: '🎨 Abstract',
+  art:      '🖼 Art',
+  gradient: '✦ Gradients',
+}
 
 export class WallpaperPicker {
   private readonly overlay: HTMLElement
-  private readonly panel: HTMLElement
+  private readonly panel:   HTMLElement
+  private themeFilter:    WallpaperTheme | 'all' = 'all'
+  private categoryFilter: WallpaperCategory | 'all' = 'all'
 
   constructor() {
     this.overlay = document.createElement('div')
@@ -15,6 +27,33 @@ export class WallpaperPicker {
 
     this.panel = document.createElement('div')
     this.panel.className = 'modal wallpaper-picker'
+    this.overlay.appendChild(this.panel)
+
+    this.overlay.addEventListener('click', (e) => { if (e.target === this.overlay) this.close() })
+  }
+
+  open(): void {
+    this.render()
+    document.body.appendChild(this.overlay)
+    requestAnimationFrame(() => this.overlay.classList.add('modal-overlay--visible'))
+  }
+
+  close(): void {
+    this.overlay.classList.remove('modal-overlay--visible')
+    this.overlay.addEventListener('transitionend', () => this.overlay.remove(), { once: true })
+  }
+
+  private render(): void {
+    const filtered = PRESETS.filter(p =>
+      (this.themeFilter === 'all'    || p.theme    === this.themeFilter) &&
+      (this.categoryFilter === 'all' || p.category === this.categoryFilter)
+    )
+
+    const categories = [...new Set(PRESETS
+      .filter(p => this.themeFilter === 'all' || p.theme === this.themeFilter)
+      .map(p => p.category)
+    )]
+
     this.panel.innerHTML = `
       <div class="modal__header">
         <h3 class="modal__title">Wallpaper</h3>
@@ -25,80 +64,116 @@ export class WallpaperPicker {
         </button>
       </div>
 
-      <div class="wallpaper-picker__grid">
-        ${PRESETS.map(p => `
-          <button
-            class="wallpaper-swatch ${wallpaperModule.getCurrent().id === p.id ? 'wallpaper-swatch--active' : ''}"
-            data-id="${p.id}"
-            aria-label="${p.name}"
-            style="background:${p.background}"
-          >
-            <span class="wallpaper-swatch__label">${p.name}</span>
+      <!-- Dark / Light filter -->
+      <div class="wp-theme-tabs">
+        ${['all','dark','light'].map(t => `
+          <button class="wp-theme-tab ${this.themeFilter === t ? 'wp-theme-tab--active' : ''}"
+                  data-theme="${t}">
+            ${t === 'all' ? '✦ All' : t === 'dark' ? '🌙 Dark' : '☀️ Light'}
           </button>
         `).join('')}
       </div>
 
-      <div class="wallpaper-picker__upload">
-        <label class="btn btn--ghost wallpaper-upload-label" aria-label="Upload custom wallpaper">
+      <!-- Category pills -->
+      <div class="wp-category-pills">
+        <button class="wp-cat-pill ${this.categoryFilter === 'all' ? 'wp-cat-pill--active' : ''}"
+                data-cat="all">All</button>
+        ${categories.map(c => `
+          <button class="wp-cat-pill ${this.categoryFilter === c ? 'wp-cat-pill--active' : ''}"
+                  data-cat="${c}">${CATEGORY_LABELS[c]}</button>
+        `).join('')}
+      </div>
+
+      <!-- Wallpaper grid -->
+      <div class="wp-grid">
+        ${filtered.length === 0
+          ? `<p style="grid-column:1/-1;text-align:center;color:var(--color-text-muted);padding:var(--space-8)">No wallpapers found.</p>`
+          : filtered.map(w => this.wallpaperCard(w)).join('')
+        }
+      </div>
+
+      <!-- Upload -->
+      <div class="wp-upload-row">
+        <label class="btn btn--ghost wp-upload-label" aria-label="Upload custom wallpaper">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-            <polyline points="17 8 12 3 7 8"/>
-            <line x1="12" y1="3" x2="12" y2="15"/>
+            <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
           </svg>
           Upload your photo
-          <input type="file" accept="image/*" id="wallpaper-upload" style="display:none" aria-hidden="true"/>
+          <input type="file" accept="image/*" id="wp-upload-input" style="display:none" aria-hidden="true"/>
         </label>
-        <p class="wallpaper-picker__hint">JPG, PNG, WebP — max 10MB</p>
+        <span class="wp-hint">JPG, PNG, WebP · max 10MB</span>
       </div>
     `
-    this.overlay.appendChild(this.panel)
 
-    // Close
-    this.panel.querySelector('.modal__close')!.addEventListener('click', () => this.close())
-    this.overlay.addEventListener('click', (e) => { if (e.target === this.overlay) this.close() })
+    this.wire()
+  }
 
-    // Preset swatches
+  private wallpaperCard(w: WallpaperEntry): string {
+    const isActive = wallpaperModule.getCurrent().id === w.id
+    const hasBg    = w.thumb ? `background-image:url("${w.thumb}")` : `background:${w.background}`
+
+    return `
+      <button class="wp-card ${isActive ? 'wp-card--active' : ''}"
+              data-id="${w.id}" aria-label="${w.name}"
+              style="${hasBg};background-size:cover;background-position:center">
+        <span class="wp-card__label">${w.name}</span>
+        <span class="wp-card__theme-dot wp-card__theme-dot--${w.theme}"></span>
+        ${isActive ? `<span class="wp-card__check">✓</span>` : ''}
+      </button>
+    `
+  }
+
+  private wire(): void {
+    // Close button
+    this.panel.querySelector('.modal__close')?.addEventListener('click', () => this.close())
+
+    // Theme filter tabs
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-theme]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.themeFilter    = btn.dataset.theme as typeof this.themeFilter
+        this.categoryFilter = 'all'
+        this.render()
+      })
+    })
+
+    // Category pills
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-cat]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.categoryFilter = btn.dataset.cat as typeof this.categoryFilter
+        this.render()
+      })
+    })
+
+    // Wallpaper cards
     this.panel.querySelectorAll<HTMLButtonElement>('[data-id]').forEach(btn => {
       btn.addEventListener('click', async () => {
         const preset = PRESETS.find(p => p.id === btn.dataset.id)
         if (!preset) return
+
+        // Loading state
+        btn.style.opacity = '0.6'
         await wallpaperModule.setPreset(preset)
         themeEngine.applyForWallpaper(preset)
-        this.updateActive(btn.dataset.id!)
+
+        // Update active state without full re-render (avoids scroll jump)
+        this.panel.querySelectorAll('.wp-card').forEach(c => {
+          c.classList.toggle('wp-card--active', (c as HTMLElement).dataset.id === preset.id)
+        })
+        btn.style.opacity = ''
       })
     })
 
     // Custom upload
-    this.panel.querySelector<HTMLInputElement>('#wallpaper-upload')!.addEventListener('change', async (e) => {
+    this.panel.querySelector<HTMLInputElement>('#wp-upload-input')?.addEventListener('change', async (e) => {
       const file = (e.target as HTMLInputElement).files?.[0]
       if (!file) return
-      if (file.size > 10 * 1024 * 1024) {
-        toastManager.warning('Image too large — max 10MB.')
-        return
-      }
+      if (file.size > 10 * 1024 * 1024) { toastManager.warning('Image too large — max 10MB.'); return }
       try {
         await wallpaperModule.setCustom(file)
         toastManager.success('Wallpaper updated.')
         this.close()
-      } catch {
-        toastManager.error('Failed to set wallpaper.')
-      }
-    })
-  }
-
-  open(): void {
-    document.body.appendChild(this.overlay)
-    requestAnimationFrame(() => this.overlay.classList.add('modal-overlay--visible'))
-  }
-
-  close(): void {
-    this.overlay.classList.remove('modal-overlay--visible')
-    this.overlay.addEventListener('transitionend', () => this.overlay.remove(), { once: true })
-  }
-
-  private updateActive(id: string): void {
-    this.panel.querySelectorAll('.wallpaper-swatch').forEach(s => {
-      s.classList.toggle('wallpaper-swatch--active', (s as HTMLElement).dataset.id === id)
+      } catch { toastManager.error('Failed to set wallpaper.') }
     })
   }
 }

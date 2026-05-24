@@ -58,6 +58,7 @@ export class App {
     this.registerKeyboardShortcuts()
     this.registerBottomBarButtons()
     this.registerFocusMode()
+    this.registerClickOutside()
 
     // 5. Auth nudge after page settles
     setTimeout(() => this.promptAuthIfNeeded(), 2000)
@@ -248,14 +249,63 @@ export class App {
     eventBus.on('pomodoro:session-complete', ({ type }) => { if (type === 'work') exit() })
   }
 
+  // ─── Click outside to close ─────────────────────────────────────────────────
+
+  private registerClickOutside(): void {
+    document.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement
+
+      // Close drawers if click is outside them and not on their trigger buttons
+      const drawerMap: Record<string, string> = {
+        'notes-drawer':        'notes-btn',
+        'productivity-drawer': 'todo-btn',
+      }
+      for (const [drawerId, btnId] of Object.entries(drawerMap)) {
+        const drawer = document.getElementById(drawerId)
+        if (!drawer?.classList.contains('drawer--open')) continue
+        const btn = document.getElementById(btnId)
+        if (!drawer.contains(target) && !btn?.contains(target)) {
+          this.closeDrawer(drawerId)
+        }
+      }
+
+      // Close history panel
+      const hist = document.getElementById('history-panel')
+      if (hist?.classList.contains('history-panel--open')) {
+        const histBtn = document.getElementById('history-btn')
+        if (!hist.contains(target) && !histBtn?.contains(target)) {
+          hist.classList.remove('history-panel--open')
+          hist.hidden = true
+        }
+      }
+    })
+  }
+
   // ─── Helpers ────────────────────────────────────────────────────────────────
 
-  private toggleDrawer(id: string): void {
+  private closeDrawer(id: string): void {
     const el = document.getElementById(id)
     if (!el) return
+    el.classList.remove('drawer--open')
+    el.hidden = true
+  }
+
+  private closeAllDrawers(): void {
+    ['notes-drawer', 'productivity-drawer'].forEach(id => this.closeDrawer(id))
+  }
+
+  private toggleDrawer(id: string): void {
+    const el   = document.getElementById(id)
+    if (!el) return
     const open = el.classList.contains('drawer--open')
-    el.hidden = open
-    el.classList.toggle('drawer--open', !open)
+
+    // Close all other drawers first — only one open at a time
+    this.closeAllDrawers()
+
+    if (!open) {
+      el.hidden = false
+      requestAnimationFrame(() => el.classList.add('drawer--open'))
+    }
   }
 
   private togglePanel(id: string, cls: string): void {
