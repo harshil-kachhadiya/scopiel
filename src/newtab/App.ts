@@ -1,21 +1,33 @@
 import { authModule } from '@/modules/auth'
 import { wallpaperModule } from '@/modules/wallpaper'
 import { themeEngine } from '@/modules/themeEngine'
+import { bookmarksModule } from '@/modules/bookmarks'
+import { todoModule } from '@/modules/todo'
+import { pomodoroModule } from '@/modules/pomodoro'
 import { eventBus } from '@/utils/EventBus'
 import { storageManager } from '@/utils/StorageManager'
 import { logger } from '@/utils/Logger'
 import { ClockWidget } from '@/components/ClockWidget/ClockWidget'
 import { WeatherWidget } from '@/components/WeatherWidget/WeatherWidget'
 import { ThemeToggle } from '@/components/ThemeToggle/ThemeToggle'
+import { BookmarkStrip } from '@/components/BookmarkStrip/BookmarkStrip'
+import { TodoPanel } from '@/components/TodoPanel/TodoPanel'
+import { PomodoroWidget } from '@/components/PomodoroWidget/PomodoroWidget'
 
 export class App {
+  private bookmarkStrip: BookmarkStrip | null = null
+
   async init(): Promise<void> {
     // 1. Wallpaper + theme first — prevents FOUC
     wallpaperModule.init()
     themeEngine.init()
     themeEngine.applyForWallpaper(wallpaperModule.getCurrent())
 
-    // 2. Mount visual components
+    // 2. Init data modules (non-blocking)
+    bookmarksModule.init().then(() => this.mountBookmarks()).catch(() => {})
+    todoModule.init().then(() => this.mountProductivity()).catch(() => {})
+
+    // 3. Mount visual components
     this.mountClock()
     this.mountWeather()
     this.mountThemeToggle()
@@ -55,6 +67,20 @@ export class App {
     new ThemeToggle().mount(mount)
   }
 
+  private mountBookmarks(): void {
+    const mount = document.getElementById('bookmarks-mount')
+    if (!mount) return
+    this.bookmarkStrip = new BookmarkStrip()
+    this.bookmarkStrip.mount(mount)
+  }
+
+  private mountProductivity(): void {
+    const todoMount = document.getElementById('todo-mount')
+    const pomMount  = document.getElementById('pomodoro-mount')
+    if (pomMount)  new PomodoroWidget().mount(pomMount)
+    if (todoMount) new TodoPanel().mount(todoMount)
+  }
+
   private wireSettingsButton(): void {
     document.getElementById('settings-btn')?.addEventListener('click', async () => {
       const { WallpaperPicker } = await import('@/components/WallpaperPicker/WallpaperPicker')
@@ -91,7 +117,14 @@ export class App {
         case 'n':  e.preventDefault(); this.toggleDrawer('notes-drawer');   break
         case 't':  e.preventDefault(); this.toggleDrawer('productivity-drawer'); break
         case 'h':  e.preventDefault(); this.togglePanel('history-panel', 'history-panel--open'); break
-        case '/':  e.preventDefault(); eventBus.emit('drawer:notes-toggle'); break
+        case '/':  e.preventDefault(); this.bookmarkStrip?.openSearch(); break
+        case 'p':  e.preventDefault(); {
+          const s = pomodoroModule.getState()
+          if (s.status === 'running') pomodoroModule.pause()
+          else if (s.status === 'paused') pomodoroModule.resume()
+          else pomodoroModule.start()
+          break
+        }
       }
     })
   }
