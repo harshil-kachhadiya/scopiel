@@ -42,7 +42,14 @@ export const SEARCH_ENGINES: SearchEngine[] = [
 ]
 
 const KEY_ENGINE  = 'scopiel_search_engine'
-const KEY_NEWTAB  = 'scopiel_search_newtab'
+const KEY_NEWTAB        = 'scopiel_search_newtab'
+const KEY_PINNED_ENGINES = 'scopiel_pinned_engines'
+const DEFAULT_PINNED     = ['youtube', 'chatgpt', 'github']
+
+function getPinnedEngines(): SearchEngine[] {
+  const ids = storageManager.get<string[]>(KEY_PINNED_ENGINES) ?? DEFAULT_PINNED
+  return ids.map(id => SEARCH_ENGINES.find(e => e.id === id)).filter(Boolean) as SearchEngine[]
+}
 
 export class SearchBar {
   private readonly el:    HTMLElement
@@ -83,7 +90,24 @@ export class SearchBar {
   // ─── Render ─────────────────────────────────────────────────────────────────
 
   private render(): void {
+    const pinned = getPinnedEngines()
+
     this.el.innerHTML = `
+      <!-- Left: 3 pinned engine shortcuts -->
+      <div class="search-pinned-engines">
+        ${pinned.map(e => `
+          <button class="search-pinned-btn" data-pinned="${e.id}"
+                  aria-label="Search on ${e.name}"
+                  data-tooltip="Search ${e.name}">
+            <span>${e.icon}</span>
+          </button>
+        `).join('')}
+      </div>
+
+      <!-- Divider -->
+      <div class="search-divider"></div>
+
+      <!-- Engine selector (current engine for dropdown) -->
       <button class="search-engine-btn btn btn--icon" id="engine-btn"
               aria-label="Search engine: ${this.engine.name}" title="Change engine">
         <span class="search-engine-icon">${this.engine.icon}</span>
@@ -116,6 +140,7 @@ export class SearchBar {
     `
     this.wireInput()
     this.wireEngineBtn()
+    this.wirePinnedEngines()
 
     // Any printable keypress on page → focus search
     document.addEventListener('keydown', this.globalKeyHandler)
@@ -267,6 +292,25 @@ export class SearchBar {
     if (input && this.activeIdx >= 0) {
       input.value = this.suggestions[this.activeIdx]
     }
+  }
+
+  // ─── Pinned engine shortcuts ────────────────────────────────────────────────
+
+  private wirePinnedEngines(): void {
+    this.el.querySelectorAll<HTMLButtonElement>('[data-pinned]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const engine = SEARCH_ENGINES.find(e => e.id === btn.dataset.pinned)
+        if (!engine) return
+        const q = this.getInput()?.value.trim() ?? ''
+        if (q) {
+          const url = engine.searchUrl + encodeURIComponent(q)
+          this.openNew ? window.open(url, '_blank') : (window.location.href = url)
+        } else {
+          window.open(engine.searchUrl.split('?')[0].split('/?')[0], '_blank')
+        }
+        this.closeDropdown()
+      })
+    })
   }
 
   private closeDropdown(): void {

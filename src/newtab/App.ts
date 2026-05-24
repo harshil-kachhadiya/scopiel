@@ -303,7 +303,27 @@ export class App {
           hist.hidden = true
         }
       }
+
+      // ── Edge zones — left 20% opens notes, right 20% opens tasks ──────────
+      // Only trigger when clicking on background (not on any interactive element)
+      const isInteractive = target.closest(
+        'a,button,input,textarea,[contenteditable],[data-note-id],.btn,.card,.search-bar,.bookmark-card,.ql-card-btn,.sound-player,.bottom-bar,.header-bar'
+      )
+      if (!isInteractive && !this.hasOpenDrawer()) {
+        const ratio = e.clientX / window.innerWidth
+        if (ratio < 0.18) {
+          this.toggleDrawer('notes-drawer')
+        } else if (ratio > 0.82) {
+          this.toggleDrawer('productivity-drawer')
+        }
+      }
     })
+  }
+
+  private hasOpenDrawer(): boolean {
+    return ['notes-drawer','productivity-drawer'].some(
+      id => document.getElementById(id)?.classList.contains('drawer--open')
+    )
   }
 
   // ─── Helpers ────────────────────────────────────────────────────────────────
