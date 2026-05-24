@@ -100,7 +100,7 @@ export class UserAvatar {
         const adminBtn = dropdown.querySelector('#ua-admin') as HTMLButtonElement | null
         adminBtn?.addEventListener('click', () => {
           dropdown.remove()
-          chrome.tabs.create({ url: chrome.runtime.getURL('src/admin/index.html') })
+          chrome.runtime.openOptionsPage()
         })
       }
 
