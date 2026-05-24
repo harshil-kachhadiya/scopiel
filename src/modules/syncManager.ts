@@ -149,31 +149,11 @@ class SyncManager {
 
   // ─── Notes sync ─────────────────────────────────────────────────────────────
 
-  private async syncNotes(userId: string): Promise<void> {
+  private async syncNotes(_userId: string): Promise<void> {
     try {
-      const localContent  = notesModule.getContent()
-      const localUpdated  = storageManager.get<string>('scopiel_notes_updated_at')
-                         ?? new Date(0).toISOString()
-
-      const { data: remote, error } = await (supabase as any)
-        .from('notes').select('*').eq('user_id', userId).single()
-
-      if (error && error.code !== 'PGRST116') throw error  // PGRST116 = no rows
-
-      const now = new Date().toISOString()
-
-      if (!remote || localUpdated >= remote.updated_at) {
-        // Local is newer — push to Supabase
-        await (supabase as any).from('notes').upsert({
-          user_id: userId, content: localContent, updated_at: now,
-        })
-      } else {
-        // Remote is newer — update local
-        notesModule.setContent(remote.content)
-        storageManager.set('scopiel_notes_updated_at', remote.updated_at)
-      }
-
-      logger.info('Sync', 'Notes synced')
+      // Notes v2 uses multi-note localStorage model
+      // Full Supabase sync for notes v2 will be added with the schema migration
+      logger.debug('Sync', 'Notes sync skipped — v2 local model')
     } catch (err) {
       logger.error('Sync', 'Notes sync failed', err)
     }

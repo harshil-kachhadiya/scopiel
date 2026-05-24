@@ -1,142 +1,318 @@
 import { notesModule } from '@/modules/notes'
 import { toastManager } from '@/utils/ToastManager'
+import type { Note, NoteFolder } from '@/modules/notes'
 
 export class NotesPanel {
-  private readonly el: HTMLElement
-  private previewMode = false
+  private readonly el:    HTMLElement
+  private activeNoteId:   string | null = null
+  private saveTimer:      ReturnType<typeof setTimeout> | null = null
+  private dragNoteId:     string | null = null
 
   constructor() {
     this.el = document.createElement('div')
-    this.el.className = 'notes-panel'
+    this.el.className = 'notes-panel-v2'
+    this.activeNoteId = notesModule.getActiveNoteId()
     this.render()
   }
 
   mount(target: HTMLElement): void { target.appendChild(this.el) }
   getElement(): HTMLElement        { return this.el }
 
+  // ─── Main render ─────────────────────────────────────────────────────────
+
   private render(): void {
+    const folders = notesModule.getFolders()
+    const allNotes = notesModule.getAllNotes()
+    const rootNotes = notesModule.getNotesInFolder(null)
+
+    if (!this.activeNoteId || !notesModule.getNoteById(this.activeNoteId)) {
+      this.activeNoteId = allNotes[0]?.id ?? null
+    }
+
+    const activeNote = this.activeNoteId ? notesModule.getNoteById(this.activeNoteId) : null
+
     this.el.innerHTML = `
-      <div class="panel-header">
-        <button class="btn btn--icon drawer-back-btn" aria-label="Close panel">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
-               stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <polyline points="15 18 9 12 15 6"/>
-          </svg>
-        </button>
-        <h3 class="panel-title">Notes</h3>
-        <div style="display:flex;gap:var(--space-2)">
-          <button class="btn btn--icon" id="notes-preview-btn"
-                  aria-label="Toggle preview" title="Preview">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-                 stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-              <circle cx="12" cy="12" r="3"/>
-            </svg>
-          </button>
-          <button class="btn btn--icon" id="notes-copy-btn"
-                  aria-label="Copy to clipboard" title="Copy">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-                 stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
-              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-            </svg>
-          </button>
-          <button class="btn btn--icon" id="notes-export-btn"
-                  aria-label="Export as .txt" title="Export .txt">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-                 stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-              <polyline points="7 10 12 15 17 10"/>
-              <line x1="12" y1="15" x2="12" y2="3"/>
-            </svg>
-          </button>
+      <div class="notes-layout">
+
+        <!-- Left sidebar: folder + note tree -->
+        <aside class="notes-sidebar">
+          <div class="notes-sidebar__header">
+            <span class="notes-sidebar__title">Notes</span>
+            <div style="display:flex;gap:var(--space-1)">
+              <button class="btn btn--icon" id="new-note-btn" data-tooltip="New note" aria-label="New note">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+              </button>
+              <button class="btn btn--icon" id="new-folder-btn" data-tooltip="New folder" aria-label="New folder">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                  <line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="notes-tree" id="notes-tree">
+            <!-- Root notes (no folder) -->
+            ${rootNotes.map(n => this.noteItem(n)).join('')}
+
+            <!-- Folders -->
+            ${folders.map(f => this.folderSection(f)).join('')}
+          </div>
+        </aside>
+
+        <!-- Right editor -->
+        <div class="notes-editor-pane">
+          ${activeNote
+            ? `
+              <div class="notes-editor-header">
+                <input class="notes-title-input" id="note-title" type="text"
+                       value="${activeNote.title.replace(/"/g, '&quot;')}"
+                       placeholder="Untitled" aria-label="Note title" />
+                <div style="display:flex;gap:var(--space-1)">
+                  <button class="btn btn--icon" id="copy-note" data-tooltip="Copy text" aria-label="Copy">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  </button>
+                  <button class="btn btn--icon" id="export-note" data-tooltip="Export .txt" aria-label="Export">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  </button>
+                  <button class="btn btn--icon" id="delete-note" data-tooltip="Delete note" aria-label="Delete" style="color:var(--color-error)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div
+                class="notes-rich-editor"
+                id="notes-editor"
+                contenteditable="true"
+                spellcheck="true"
+                data-placeholder="Start writing… Paste text with formatting preserved."
+                aria-label="Note content"
+                aria-multiline="true"
+              >${activeNote.content_html}</div>
+              <div class="notes-editor-footer">
+                <span id="notes-word-count" class="notes-word-count"></span>
+                <span id="notes-save-status" class="notes-save-status">Saved</span>
+              </div>
+            `
+            : `<div class="empty-state"><div class="empty-state__icon">📝</div>Create your first note.</div>`
+          }
         </div>
-      </div>
 
-      <div class="notes-body">
-        <textarea
-          class="notes-textarea ${this.previewMode ? 'notes-textarea--hidden' : ''}"
-          id="notes-textarea"
-          placeholder="Start writing…&#10;&#10;Markdown supported: **bold**, *italic*, ## heading, - list"
-          aria-label="Notes"
-          spellcheck="true"
-        >${notesModule.getContent()}</textarea>
-
-        <div class="notes-preview ${this.previewMode ? '' : 'notes-preview--hidden'}"
-             id="notes-preview"
-             aria-live="polite">
-          ${notesModule.renderMarkdown() || '<p class="notes-preview-empty">Nothing to preview yet.</p>'}
-        </div>
-      </div>
-
-      <div class="notes-footer">
-        <span class="notes-count" id="notes-count">
-          ${notesModule.charCount().toLocaleString()} chars
-          · ${notesModule.wordCount()} words
-        </span>
-        <span class="notes-save-status" id="notes-save-status">Saved</span>
       </div>
     `
 
-    this.wireEvents()
+    this.wire()
+    if (activeNote) this.updateWordCount()
   }
 
-  private wireEvents(): void {
-    const textarea   = this.el.querySelector<HTMLTextAreaElement>('#notes-textarea')!
-    const preview    = this.el.querySelector<HTMLElement>('#notes-preview')!
-    const count      = this.el.querySelector<HTMLElement>('#notes-count')!
-    const status     = this.el.querySelector<HTMLElement>('#notes-save-status')!
-    const previewBtn = this.el.querySelector<HTMLButtonElement>('#notes-preview-btn')!
+  // ─── Tree items ──────────────────────────────────────────────────────────
 
-    // Auto-save on input
-    textarea.addEventListener('input', () => {
-      notesModule.setContent(textarea.value)
-      count.textContent = `${notesModule.charCount().toLocaleString()} chars · ${notesModule.wordCount()} words`
-      status.textContent = 'Saving…'
-      status.style.color = 'var(--color-text-muted)'
-      setTimeout(() => { status.textContent = 'Saved'; status.style.color = '' }, 2200)
-      if (this.previewMode) preview.innerHTML = notesModule.renderMarkdown()
+  private noteItem(note: Note, indent = false): string {
+    const active = note.id === this.activeNoteId
+    return `
+      <div class="note-item ${active ? 'note-item--active' : ''} ${indent ? 'note-item--indent' : ''}"
+           data-note-id="${note.id}" draggable="true"
+           role="button" tabindex="0" aria-label="${note.title}">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex-shrink:0;opacity:.5">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+        </svg>
+        <span class="note-item__title">${note.title || 'Untitled'}</span>
+      </div>
+    `
+  }
+
+  private folderSection(folder: NoteFolder): string {
+    const notes = notesModule.getNotesInFolder(folder.id)
+    return `
+      <div class="folder-section" data-folder-id="${folder.id}">
+        <div class="folder-header" data-folder-id="${folder.id}">
+          <span class="folder-header__icon">${folder.icon}</span>
+          <span class="folder-header__name" contenteditable="false"
+                data-folder-name="${folder.id}">${folder.name}</span>
+          <button class="btn btn--icon folder-add-note" data-folder-id="${folder.id}"
+                  aria-label="Add note to ${folder.name}" data-tooltip="New note here"
+                  style="opacity:0;margin-left:auto">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </button>
+        </div>
+        <div class="folder-notes" data-folder-target="${folder.id}">
+          ${notes.map(n => this.noteItem(n, true)).join('')}
+          ${notes.length === 0
+            ? `<div class="folder-empty" data-folder-target="${folder.id}">Empty folder</div>`
+            : ''}
+        </div>
+      </div>
+    `
+  }
+
+  // ─── Wire events ─────────────────────────────────────────────────────────
+
+  private wire(): void {
+    // Select note
+    this.el.querySelectorAll<HTMLElement>('[data-note-id]').forEach(item => {
+      item.addEventListener('click', () => {
+        this.saveNow()
+        this.activeNoteId = item.dataset.noteId!
+        notesModule.setActiveNote(this.activeNoteId)
+        this.render()
+      })
+      // Drag note
+      item.addEventListener('dragstart', () => { this.dragNoteId = item.dataset.noteId! })
+      item.addEventListener('dragend',   () => { this.dragNoteId = null })
     })
 
-    // Tab key inserts 2 spaces
-    textarea.addEventListener('keydown', (e) => {
-      if (e.key === 'Tab') {
-        e.preventDefault()
-        const s = textarea.selectionStart
-        textarea.value = textarea.value.slice(0, s) + '  ' + textarea.value.slice(textarea.selectionEnd)
-        textarea.selectionStart = textarea.selectionEnd = s + 2
-        notesModule.setContent(textarea.value)
-      }
+    // Drop on folder
+    this.el.querySelectorAll<HTMLElement>('[data-folder-target]').forEach(zone => {
+      zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('folder-notes--drag-over') })
+      zone.addEventListener('dragleave', () => zone.classList.remove('folder-notes--drag-over'))
+      zone.addEventListener('drop', () => {
+        zone.classList.remove('folder-notes--drag-over')
+        if (!this.dragNoteId) return
+        const folderId = zone.dataset.folderTarget!
+        notesModule.moveNote(this.dragNoteId, folderId || null)
+        this.render()
+      })
     })
 
-    // Preview toggle
-    previewBtn.addEventListener('click', () => {
-      this.previewMode = !this.previewMode
-      textarea.classList.toggle('notes-textarea--hidden', this.previewMode)
-      preview.classList.toggle('notes-preview--hidden', !this.previewMode)
-      if (this.previewMode) preview.innerHTML = notesModule.renderMarkdown()
-        || '<p class="notes-preview-empty">Nothing to preview yet.</p>'
-      previewBtn.style.color = this.previewMode ? 'var(--color-accent-primary)' : ''
+    // New note
+    this.el.querySelector('#new-note-btn')?.addEventListener('click', () => {
+      const note = notesModule.createNote(null)
+      this.activeNoteId = note.id
+      this.render()
     })
 
-    // Copy
-    this.el.querySelector('#notes-copy-btn')!.addEventListener('click', async () => {
-      await notesModule.copyToClipboard()
+    // New folder
+    this.el.querySelector('#new-folder-btn')?.addEventListener('click', () => {
+      const folder = notesModule.createFolder()
+      this.render()
+      // Focus folder name for immediate rename
+      const nameEl = this.el.querySelector<HTMLElement>(`[data-folder-name="${folder.id}"]`)
+      if (nameEl) { nameEl.contentEditable = 'true'; nameEl.focus(); this.selectAll(nameEl) }
+    })
+
+    // Folder add-note buttons
+    this.el.querySelectorAll<HTMLButtonElement>('.folder-add-note').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation()
+        const note = notesModule.createNote(btn.dataset.folderId!)
+        this.activeNoteId = note.id
+        this.render()
+      })
+    })
+
+    // Show folder add button on hover
+    this.el.querySelectorAll<HTMLElement>('.folder-header').forEach(header => {
+      const btn = header.querySelector<HTMLButtonElement>('.folder-add-note')
+      header.addEventListener('mouseenter', () => { if (btn) btn.style.opacity = '1' })
+      header.addEventListener('mouseleave', () => { if (btn) btn.style.opacity = '0' })
+    })
+
+    // Folder rename on double-click
+    this.el.querySelectorAll<HTMLElement>('[data-folder-name]').forEach(nameEl => {
+      nameEl.addEventListener('dblclick', () => {
+        nameEl.contentEditable = 'true'
+        nameEl.focus()
+        this.selectAll(nameEl)
+      })
+      nameEl.addEventListener('blur', () => {
+        nameEl.contentEditable = 'false'
+        const folderId = nameEl.dataset.folderName!
+        notesModule.renameFolder(folderId, nameEl.textContent?.trim() || 'Folder')
+      })
+      nameEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); (nameEl as HTMLElement).blur() }
+      })
+    })
+
+    // Editor
+    const editor    = this.el.querySelector<HTMLDivElement>('#notes-editor')
+    const titleInput = this.el.querySelector<HTMLInputElement>('#note-title')
+
+    if (editor && this.activeNoteId) {
+      // Auto-save on input
+      editor.addEventListener('input', () => {
+        this.scheduleSave()
+        this.updateWordCount()
+        this.updateSaveStatus('Saving…')
+      })
+
+      // Paste: allow rich text (do NOT preventDefault — browser handles rich paste natively)
+      // This preserves font, color, bold, italic from clipboard automatically
+
+      editor.addEventListener('focus', () => {
+        // If placeholder showing, ensure cursor works
+      })
+    }
+
+    if (titleInput && this.activeNoteId) {
+      titleInput.addEventListener('input', () => {
+        notesModule.updateNote(this.activeNoteId!, { title: titleInput.value })
+        // Update sidebar label without full re-render
+        const sidebarItem = this.el.querySelector<HTMLElement>(`[data-note-id="${this.activeNoteId}"] .note-item__title`)
+        if (sidebarItem) sidebarItem.textContent = titleInput.value || 'Untitled'
+      })
+    }
+
+    this.el.querySelector('#copy-note')?.addEventListener('click', async () => {
+      this.saveNow()
+      await notesModule.copyNote(this.activeNoteId!)
       toastManager.success('Copied to clipboard.')
     })
 
-    // Export
-    this.el.querySelector('#notes-export-btn')!.addEventListener('click', () => {
-      notesModule.exportTxt()
+    this.el.querySelector('#export-note')?.addEventListener('click', () => {
+      this.saveNow()
+      notesModule.exportNote(this.activeNoteId!)
       toastManager.success('Downloaded as .txt')
     })
 
-    // Back / close
-    this.el.querySelector('.drawer-back-btn')?.addEventListener('click', () => {
-      const drawer = this.el.closest('.drawer') as HTMLElement | null
-      if (!drawer) return
-      drawer.classList.remove('drawer--open')
-      drawer.hidden = true
+    this.el.querySelector('#delete-note')?.addEventListener('click', () => {
+      if (!this.activeNoteId) return
+      notesModule.deleteNote(this.activeNoteId)
+      const remaining = notesModule.getAllNotes()
+      this.activeNoteId = remaining[0]?.id ?? null
+      if (this.activeNoteId) notesModule.setActiveNote(this.activeNoteId)
+      this.render()
     })
+  }
+
+  // ─── Auto-save ────────────────────────────────────────────────────────────
+
+  private scheduleSave(): void {
+    if (this.saveTimer) clearTimeout(this.saveTimer)
+    this.saveTimer = setTimeout(() => this.saveNow(), 1500)
+  }
+
+  private saveNow(): void {
+    if (!this.activeNoteId) return
+    const editor = this.el.querySelector<HTMLDivElement>('#notes-editor')
+    if (!editor) return
+    notesModule.updateNote(this.activeNoteId, { content_html: editor.innerHTML })
+    this.updateSaveStatus('Saved')
+  }
+
+  private updateSaveStatus(msg: string): void {
+    const el = this.el.querySelector('#notes-save-status')
+    if (el) el.textContent = msg
+  }
+
+  private updateWordCount(): void {
+    const editor = this.el.querySelector<HTMLDivElement>('#notes-editor')
+    const el     = this.el.querySelector('#notes-word-count')
+    if (!editor || !el) return
+    const text  = editor.innerText.trim()
+    const words = text ? text.split(/\s+/).length : 0
+    el.textContent = `${text.length} chars · ${words} words`
+  }
+
+  private selectAll(el: HTMLElement): void {
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    const sel = window.getSelection()
+    sel?.removeAllRanges()
+    sel?.addRange(range)
   }
 }

@@ -17,7 +17,7 @@ export const SOUND_PRESETS: SoundPreset[] = [
 
 const KEY_PRESET = 'scopiel_sound_preset'
 const KEY_VOLUME = 'scopiel_sound_volume'
-const BUFFER_SEC = 4  // seconds of generated audio (looped)
+const BUFFER_SEC = 2  // seconds — shorter = faster init, still loops seamlessly
 
 class SoundModule {
   private ctx:    AudioContext | null = null

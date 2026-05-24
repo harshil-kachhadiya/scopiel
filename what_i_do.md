@@ -538,7 +538,8 @@ CREATE OR REPLACE TRIGGER on_user_created_trial
 
 ### After SP-8 (Launch)
 - `[ ]` Chrome Web Store developer account ($5 one-time fee) — https://chrome.google.com/webstore/devconsole
-- `[ ]` Extension screenshots banavo (1280×800, min 4 + max 5 images)
+- `[ ]` Extension screenshots banavo (12
+- 80×800, min 4 + max 5 images)
 - `[ ]` Privacy Policy URL banavo (required — GitHub Pages, Notion, or simple HTML page works)
 - `[ ]` Store listing lakhvo (short description max 132 chars, detailed max 400 chars)
 - `[ ]` Production build banavo: `NODE_ENV=production npm run build`
