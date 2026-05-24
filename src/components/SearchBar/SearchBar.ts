@@ -1,181 +1,363 @@
 import { storageManager } from '@/utils/StorageManager'
 
 export interface SearchEngine {
-  id:   string
-  name: string
-  url:  string
-  icon: string
+  id:          string
+  name:        string
+  searchUrl:   string
+  suggestUrl:  ((q: string) => string) | null
+  icon:        string
 }
 
 export const SEARCH_ENGINES: SearchEngine[] = [
-  { id: 'google',     name: 'Google',     url: 'https://www.google.com/search?q=',                  icon: 'G' },
-  { id: 'bing',       name: 'Bing',       url: 'https://www.bing.com/search?q=',                    icon: 'B' },
-  { id: 'duckduckgo', name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=',                        icon: '🦆' },
-  { id: 'youtube',    name: 'YouTube',    url: 'https://www.youtube.com/results?search_query=',     icon: '▶' },
-  { id: 'github',     name: 'GitHub',     url: 'https://github.com/search?q=',                     icon: '⌥' },
+  {
+    id: 'google', name: 'Google',
+    searchUrl:  'https://www.google.com/search?q=',
+    suggestUrl: (q) => `https://suggestqueries.google.com/complete/search?client=chrome&q=${encodeURIComponent(q)}`,
+    icon: 'G',
+  },
+  {
+    id: 'bing', name: 'Bing',
+    searchUrl:  'https://www.bing.com/search?q=',
+    suggestUrl: (q) => `https://suggestqueries.google.com/complete/search?client=chrome&q=${encodeURIComponent(q)}`,
+    icon: 'B',
+  },
+  {
+    id: 'duckduckgo', name: 'DuckDuckGo',
+    searchUrl:  'https://duckduckgo.com/?q=',
+    suggestUrl: (q) => `https://duckduckgo.com/ac/?q=${encodeURIComponent(q)}&type=list`,
+    icon: '🦆',
+  },
+  {
+    id: 'youtube', name: 'YouTube',
+    searchUrl:  'https://www.youtube.com/results?search_query=',
+    suggestUrl: (q) => `https://suggestqueries.google.com/complete/search?client=youtube&ds=yt&q=${encodeURIComponent(q)}`,
+    icon: '▶',
+  },
+  {
+    id: 'github', name: 'GitHub',
+    searchUrl:  'https://github.com/search?q=',
+    suggestUrl: null,
+    icon: '⌥',
+  },
 ]
 
-const KEY_ENGINE    = 'scopiel_search_engine'
-const KEY_NEW_TAB   = 'scopiel_search_newtab'
+const KEY_ENGINE  = 'scopiel_search_engine'
+const KEY_NEWTAB  = 'scopiel_search_newtab'
 
 export class SearchBar {
-  private readonly el: HTMLElement
-  private engine:  SearchEngine
-  private openNew: boolean
-  private dropdown: HTMLElement | null = null
+  private readonly el:    HTMLElement
+  private readonly wrap:  HTMLElement
+  private engine:         SearchEngine
+  private openNew:        boolean
+  private activeIdx       = -1
+  private suggestions:    string[] = []
+  private debounceTimer:  ReturnType<typeof setTimeout> | null = null
+  private dropdown:       HTMLElement | null = null
+  private engineDropdown: HTMLElement | null = null
+  private abortCtrl:      AbortController | null = null
 
   constructor() {
     this.engine  = SEARCH_ENGINES.find(e => e.id === storageManager.get<string>(KEY_ENGINE)) ?? SEARCH_ENGINES[0]
-    this.openNew = storageManager.get<boolean>(KEY_NEW_TAB) ?? false
+    this.openNew = storageManager.get<boolean>(KEY_NEWTAB) ?? false
+
+    this.wrap = document.createElement('div')
+    this.wrap.className = 'search-bar-wrap'
 
     this.el = document.createElement('div')
-    this.el.className = 'search-bar-wrap'
+    this.el.className = 'search-bar card'
+    this.el.setAttribute('role', 'search')
+    this.el.setAttribute('aria-label', 'Web search')
+
+    this.wrap.appendChild(this.el)
     this.render()
   }
 
   mount(target: HTMLElement): void {
-    target.appendChild(this.el)
-    // Auto-focus input on page load (only if no modal is open)
-    setTimeout(() => {
-      const input = this.el.querySelector<HTMLInputElement>('.search-input')
-      if (input && !document.querySelector('.modal-overlay--visible')) input.focus()
-    }, 400)
+    target.appendChild(this.wrap)
+    // Immediate focus — behaves like Chrome's address bar on new tab
+    requestAnimationFrame(() => this.getInput()?.focus())
   }
 
-  getElement(): HTMLElement { return this.el }
+  getElement(): HTMLElement { return this.wrap }
+
+  // ─── Render ─────────────────────────────────────────────────────────────────
 
   private render(): void {
     this.el.innerHTML = `
-      <div class="search-bar card" role="search" aria-label="Web search">
-        <button class="search-engine-btn btn btn--icon" id="engine-btn"
-                aria-label="Change search engine: ${this.engine.name}"
-                title="${this.engine.name}">
-          <span class="search-engine-icon">${this.engine.icon}</span>
-        </button>
+      <button class="search-engine-btn btn btn--icon" id="engine-btn"
+              aria-label="Search engine: ${this.engine.name}" title="Change engine">
+        <span class="search-engine-icon">${this.engine.icon}</span>
+      </button>
 
-        <form class="search-form" id="search-form" role="presentation">
-          <input
-            class="search-input"
-            type="search"
-            id="search-input"
-            placeholder="Search ${this.engine.name}…"
-            autocomplete="off"
-            autocorrect="off"
-            spellcheck="false"
-            aria-label="Search the web"
-          />
-        </form>
+      <input
+        class="search-input"
+        id="search-input"
+        type="search"
+        placeholder="Search ${this.engine.name}…"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        aria-label="Search the web"
+        aria-autocomplete="list"
+        aria-haspopup="listbox"
+        role="combobox"
+        aria-expanded="false"
+      />
 
-        <button class="search-submit btn btn--icon" aria-label="Search" title="Search (Enter)">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-               stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="11" cy="11" r="8"/>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-          </svg>
-        </button>
-      </div>
+      <button class="search-submit btn btn--icon" id="search-submit"
+              aria-label="Search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+      </button>
     `
-    this.wire()
+    this.wireInput()
+    this.wireEngineBtn()
+
+    // Any printable keypress on page → focus search
+    document.addEventListener('keydown', this.globalKeyHandler)
   }
 
-  private wire(): void {
-    const form  = this.el.querySelector<HTMLFormElement>('#search-form')!
-    const input = this.el.querySelector<HTMLInputElement>('#search-input')!
+  // ─── Input wiring ────────────────────────────────────────────────────────────
 
-    form.addEventListener('submit', (e) => {
-      e.preventDefault()
+  private wireInput(): void {
+    const input = this.getInput()!
+
+    input.addEventListener('input', () => {
       const q = input.value.trim()
-      if (!q) return
-      const url = this.engine.url + encodeURIComponent(q)
-      this.openNew ? window.open(url, '_blank') : (window.location.href = url)
+      this.activeIdx = -1
+      if (!q) { this.closeDropdown(); return }
+      this.scheduleSearch(q)
     })
 
-    this.el.querySelector('.search-submit')?.addEventListener('click', () => form.requestSubmit())
+    input.addEventListener('keydown', (e: KeyboardEvent) => {
+      const count = this.suggestions.length
 
-    // Engine picker
-    this.el.querySelector('#engine-btn')?.addEventListener('click', (e) => {
-      e.stopPropagation()
-      this.dropdown ? this.closeDropdown() : this.openDropdown()
-    })
-
-    // Global keydown — focus search on any printable key (if not already in an input)
-    document.addEventListener('keydown', (e: KeyboardEvent) => {
-      const active = document.activeElement as HTMLElement
-      if (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable) return
-      if (e.ctrlKey || e.metaKey || e.altKey) return
-      if (e.key.length === 1) {
-        input.focus()
-        // Don't preventDefault — let the char appear in input
+      if (e.key === 'ArrowDown') {
+        e.preventDefault()
+        this.activeIdx = Math.min(this.activeIdx + 1, count - 1)
+        this.updateActiveItem()
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault()
+        this.activeIdx = Math.max(this.activeIdx - 1, -1)
+        this.updateActiveItem()
+      } else if (e.key === 'Enter') {
+        e.preventDefault()
+        const query = this.activeIdx >= 0
+          ? this.suggestions[this.activeIdx]
+          : input.value.trim()
+        if (query) this.navigate(query)
+      } else if (e.key === 'Escape') {
+        if (this.dropdown) {
+          this.closeDropdown()
+        } else {
+          input.value = ''
+          this.closeDropdown()
+        }
       }
     })
+
+    input.addEventListener('blur', () => {
+      // Delay so clicks on suggestions register first
+      setTimeout(() => this.closeDropdown(), 150)
+    })
+
+    this.el.querySelector('#search-submit')?.addEventListener('click', () => {
+      const q = input.value.trim()
+      if (q) this.navigate(q)
+    })
   }
 
-  private openDropdown(): void {
-    this.closeDropdown()
+  private wireEngineBtn(): void {
+    this.el.querySelector('#engine-btn')?.addEventListener('click', (e) => {
+      e.stopPropagation()
+      this.engineDropdown ? this.closeEngineDropdown() : this.openEngineDropdown()
+    })
+  }
 
-    const dropdown = document.createElement('div')
-    dropdown.className = 'search-engine-dropdown card'
-    dropdown.innerHTML = `
-      <div class="search-engine-dropdown__list">
-        ${SEARCH_ENGINES.map(e => `
-          <button class="search-engine-option ${e.id === this.engine.id ? 'search-engine-option--active' : ''}"
-                  data-engine="${e.id}" aria-label="${e.name}">
-            <span class="search-engine-option__icon">${e.icon}</span>
-            <span class="search-engine-option__name">${e.name}</span>
-            ${e.id === this.engine.id ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
-          </button>
-        `).join('')}
+  // ─── Suggestions ────────────────────────────────────────────────────────────
+
+  private scheduleSearch(q: string): void {
+    if (this.debounceTimer) clearTimeout(this.debounceTimer)
+    this.debounceTimer = setTimeout(() => this.fetchSuggestions(q), 200)
+  }
+
+  private async fetchSuggestions(q: string): Promise<void> {
+    if (!this.engine.suggestUrl) return
+
+    this.abortCtrl?.abort()
+    this.abortCtrl = new AbortController()
+
+    try {
+      const url = this.engine.suggestUrl(q)
+      const res = await fetch(url, { signal: this.abortCtrl.signal })
+      if (!res.ok) return
+
+      const data = await res.json()
+      // Google/YouTube format: [query, [suggestion, ...]]
+      // DuckDuckGo format: [query, [suggestion, ...]]
+      this.suggestions = Array.isArray(data[1])
+        ? (data[1] as string[]).slice(0, 8)
+        : []
+
+      if (this.suggestions.length) {
+        this.renderDropdown(q)
+      } else {
+        this.closeDropdown()
+      }
+    } catch (err: unknown) {
+      if ((err as Error)?.name !== 'AbortError') this.closeDropdown()
+    }
+  }
+
+  private renderDropdown(q: string): void {
+    if (!this.dropdown) {
+      this.dropdown = document.createElement('ul')
+      this.dropdown.className = 'search-suggestions'
+      this.dropdown.setAttribute('role', 'listbox')
+      this.dropdown.setAttribute('aria-label', 'Search suggestions')
+      this.wrap.appendChild(this.dropdown)
+      this.getInput()?.setAttribute('aria-expanded', 'true')
+    }
+
+    this.dropdown.innerHTML = this.suggestions.map((s, i) => {
+      const highlighted = s.replace(
+        new RegExp(`^(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'i'),
+        '<mark>$1</mark>',
+      )
+      return `
+        <li class="search-suggestion-item ${i === this.activeIdx ? 'search-suggestion-item--active' : ''}"
+            role="option" aria-selected="${i === this.activeIdx}"
+            data-idx="${i}">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2" aria-hidden="true" style="opacity:.4;flex-shrink:0">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <span>${highlighted}</span>
+        </li>
+      `
+    }).join('')
+
+    this.dropdown.querySelectorAll<HTMLLIElement>('[data-idx]').forEach(item => {
+      item.addEventListener('mousedown', (e) => {
+        e.preventDefault() // prevent blur before click
+        const idx = parseInt(item.dataset.idx!)
+        this.navigate(this.suggestions[idx])
+      })
+      item.addEventListener('mouseenter', () => {
+        this.activeIdx = parseInt(item.dataset.idx!)
+        this.updateActiveItem()
+      })
+    })
+  }
+
+  private updateActiveItem(): void {
+    if (!this.dropdown) return
+    const items = this.dropdown.querySelectorAll<HTMLLIElement>('.search-suggestion-item')
+    items.forEach((item, i) => {
+      const active = i === this.activeIdx
+      item.classList.toggle('search-suggestion-item--active', active)
+      item.setAttribute('aria-selected', String(active))
+    })
+    // Update input value to reflect selection
+    const input = this.getInput()
+    if (input && this.activeIdx >= 0) {
+      input.value = this.suggestions[this.activeIdx]
+    }
+  }
+
+  private closeDropdown(): void {
+    this.dropdown?.remove()
+    this.dropdown = null
+    this.suggestions = []
+    this.activeIdx = -1
+    this.getInput()?.setAttribute('aria-expanded', 'false')
+  }
+
+  // ─── Engine dropdown ─────────────────────────────────────────────────────────
+
+  private openEngineDropdown(): void {
+    this.closeEngineDropdown()
+
+    const dd = document.createElement('div')
+    dd.className = 'search-engine-dropdown card'
+    dd.innerHTML = `
+      <div style="padding:var(--space-2) var(--space-2) var(--space-1);font-size:10px;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:0.08em;">
+        Search Engine
       </div>
-      <div class="search-engine-dropdown__footer">
-        <label class="search-engine-newtab-toggle">
-          <span>Open in new tab</span>
-          <label class="toggle" aria-label="Open in new tab">
-            <input type="checkbox" ${this.openNew ? 'checked' : ''} />
-            <span class="toggle__track"></span>
-          </label>
-        </label>
-      </div>
+      ${SEARCH_ENGINES.map(e => `
+        <button class="search-engine-option ${e.id === this.engine.id ? 'search-engine-option--active' : ''}"
+                data-eid="${e.id}" aria-label="${e.name}">
+          <span class="search-engine-option__icon">${e.icon}</span>
+          <span class="search-engine-option__name">${e.name}</span>
+          ${e.id === this.engine.id
+            ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>`
+            : ''}
+        </button>
+      `).join('')}
+      <div style="height:1px;background:var(--color-border);margin:var(--space-2) var(--space-3)"></div>
+      <label class="search-engine-newtab-toggle" style="padding:var(--space-2) var(--space-4) var(--space-3)">
+        <span>Open in new tab</span>
+        <label class="toggle"><input type="checkbox" ${this.openNew ? 'checked' : ''} /><span class="toggle__track"></span></label>
+      </label>
     `
 
     const btnRect = this.el.querySelector('#engine-btn')!.getBoundingClientRect()
-    dropdown.style.cssText = `
-      position:fixed;
-      left:${btnRect.left}px;
-      top:${btnRect.bottom + 8}px;
-      z-index:500;
-      min-width:200px;
-    `
+    dd.style.cssText = `position:fixed;left:${btnRect.left}px;top:${btnRect.bottom + 6}px;z-index:500;min-width:190px;`
+    document.body.appendChild(dd)
+    this.engineDropdown = dd
 
-    document.body.appendChild(dropdown)
-    this.dropdown = dropdown
-
-    dropdown.querySelectorAll<HTMLButtonElement>('[data-engine]').forEach(btn => {
+    dd.querySelectorAll<HTMLButtonElement>('[data-eid]').forEach(btn => {
       btn.addEventListener('click', () => {
-        const eng = SEARCH_ENGINES.find(e => e.id === btn.dataset.engine)!
-        this.engine = eng
-        storageManager.set(KEY_ENGINE, eng.id)
-        this.closeDropdown()
+        this.engine = SEARCH_ENGINES.find(e => e.id === btn.dataset.eid)!
+        storageManager.set(KEY_ENGINE, this.engine.id)
+        this.closeEngineDropdown()
         this.render()
-        requestAnimationFrame(() => this.el.querySelector<HTMLInputElement>('.search-input')?.focus())
+        requestAnimationFrame(() => this.getInput()?.focus())
       })
     })
 
-    dropdown.querySelector<HTMLInputElement>('input[type="checkbox"]')?.addEventListener('change', (e) => {
+    dd.querySelector<HTMLInputElement>('input[type="checkbox"]')?.addEventListener('change', (e) => {
       this.openNew = (e.target as HTMLInputElement).checked
-      storageManager.set(KEY_NEW_TAB, this.openNew)
+      storageManager.set(KEY_NEWTAB, this.openNew)
     })
 
     const dismiss = (e: MouseEvent) => {
-      if (!dropdown.contains(e.target as Node) && !this.el.contains(e.target as Node)) {
-        this.closeDropdown()
+      if (!dd.contains(e.target as Node) && !this.el.contains(e.target as Node)) {
+        this.closeEngineDropdown()
         document.removeEventListener('click', dismiss)
       }
     }
     setTimeout(() => document.addEventListener('click', dismiss), 50)
   }
 
-  private closeDropdown(): void {
-    this.dropdown?.remove()
-    this.dropdown = null
+  private closeEngineDropdown(): void {
+    this.engineDropdown?.remove()
+    this.engineDropdown = null
+  }
+
+  // ─── Navigation ─────────────────────────────────────────────────────────────
+
+  private navigate(query: string): void {
+    this.closeDropdown()
+    const url = this.engine.searchUrl + encodeURIComponent(query)
+    this.openNew ? window.open(url, '_blank') : (window.location.href = url)
+  }
+
+  // ─── Global key handler ──────────────────────────────────────────────────────
+
+  private globalKeyHandler = (e: KeyboardEvent): void => {
+    const active = document.activeElement as HTMLElement
+    if (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable) return
+    if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return
+    const input = this.getInput()
+    if (input) { input.focus(); /* char will naturally appear */ }
+  }
+
+  private getInput(): HTMLInputElement | null {
+    return this.el.querySelector<HTMLInputElement>('#search-input')
   }
 }
