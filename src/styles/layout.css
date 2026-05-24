@@ -53,9 +53,10 @@
 .focus-overlay__vignette {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(ellipse 60% 60% at center, rgba(0,0,0,0.55) 0%, transparent 100%),
-    rgba(0,0,0,0.30);
+  /* Fully opaque dark layer — nothing bleeds through from behind */
+  background: rgba(5, 5, 10, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 /* ─── Focus content container ─── */

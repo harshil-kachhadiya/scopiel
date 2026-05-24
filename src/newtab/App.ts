@@ -230,7 +230,7 @@ export class App {
       `
     }
 
-    const UI_IDS = ['notes-drawer','productivity-drawer','history-panel','bottom-bar','header-bar','bookmarks-mount','search-mount']
+    const UI_IDS = ['notes-drawer','productivity-drawer','history-panel','bottom-bar','header-bar','bookmarks-mount','search-mount','clock-mount','weather-mount','theme-toggle-mount','sound-player-mount','user-avatar-mount']
 
     const enter = () => {
       if (isActive) return

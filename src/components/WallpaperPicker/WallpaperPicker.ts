@@ -111,12 +111,17 @@ export class WallpaperPicker {
 
   private wallpaperCard(w: WallpaperEntry): string {
     const isActive = wallpaperModule.getCurrent().id === w.id
-    const hasBg    = w.thumb ? `background-image:url("${w.thumb}")` : `background:${w.background}`
+
+    const content = w.thumb
+      ? `<img class="wp-card__img" src="${w.thumb}" alt="${w.name}" loading="lazy"
+               onerror="this.style.display='none';this.nextSibling.style.display='block'" />
+         <div class="wp-card__grad-fallback" style="display:none;background:${w.background}"></div>`
+      : `<div class="wp-card__grad-fallback" style="background:${w.background}"></div>`
 
     return `
       <button class="wp-card ${isActive ? 'wp-card--active' : ''}"
-              data-id="${w.id}" aria-label="${w.name}"
-              style="${hasBg};background-size:cover;background-position:center">
+              data-id="${w.id}" aria-label="${w.name}">
+        ${content}
         <span class="wp-card__label">${w.name}</span>
         <span class="wp-card__theme-dot wp-card__theme-dot--${w.theme}"></span>
         ${isActive ? `<span class="wp-card__check">✓</span>` : ''}
