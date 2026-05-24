@@ -25,7 +25,8 @@
     "https://*.supabase.co/*",
     "https://api.open-meteo.com/*",
     "https://nominatim.openstreetmap.org/*",
-    "https://accounts.google.com/*"
+    "https://accounts.google.com/*",
+    "https://www.google.com/s2/favicons*"
   ],
   "icons": {
     "16": "icons/icon16.png",

@@ -60,7 +60,9 @@ class BookmarksModule {
 
   favicon(url: string): string {
     try {
-      return `chrome://favicon/size/32@1x/${url}`
+      const domain = new URL(url).hostname
+      // Use Google's favicon service — works reliably for all domains
+      return `https://www.google.com/s2/favicons?domain=${domain}&sz=32`
     } catch {
       return ''
     }
