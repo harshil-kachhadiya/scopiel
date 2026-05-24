@@ -35,35 +35,45 @@ class SoundModule {
 
   async play(presetId: string): Promise<void> {
     try {
-      this.stop()
+      // Stop only the source — keep AudioContext and GainNode alive for reuse
+      this.stopSource()
       this.currentPreset = presetId
       storageManager.set(KEY_PRESET, presetId)
 
-      // Always create a fresh AudioContext — avoids stale/closed context issues
-      try { this.ctx?.close() } catch { /* ignore */ }
-      this.ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
+      // Create or reuse AudioContext (single persistent context is more reliable)
+      if (!this.ctx || this.ctx.state === 'closed') {
+        const Ctx = window.AudioContext ?? (window as any).webkitAudioContext
+        this.ctx  = new Ctx()
+        this.gain = null // reset gain when context is new
+      }
 
-      // Resume immediately — we're inside a click handler (user gesture)
-      if (this.ctx.state !== 'running') {
+      // Resume if suspended — must happen synchronously near the click
+      if (this.ctx.state === 'suspended') {
         await this.ctx.resume()
       }
 
       if (this.ctx.state !== 'running') {
-        throw new Error(`AudioContext not running: ${this.ctx.state}`)
+        throw new Error(`AudioContext state: ${this.ctx.state}`)
       }
 
-      this.gain = this.ctx.createGain()
+      // Create or reuse gain node
+      if (!this.gain) {
+        this.gain = this.ctx.createGain()
+        this.gain.connect(this.ctx.destination)
+      }
       this.gain.gain.value = this.muted ? 0 : this.volume
-      this.gain.connect(this.ctx.destination)
 
-      // Generate buffer in a non-blocking way using setTimeout
+      // Generate buffer (CPU-intensive) in a macro-task to not block UI
       const buffer = await new Promise<AudioBuffer>((resolve) => {
         setTimeout(() => resolve(this.generateBuffer(presetId)), 0)
       })
 
-      this.source         = this.ctx.createBufferSource()
-      this.source.buffer  = buffer
-      this.source.loop    = true
+      // Verify context is still valid after async buffer generation
+      if (this.ctx.state !== 'running') throw new Error('Context closed during buffer generation')
+
+      this.source        = this.ctx.createBufferSource()
+      this.source.buffer = buffer
+      this.source.loop   = true
       this.source.connect(this.gain)
       this.source.start()
       this.playing = true
@@ -78,10 +88,15 @@ class SoundModule {
   }
 
   stop(): void {
-    try { this.source?.stop() } catch { /* already stopped */ }
-    this.source   = null
-    this.playing  = false
+    this.stopSource()
     this.currentPreset = null
+    // Keep ctx + gain alive — cheaper to reuse than recreate
+  }
+
+  private stopSource(): void {
+    try { this.source?.stop() } catch { /* already stopped */ }
+    this.source  = null
+    this.playing = false
   }
 
   toggleMute(): void {

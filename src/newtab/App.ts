@@ -317,8 +317,8 @@ export class App {
         const xRatio = e.clientX / window.innerWidth
         const yRatio = e.clientY / window.innerHeight
 
-        // Bottom 10% → history panel
-        if (yRatio > 0.90) {
+        // Bottom 15% → history panel
+        if (yRatio > 0.85) {
           this.togglePanel('history-panel', 'history-panel--open')
         }
         // Left/right edge → drawers (only when no drawer open)
