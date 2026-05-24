@@ -13,6 +13,7 @@ import { ThemeToggle } from '@/components/ThemeToggle/ThemeToggle'
 import { BookmarkStrip } from '@/components/BookmarkStrip/BookmarkStrip'
 import { TodoPanel } from '@/components/TodoPanel/TodoPanel'
 import { PomodoroWidget } from '@/components/PomodoroWidget/PomodoroWidget'
+import { SearchBar } from '@/components/SearchBar/SearchBar'
 import { NotesPanel } from '@/components/NotesPanel/NotesPanel'
 import { SoundPlayer } from '@/components/SoundPlayer/SoundPlayer'
 import { HistoryPanel } from '@/components/HistoryPanel/HistoryPanel'
@@ -41,6 +42,7 @@ export class App {
     this.mountHistoryPanel()
 
     // 3. Mount visual components
+    this.mountSearch()
     this.mountClock()
     this.mountWeather()
     this.mountThemeToggle()
@@ -64,6 +66,12 @@ export class App {
   }
 
   // ─── SP-2 Mounts ────────────────────────────────────────────────────────────
+
+  private mountSearch(): void {
+    const mount = document.getElementById('search-mount')
+    if (!mount) return
+    new SearchBar().mount(mount)
+  }
 
   private mountClock(): void {
     const mount = document.getElementById('clock-mount')
