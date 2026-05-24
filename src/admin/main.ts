@@ -9,6 +9,18 @@ import { toastManager } from '@/utils/ToastManager'
 import { errorHandler, registerToastFn } from '@/utils/ErrorHandler'
 import { AdminApp } from './AdminApp'
 
+const ADMIN_EMAIL = import.meta.env.VITE_ADMIN_EMAIL as string
+
+// ─── Timeout helper ──────────────────────────────────────────────────────────
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) =>
+      setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms)
+    ),
+  ])
+}
+
 async function bootstrap(): Promise<void> {
   toastManager.init()
   registerToastFn((msg, type) => toastManager[type](msg))
@@ -16,19 +28,57 @@ async function bootstrap(): Promise<void> {
 
   const root = document.getElementById('admin-root')!
 
-  // ── Auth guard ────────────────────────────────────────────────────────────
-  const { data: { user } } = await supabase.auth.getUser()
-
-  if (!user) {
-    root.innerHTML = accessDenied('You are not signed in.')
+  // ── Auth guard (5s timeout so it never gets stuck) ────────────────────────
+  let user: { id: string; email?: string } | null = null
+  try {
+    const { data } = await withTimeout(
+      supabase.auth.getUser(),
+      5000,
+      'Auth check'
+    )
+    user = data.user
+  } catch (err) {
+    root.innerHTML = accessDenied(
+      'Could not verify session. Make sure you are signed in on the extension first.',
+      true
+    )
     return
   }
 
-  const { data: profile } = await supabase
-    .from('users').select('is_admin, email, display_name, avatar_url')
-    .eq('id', user.id).single()
+  if (!user) {
+    root.innerHTML = accessDenied('You are not signed in to SCOPIEL.', true)
+    return
+  }
 
-  if (!profile?.is_admin) {
+  // ── Admin email bypass (env var check, no DB needed) ─────────────────────
+  const isAdminByEmail = user.email === ADMIN_EMAIL
+
+  let profile: { is_admin: boolean; email: string; display_name: string | null; avatar_url: string | null } | null = null
+
+  try {
+    const query = (supabase as any)
+      .from('users').select('is_admin, email, display_name, avatar_url')
+      .eq('id', user.id).single()
+    const result = await withTimeout(query as Promise<unknown>, 5000, 'Profile fetch') as any
+    profile = result.data as typeof profile
+  } catch {
+    // If DB fetch fails but email matches admin env var, still allow access
+    if (isAdminByEmail) {
+      profile = {
+        is_admin: true,
+        email: user.email ?? ADMIN_EMAIL,
+        display_name: null,
+        avatar_url: null,
+      }
+    } else {
+      root.innerHTML = accessDenied('Could not load profile. Check Supabase connection.', true)
+      return
+    }
+  }
+
+  const isAdmin = profile?.is_admin || isAdminByEmail
+
+  if (!isAdmin) {
     root.innerHTML = accessDenied(`${profile?.email ?? user.email} does not have admin access.`)
     return
   }
@@ -36,7 +86,7 @@ async function bootstrap(): Promise<void> {
   // ── Register Supabase log sink ────────────────────────────────────────────
   registerSupabaseSink(async (entry) => {
     await supabase.from('error_logs').insert({
-      user_id: user.id,
+      user_id: user!.id,
       level:   entry.level,
       module:  entry.module,
       message: entry.message,
@@ -47,24 +97,36 @@ async function bootstrap(): Promise<void> {
 
   // ── Mount admin app ───────────────────────────────────────────────────────
   root.innerHTML = ''
-  const app = new AdminApp(root, profile as { email: string; display_name: string | null; avatar_url: string | null })
+  const app = new AdminApp(root, profile!)
   await app.init()
-  logger.info('Admin', `Session started: ${profile.email}`)
+  logger.info('Admin', `Session started: ${profile!.email}`)
 }
 
-function accessDenied(reason: string): string {
+function accessDenied(reason: string, showSignIn = false): string {
   return `
     <div class="admin-denied">
       <div class="admin-denied__icon">🔐</div>
       <h2>Access Denied</h2>
       <p>${reason}</p>
-      <button onclick="window.close()" class="btn btn--ghost">Close</button>
+      ${showSignIn ? `<p style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:var(--space-2)">
+        Open a new tab → sign in to SCOPIEL → then try Admin Panel again.
+      </p>` : ''}
+      <div style="display:flex;gap:var(--space-3);margin-top:var(--space-4)">
+        <button onclick="window.close()" class="btn btn--ghost">Close</button>
+        <button onclick="location.reload()" class="btn btn--primary">Retry</button>
+      </div>
     </div>
   `
 }
 
 bootstrap().catch(err => {
   console.error('[SCOPIEL Admin] Fatal:', err)
-  document.getElementById('admin-root')!.innerHTML = `<div class="admin-denied">
-    <h2>Error</h2><p>${err.message}</p></div>`
+  document.getElementById('admin-root')!.innerHTML = `
+    <div class="admin-denied">
+      <div class="admin-denied__icon">⚠️</div>
+      <h2>Error</h2>
+      <p>${err.message}</p>
+      <button onclick="location.reload()" class="btn btn--primary" style="margin-top:var(--space-4)">Retry</button>
+    </div>
+  `
 })
