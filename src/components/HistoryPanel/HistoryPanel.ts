@@ -1,5 +1,5 @@
 import { historyModule } from '@/modules/history'
-import type { SiteVisit, DayStat } from '@/modules/history'
+import { logger } from '@/utils/Logger'
 
 export class HistoryPanel {
   private readonly el: HTMLElement
@@ -39,12 +39,6 @@ export class HistoryPanel {
 
       <div class="history-grid">
 
-        <!-- 7-day chart -->
-        <div class="history-chart-wrap" style="grid-column:1/-1">
-          <p class="history-section__label" style="margin-bottom:var(--space-3)">Activity — Last 7 Days</p>
-          <canvas id="history-chart" width="780" height="72" aria-label="7-day browsing activity chart"></canvas>
-        </div>
-
         <!-- Top sites -->
         <div class="history-section">
           <p class="history-section__label">Top Sites</p>
@@ -54,7 +48,7 @@ export class HistoryPanel {
           }
         </div>
 
-        <!-- Recent -->
+        <!-- Recently visited -->
         <div class="history-section">
           <p class="history-section__label">Recently Visited</p>
           ${data.recentSites.length
@@ -63,21 +57,11 @@ export class HistoryPanel {
           }
         </div>
 
-        <!-- Revisit suggestions -->
-        ${data.suggestions.length ? `
-          <div class="history-section">
-            <p class="history-section__label">You might want to revisit</p>
-            ${data.suggestions.map(s => this.siteRow(s, false)).join('')}
-          </div>
-        ` : ''}
-
       </div>
     `
-
-    this.drawChart(data.weekStats)
   }
 
-  private siteRow(site: SiteVisit, showCount: boolean): string {
+  private siteRow(site: { url: string; title: string; domain: string; favicon: string; visitCount: number; lastVisit: number }, showCount: boolean): string {
     return `
       <a class="history-site-row" href="${site.url}" target="_blank"
          rel="noopener noreferrer" aria-label="${site.title}">
@@ -95,52 +79,12 @@ export class HistoryPanel {
     `
   }
 
-  private drawChart(stats: DayStat[]): void {
-    const canvas = this.el.querySelector<HTMLCanvasElement>('#history-chart')
-    if (!canvas) return
-    const ctx    = canvas.getContext('2d')
-    if (!ctx) return
-
-    const W      = canvas.width
-    const H      = canvas.height
-    const max    = Math.max(...stats.map(s => s.visits), 1)
-    const barW   = Math.floor(W / stats.length) - 6
-    const accent = getComputedStyle(document.documentElement)
-                     .getPropertyValue('--color-accent-primary').trim() || '#7c6eff'
-    const muted  = getComputedStyle(document.documentElement)
-                     .getPropertyValue('--color-border').trim() || 'rgba(255,255,255,0.1)'
-
-    ctx.clearRect(0, 0, W, H)
-
-    stats.forEach((stat, i) => {
-      const x      = i * (barW + 6) + 3
-      const barH   = stat.visits > 0 ? Math.max(4, Math.floor((stat.visits / max) * (H - 20))) : 2
-      const y      = H - barH - 16
-      const today  = new Date().toISOString().slice(0, 10) === stat.date
-
-      // Bar
-      ctx.fillStyle   = today ? accent : muted
-      ctx.globalAlpha = today ? 1 : 0.6
-      ctx.beginPath()
-      ctx.roundRect(x, y, barW, barH, 3)
-      ctx.fill()
-
-      // Label
-      ctx.globalAlpha = 0.55
-      ctx.fillStyle   = '#ffffff'
-      ctx.font        = '10px system-ui'
-      ctx.textAlign   = 'center'
-      ctx.fillText(stat.label, x + barW / 2, H - 2)
-    })
-    ctx.globalAlpha = 1
-  }
-
   private timeAgo(ts: number): string {
     const diff = Date.now() - ts
     const m = Math.floor(diff / 60000)
-    if (m < 60)   return `${m}m ago`
+    if (m < 60) return `${m}m ago`
     const h = Math.floor(m / 60)
-    if (h < 24)   return `${h}h ago`
+    if (h < 24) return `${h}h ago`
     return `${Math.floor(h / 24)}d ago`
   }
 }

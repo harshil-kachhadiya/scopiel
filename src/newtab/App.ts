@@ -313,12 +313,21 @@ export class App {
       const isInteractive = target.closest(
         'a,button,input,textarea,[contenteditable],[data-note-id],.btn,.card,.search-bar,.bookmark-card,.ql-card-btn,.sound-player,.bottom-bar,.header-bar'
       )
-      if (!isInteractive && !this.hasOpenDrawer()) {
-        const ratio = e.clientX / window.innerWidth
-        if (ratio < 0.18) {
-          this.toggleDrawer('notes-drawer')
-        } else if (ratio > 0.82) {
-          this.toggleDrawer('productivity-drawer')
+      if (!isInteractive) {
+        const xRatio = e.clientX / window.innerWidth
+        const yRatio = e.clientY / window.innerHeight
+
+        // Bottom 10% → history panel
+        if (yRatio > 0.90) {
+          this.togglePanel('history-panel', 'history-panel--open')
+        }
+        // Left/right edge → drawers (only when no drawer open)
+        else if (!this.hasOpenDrawer()) {
+          if (xRatio < 0.18) {
+            this.toggleDrawer('notes-drawer')
+          } else if (xRatio > 0.82) {
+            this.toggleDrawer('productivity-drawer')
+          }
         }
       }
     })

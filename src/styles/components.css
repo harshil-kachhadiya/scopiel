@@ -2455,3 +2455,11 @@
   color: var(--color-text-muted);
   flex-shrink: 0;
 }
+
+/* ─── Engine pin button in dropdown ─── */
+.search-engine-row { display:flex;align-items:center; }
+.search-engine-row .search-engine-option { flex:1; }
+.search-pin-btn { display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:var(--radius-sm);background:transparent;border:none;cursor:pointer;color:var(--color-text-muted);flex-shrink:0;transition:color var(--transition-fast),background var(--transition-fast);margin-right:var(--space-2); }
+.search-pin-btn:hover:not(:disabled) { color:var(--color-accent-primary);background:var(--color-bg-elevated); }
+.search-pin-btn--active { color:var(--color-accent-primary); }
+.search-pin-btn:disabled { opacity:0.3;cursor:default; }

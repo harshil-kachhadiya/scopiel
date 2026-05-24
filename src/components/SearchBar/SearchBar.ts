@@ -44,11 +44,23 @@ export const SEARCH_ENGINES: SearchEngine[] = [
 const KEY_ENGINE  = 'scopiel_search_engine'
 const KEY_NEWTAB        = 'scopiel_search_newtab'
 const KEY_PINNED_ENGINES = 'scopiel_pinned_engines'
-const DEFAULT_PINNED     = ['youtube', 'chatgpt', 'github']
+const MAX_PINNED = 3
+
+function getPinnedIds(): string[] {
+  // No defaults — user chooses
+  return storageManager.get<string[]>(KEY_PINNED_ENGINES) ?? []
+}
 
 function getPinnedEngines(): SearchEngine[] {
-  const ids = storageManager.get<string[]>(KEY_PINNED_ENGINES) ?? DEFAULT_PINNED
-  return ids.map(id => SEARCH_ENGINES.find(e => e.id === id)).filter(Boolean) as SearchEngine[]
+  return getPinnedIds().map(id => SEARCH_ENGINES.find(e => e.id === id)).filter(Boolean) as SearchEngine[]
+}
+
+function togglePin(id: string): void {
+  const ids = getPinnedIds()
+  const idx = ids.indexOf(id)
+  if (idx >= 0) ids.splice(idx, 1)
+  else if (ids.length < MAX_PINNED) ids.push(id)
+  storageManager.set(KEY_PINNED_ENGINES, ids)
 }
 
 export class SearchBar {
@@ -345,20 +357,35 @@ export class SearchBar {
 
     const dd = document.createElement('div')
     dd.className = 'search-engine-dropdown card'
+    const pinnedIds = getPinnedIds()
     dd.innerHTML = `
-      <div style="padding:var(--space-2) var(--space-2) var(--space-1);font-size:10px;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:0.08em;">
+      <div style="padding:var(--space-2) var(--space-3) var(--space-1);font-size:10px;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:0.08em;">
         Search Engine
       </div>
-      ${SEARCH_ENGINES.map(e => `
-        <button class="search-engine-option ${e.id === this.engine.id ? 'search-engine-option--active' : ''}"
-                data-eid="${e.id}" aria-label="${e.name}">
-          <span class="search-engine-option__icon">${e.icon}</span>
-          <span class="search-engine-option__name">${e.name}</span>
-          ${e.id === this.engine.id
-            ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>`
-            : ''}
-        </button>
-      `).join('')}
+      ${SEARCH_ENGINES.map(e => {
+        const isPinned = pinnedIds.includes(e.id)
+        const isActive = e.id === this.engine.id
+        const canPin   = !isPinned && pinnedIds.length >= MAX_PINNED
+        return `
+          <div class="search-engine-row">
+            <button class="search-engine-option ${isActive ? 'search-engine-option--active' : ''}"
+                    data-eid="${e.id}" aria-label="${e.name}">
+              <span class="search-engine-option__icon">${e.icon}</span>
+              <span class="search-engine-option__name">${e.name}</span>
+              ${isActive ? `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
+            </button>
+            <button class="search-pin-btn ${isPinned ? 'search-pin-btn--active' : ''}"
+                    data-pin="${e.id}" title="${isPinned ? 'Remove from bar' : canPin ? 'Bar is full (max 3)' : 'Pin to bar'}"
+                    ${canPin ? 'disabled' : ''} aria-label="${isPinned ? 'Unpin' : 'Pin'}">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="${isPinned ? 'currentColor' : 'none'}"
+                   stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+            </button>
+          </div>
+        `
+      }).join('')}
       <div style="height:1px;background:var(--color-border);margin:var(--space-2) var(--space-3)"></div>
       <label class="search-engine-newtab-toggle" style="padding:var(--space-2) var(--space-4) var(--space-3)">
         <span>Open in new tab</span>
@@ -378,6 +405,17 @@ export class SearchBar {
         this.closeEngineDropdown()
         this.render()
         requestAnimationFrame(() => this.getInput()?.focus())
+      })
+    })
+
+    // Pin / unpin engine to the bar
+    dd.querySelectorAll<HTMLButtonElement>('[data-pin]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation()
+        togglePin(btn.dataset.pin!)
+        this.closeEngineDropdown()
+        this.render()
+        requestAnimationFrame(() => this.openEngineDropdown()) // reopen to see updated state
       })
     })
 
