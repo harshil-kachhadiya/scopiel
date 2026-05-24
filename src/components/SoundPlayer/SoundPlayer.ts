@@ -90,7 +90,16 @@ export class SoundPlayer {
         if (id === 'stop') {
           soundModule.stop()
         } else {
-          await soundModule.play(id)
+          try {
+            btn.style.opacity = '0.5'
+            await soundModule.play(id)
+          } catch {
+            // Show error in pill
+            const label = this.el.querySelector('.sound-pill__label')
+            if (label) label.textContent = 'Audio unavailable'
+          } finally {
+            btn.style.opacity = ''
+          }
         }
         this.expanded = false
         this.render()

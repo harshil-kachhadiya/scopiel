@@ -34,25 +34,48 @@ class SoundModule {
   isMuted():          boolean       { return this.muted }
 
   async play(presetId: string): Promise<void> {
-    this.stop()
-    this.currentPreset = presetId
-    storageManager.set(KEY_PRESET, presetId)
+    try {
+      this.stop()
+      this.currentPreset = presetId
+      storageManager.set(KEY_PRESET, presetId)
 
-    if (!this.ctx) this.ctx = new AudioContext()
-    if (this.ctx.state === 'suspended') await this.ctx.resume()
+      // Create AudioContext on first use (requires user gesture — click satisfies this)
+      if (!this.ctx) {
+        this.ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
+      }
 
-    this.gain = this.ctx.createGain()
-    this.gain.gain.value = this.muted ? 0 : this.volume
-    this.gain.connect(this.ctx.destination)
+      // Resume if suspended (Chrome policy: AudioContext suspended until user gesture)
+      if (this.ctx.state === 'suspended') {
+        await this.ctx.resume()
+      }
 
-    const buffer = this.generateBuffer(presetId)
-    this.source  = this.ctx.createBufferSource()
-    this.source.buffer = buffer
-    this.source.loop   = true
-    this.source.connect(this.gain)
-    this.source.start()
-    this.playing = true
-    logger.info('Sound', `Playing: ${presetId}`)
+      if (this.ctx.state !== 'running') {
+        throw new Error(`AudioContext state: ${this.ctx.state}`)
+      }
+
+      this.gain = this.ctx.createGain()
+      this.gain.gain.value = this.muted ? 0 : this.volume
+      this.gain.connect(this.ctx.destination)
+
+      // Generate buffer in a non-blocking way using setTimeout
+      const buffer = await new Promise<AudioBuffer>((resolve) => {
+        setTimeout(() => resolve(this.generateBuffer(presetId)), 0)
+      })
+
+      this.source         = this.ctx.createBufferSource()
+      this.source.buffer  = buffer
+      this.source.loop    = true
+      this.source.connect(this.gain)
+      this.source.start()
+      this.playing = true
+      logger.info('Sound', `Playing: ${presetId}`)
+
+    } catch (err) {
+      this.playing       = false
+      this.currentPreset = null
+      logger.error('Sound', 'Play failed', err)
+      throw err
+    }
   }
 
   stop(): void {

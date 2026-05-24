@@ -111,6 +111,30 @@
   gap: var(--space-8);
   padding: 0 var(--space-8);
   text-align: center;
+  position: relative;
+  z-index: 1;
+}
+
+/* Dark shade behind hero content — ensures readability on any wallpaper */
+.hero-zone::before {
+  content: '';
+  position: absolute;
+  inset: -5% -20%;
+  background: radial-gradient(
+    ellipse 70% 80% at center,
+    rgba(0, 0, 0, 0.45) 0%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: -1;
+}
+
+[data-theme="light"] .hero-zone::before {
+  background: radial-gradient(
+    ellipse 70% 80% at center,
+    rgba(255, 255, 255, 0.40) 0%,
+    transparent 100%
+  );
 }
 
 /* ─── Bottom bar ─── */
@@ -171,13 +195,13 @@
   pointer-events: all;
 }
 
-/* ─── History panel (slide-up) ─── */
+/* ─── History panel (slide-up, centered) ─── */
 .history-panel {
   position: fixed;
-  left: var(--space-6);
-  right: var(--space-6);
+  left: 50%;
+  width: min(920px, calc(100vw - var(--space-12)));
   bottom: var(--bottom-bar-height);
-  max-height: 50vh;
+  max-height: 52vh;
   z-index: var(--z-drawer);
   background: var(--glass-bg);
   backdrop-filter: var(--glass-blur);
@@ -186,12 +210,12 @@
   border-bottom: none;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   box-shadow: var(--shadow-lg);
-  padding: var(--space-6);
+  padding: var(--space-5) var(--space-6);
   overflow-y: auto;
-  transform: translateY(100%);
+  transform: translateX(-50%) translateY(100%);
   transition: transform var(--transition-spring);
 }
 
 .history-panel.history-panel--open {
-  transform: translateY(0);
+  transform: translateX(-50%) translateY(0);
 }

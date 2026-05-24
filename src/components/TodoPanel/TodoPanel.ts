@@ -4,20 +4,29 @@ import type { Todo } from '@/types'
 
 export class TodoPanel {
   private readonly el: HTMLElement
-  private dragId: string | null = null
+  private dragId:   string | null = null
+  private formOpen  = false   // track add-form state across renders
 
   constructor() {
     this.el = document.createElement('div')
     this.el.className = 'todo-panel'
     this.render()
 
-    eventBus.on('todo:added',   () => this.render())
-    eventBus.on('todo:updated', () => this.render())
-    eventBus.on('todo:deleted', () => this.render())
+    eventBus.on('todo:added',   () => this.renderKeepScroll())
+    eventBus.on('todo:updated', () => this.renderKeepScroll())
+    eventBus.on('todo:deleted', () => this.renderKeepScroll())
   }
 
   mount(target: HTMLElement): void { target.appendChild(this.el) }
   getElement(): HTMLElement        { return this.el }
+
+  private renderKeepScroll(): void {
+    // Save drawer scroll position so adding a todo doesn't jump the view
+    const drawer    = this.el.closest('.drawer') as HTMLElement | null
+    const scrollTop = drawer?.scrollTop ?? 0
+    this.render()
+    if (drawer) drawer.scrollTop = scrollTop
+  }
 
   private render(): void {
     const todos   = todoModule.getAll()
@@ -155,13 +164,21 @@ export class TodoPanel {
     const cancelBtn = this.el.querySelector('#cancel-add')  as HTMLButtonElement
     let selectedColor: string | null = null
 
+    // Restore form open state after re-render
+    if (this.formOpen) {
+      form.style.display = 'block'
+      addBtn.style.display = 'none'
+    }
+
     addBtn.addEventListener('click', () => {
+      this.formOpen = true
       form.style.display = 'block'
       addBtn.style.display = 'none'
       requestAnimationFrame(() => input.focus())
     })
 
     cancelBtn.addEventListener('click', () => {
+      this.formOpen = false
       form.style.display = 'none'
       addBtn.style.display = ''
       input.value = tagInput.value = ''
@@ -181,6 +198,7 @@ export class TodoPanel {
       e.preventDefault()
       const title = input.value.trim()
       if (!title) { input.focus(); return }
+      this.formOpen = false
       await todoModule.add(title, {
         tag_name:  tagInput.value.trim() || null,
         tag_color: selectedColor,
