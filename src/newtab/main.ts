@@ -1,0 +1,28 @@
+import '@/styles/design-tokens.css'
+import '@/styles/base.css'
+import '@/styles/layout.css'
+import '@/styles/components.css'
+
+import { storageManager } from '@/utils/StorageManager'
+import { toastManager } from '@/utils/ToastManager'
+import { errorHandler, registerToastFn } from '@/utils/ErrorHandler'
+import { logger } from '@/utils/Logger'
+import { App } from './App'
+
+async function bootstrap(): Promise<void> {
+  // Init centralized handlers first — order matters
+  toastManager.init()
+  registerToastFn((msg, type) => toastManager[type](msg))
+  errorHandler.init()
+
+  await storageManager.init()
+
+  const app = new App()
+  await app.init()
+
+  logger.info('main', `SCOPIEL v${import.meta.env.VITE_APP_VERSION} ready`)
+}
+
+bootstrap().catch((err) => {
+  console.error('[SCOPIEL] Fatal bootstrap error:', err)
+})

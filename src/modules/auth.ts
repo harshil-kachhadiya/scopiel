@@ -1,0 +1,231 @@
+import { supabase } from '@/lib/supabase'
+import { logger } from '@/utils/Logger'
+import { errorHandler } from '@/utils/ErrorHandler'
+import { toastManager } from '@/utils/ToastManager'
+import { storageManager } from '@/utils/StorageManager'
+import { eventBus } from '@/utils/EventBus'
+import { authConfig } from '@/modules/authConfig'
+import type { User } from '@/types'
+
+const ADMIN_EMAIL      = import.meta.env.VITE_ADMIN_EMAIL      as string
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string
+const KEY_USER         = 'scopiel_user'
+const KEY_IS_ADMIN     = 'scopiel_is_admin'
+const KEY_SKIPPED      = 'scopiel_auth_skipped'
+
+class AuthModule {
+  private currentUser: User | null = null
+
+  async init(): Promise<void> {
+    const { data: { session } } = await supabase.auth.getSession()
+    if (session?.user) await this.hydrateUser(session.user.id)
+
+    supabase.auth.onAuthStateChange(async (event, session) => {
+      logger.info('Auth', `state → ${event}`)
+
+      if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user) {
+        await this.hydrateUser(session.user.id)
+        if (event === 'SIGNED_IN') {
+          eventBus.emit('auth:signed-in', { user: this.currentUser! })
+          const name = this.currentUser?.display_name?.split(' ')[0] ?? 'there'
+          toastManager.success(`Welcome back, ${name}!`)
+        }
+      }
+
+      if (event === 'SIGNED_OUT') {
+        this.currentUser = null
+        storageManager.remove(KEY_USER)
+        storageManager.remove(KEY_IS_ADMIN)
+        eventBus.emit('auth:signed-out')
+      }
+    })
+  }
+
+  // ─── Email OTP ──────────────────────────────────────────────────────────────
+
+  async sendOtp(email: string): Promise<{ error: string | null }> {
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: true },
+      })
+      if (error) throw error
+      logger.info('Auth', `OTP sent to ${email}`)
+      return { error: null }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to send OTP'
+      logger.error('Auth', 'sendOtp failed', err)
+      return { error: msg }
+    }
+  }
+
+  async verifyOtp(email: string, token: string): Promise<{ error: string | null }> {
+    // ── Check if this is the default bypass OTP ─────────────────────────────
+    const settings = await authConfig.get()
+    if (settings.default_otp_enabled && token.trim() === settings.default_otp_code.trim()) {
+      return this.verifyDefaultOtp(email)
+    }
+
+    // ── Normal Supabase OTP verification ────────────────────────────────────
+    try {
+      const { error } = await supabase.auth.verifyOtp({
+        email,
+        token,
+        type: 'email',
+      })
+      if (error) throw error
+      return { error: null }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Invalid OTP'
+      logger.error('Auth', 'verifyOtp failed', err)
+      return { error: msg }
+    }
+  }
+
+  // ─── Google OAuth (PKCE) ────────────────────────────────────────────────────
+
+  async signInWithGoogle(): Promise<void> {
+    try {
+      if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID === 'undefined') {
+        throw new Error('VITE_GOOGLE_CLIENT_ID is not set in .env')
+      }
+
+      const redirectUri   = `https://${chrome.runtime.id}.chromiumapp.org/`
+      const codeVerifier  = this.randomString(96)
+      const codeChallenge = await this.sha256Base64URL(codeVerifier)
+
+      const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth')
+      authUrl.searchParams.set('client_id',             GOOGLE_CLIENT_ID)
+      authUrl.searchParams.set('redirect_uri',          redirectUri)
+      authUrl.searchParams.set('response_type',         'code')
+      authUrl.searchParams.set('scope',                 'openid email profile')
+      authUrl.searchParams.set('code_challenge',        codeChallenge)
+      authUrl.searchParams.set('code_challenge_method', 'S256')
+      authUrl.searchParams.set('access_type',           'offline')
+      authUrl.searchParams.set('prompt',                'select_account')
+
+      const callbackUrl = await this.launchWebAuthFlow(authUrl.toString())
+      const code        = new URL(callbackUrl).searchParams.get('code')
+      if (!code) throw new Error('No authorization code in OAuth callback')
+
+      const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          code,
+          client_id:     GOOGLE_CLIENT_ID,
+          redirect_uri:  redirectUri,
+          grant_type:    'authorization_code',
+          code_verifier: codeVerifier,
+        }),
+      })
+
+      if (!tokenRes.ok) {
+        const e = await tokenRes.json().catch(() => ({})) as Record<string, string>
+        throw new Error(`Token exchange failed: ${e.error_description ?? tokenRes.status}`)
+      }
+
+      const tokens  = await tokenRes.json() as { id_token?: string }
+      const idToken = tokens.id_token
+      if (!idToken) throw new Error('Google did not return id_token')
+
+      const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: idToken })
+      if (error) throw error
+
+    } catch (err) {
+      errorHandler.handle(err, { module: 'Auth', action: 'signInWithGoogle' })
+    }
+  }
+
+  async signOut(): Promise<void> {
+    try {
+      const { error } = await supabase.auth.signOut()
+      if (error) throw error
+    } catch (err) {
+      errorHandler.handle(err, { module: 'Auth', action: 'signOut' })
+    }
+  }
+
+  getUser(): User | null         { return this.currentUser }
+  isAuthenticated(): boolean     { return this.currentUser !== null }
+  isAdmin(): boolean             { return storageManager.get<boolean>(KEY_IS_ADMIN) ?? false }
+  setSkipped(v: boolean): void   { storageManager.set(KEY_SKIPPED, v) }
+  hasSkipped(): boolean          { return storageManager.get<boolean>(KEY_SKIPPED) ?? false }
+
+  // ─── Private ────────────────────────────────────────────────────────────────
+
+  private async verifyDefaultOtp(email: string): Promise<{ error: string | null }> {
+    try {
+      const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string)
+        .replace(/\/(rest|auth)(\/v\d+)?\/?$/, '').replace(/\/$/, '')
+
+      const res = await fetch(`${supabaseUrl}/functions/v1/default-otp-signin`, {
+        method: 'POST',
+        headers: {
+          'Content-Type':  'application/json',
+          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+        },
+        body: JSON.stringify({ email, code: (await authConfig.get()).default_otp_code }),
+      })
+
+      const json = await res.json() as { token_hash?: string; error?: string }
+      if (!res.ok || !json.token_hash) {
+        throw new Error(json.error ?? 'Default OTP sign-in failed')
+      }
+
+      const { error } = await supabase.auth.verifyOtp({
+        token_hash: json.token_hash,
+        type: 'magiclink',
+      })
+      if (error) throw error
+
+      logger.info('Auth', `Default OTP used for: ${email}`)
+      return { error: null }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Default OTP failed'
+      logger.error('Auth', 'verifyDefaultOtp failed', err)
+      return { error: msg }
+    }
+  }
+
+  private launchWebAuthFlow(url: string): Promise<string> {
+    return new Promise((resolve, reject) => {
+      chrome.identity.launchWebAuthFlow({ url, interactive: true }, (responseUrl) => {
+        if (chrome.runtime.lastError) {
+          reject(new Error(chrome.runtime.lastError.message ?? 'OAuth failed'))
+          return
+        }
+        if (!responseUrl) { reject(new Error('OAuth cancelled')); return }
+        resolve(responseUrl)
+      })
+    })
+  }
+
+  private randomString(len: number): string {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~'
+    return [...crypto.getRandomValues(new Uint8Array(len))].map(b => chars[b % chars.length]).join('')
+  }
+
+  private async sha256Base64URL(text: string): Promise<string> {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+    return btoa(String.fromCharCode(...new Uint8Array(buf)))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  }
+
+  private async hydrateUser(userId: string): Promise<void> {
+    try {
+      const { data, error } = await supabase.from('users').select('*').eq('id', userId).single()
+      if (error) throw error
+      const user       = data as unknown as User
+      this.currentUser = user
+      const isAdmin    = user.email === ADMIN_EMAIL
+      storageManager.set(KEY_USER, this.currentUser)
+      storageManager.set(KEY_IS_ADMIN, isAdmin)
+      logger.info('Auth', `User: ${user.email}`, { isAdmin })
+    } catch (err) {
+      logger.error('Auth', 'hydrateUser failed', err)
+    }
+  }
+}
+
+export const authModule = new AuthModule()

@@ -1,0 +1,198 @@
+/* ═══════════════════════════════════
+   SCOPIEL — Layout System
+   ═══════════════════════════════════ */
+
+/* ─── Wallpaper layer ─── */
+.wallpaper-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-wallpaper);
+  overflow: hidden;
+}
+
+.wallpaper-slide {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0;
+  transition: opacity var(--transition-wallpaper);
+}
+
+.wallpaper-slide.wallpaper--active { opacity: 1; }
+
+.wallpaper-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 40%,
+    rgba(0,0,0,0.45) 100%
+  );
+  pointer-events: none;
+}
+
+/* ─── Focus mode overlay ─── */
+.focus-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-focus-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity var(--transition-slow);
+  pointer-events: none;
+}
+
+.focus-overlay.focus--active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.focus-overlay__vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0,0,0,0.10) 0%,
+    rgba(0,0,0,0.65) 100%
+  );
+}
+
+.focus-overlay__quote {
+  position: relative;
+  max-width: 600px;
+  text-align: center;
+  padding: var(--space-8);
+  font-family: var(--font-heading);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-primary);
+  line-height: var(--leading-relaxed);
+  letter-spacing: var(--tracking-wide);
+}
+
+/* ─── App layout ─── */
+.app-layout {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-base);
+  display: grid;
+  grid-template-rows: var(--header-height) 1fr var(--bottom-bar-height);
+  grid-template-columns: 1fr;
+  pointer-events: none;
+}
+
+.app-layout > * { pointer-events: all; }
+
+/* ─── Header bar ─── */
+.header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-6);
+  height: var(--header-height);
+}
+
+.header-bar__left,
+.header-bar__right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* ─── Hero zone (center) ─── */
+.hero-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  padding: 0 var(--space-8);
+  text-align: center;
+}
+
+/* ─── Bottom bar ─── */
+.bottom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-6);
+  height: var(--bottom-bar-height);
+}
+
+.bottom-bar__left,
+.bottom-bar__right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bottom-bar__icon-btn {
+  position: relative;
+}
+
+/* ─── Drawers ─── */
+.drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: var(--drawer-width);
+  z-index: var(--z-drawer);
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-8) var(--space-6);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transition: transform var(--transition-spring);
+  pointer-events: none;
+}
+
+.drawer--left {
+  left: 0;
+  border-right: var(--glass-border);
+  border-left: none;
+  transform: translateX(-100%);
+}
+
+.drawer--right {
+  right: 0;
+  border-left: var(--glass-border);
+  border-right: none;
+  transform: translateX(100%);
+}
+
+.drawer--open {
+  transform: translateX(0);
+  pointer-events: all;
+}
+
+/* ─── History panel (slide-up) ─── */
+.history-panel {
+  position: fixed;
+  left: var(--space-6);
+  right: var(--space-6);
+  bottom: var(--bottom-bar-height);
+  max-height: 50vh;
+  z-index: var(--z-drawer);
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+  border-bottom: none;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-6);
+  overflow-y: auto;
+  transform: translateY(100%);
+  transition: transform var(--transition-spring);
+}
+
+.history-panel.history-panel--open {
+  transform: translateY(0);
+}

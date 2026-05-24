@@ -1,0 +1,175 @@
+import { authModule } from '@/modules/auth'
+import { wallpaperModule } from '@/modules/wallpaper'
+import { themeEngine } from '@/modules/themeEngine'
+import { eventBus } from '@/utils/EventBus'
+import { storageManager } from '@/utils/StorageManager'
+import { logger } from '@/utils/Logger'
+import { ClockWidget } from '@/components/ClockWidget/ClockWidget'
+import { WeatherWidget } from '@/components/WeatherWidget/WeatherWidget'
+import { ThemeToggle } from '@/components/ThemeToggle/ThemeToggle'
+
+export class App {
+  async init(): Promise<void> {
+    // 1. Wallpaper + theme first — prevents FOUC
+    wallpaperModule.init()
+    themeEngine.init()
+    themeEngine.applyForWallpaper(wallpaperModule.getCurrent())
+
+    // 2. Mount visual components
+    this.mountClock()
+    this.mountWeather()
+    this.mountThemeToggle()
+    this.wireSettingsButton()
+
+    // 3. Auth (non-blocking)
+    authModule.init().catch((err) => logger.warn('App', 'Auth init failed', err))
+
+    // 4. Interactions
+    this.registerKeyboardShortcuts()
+    this.registerBottomBarButtons()
+    this.registerFocusMode()
+
+    // 5. Auth nudge after page settles
+    setTimeout(() => this.promptAuthIfNeeded(), 2000)
+
+    logger.info('App', 'SP-2 initialized')
+  }
+
+  // ─── SP-2 Mounts ────────────────────────────────────────────────────────────
+
+  private mountClock(): void {
+    const mount = document.getElementById('clock-mount')
+    if (!mount) return
+    new ClockWidget().mount(mount)
+  }
+
+  private mountWeather(): void {
+    const mount = document.getElementById('weather-mount')
+    if (!mount) return
+    new WeatherWidget().mount(mount)
+  }
+
+  private mountThemeToggle(): void {
+    const mount = document.getElementById('theme-toggle-mount')
+    if (!mount) return
+    new ThemeToggle().mount(mount)
+  }
+
+  private wireSettingsButton(): void {
+    document.getElementById('settings-btn')?.addEventListener('click', async () => {
+      const { WallpaperPicker } = await import('@/components/WallpaperPicker/WallpaperPicker')
+      new WallpaperPicker().open()
+    })
+  }
+
+  // ─── Theme (stored) ─────────────────────────────────────────────────────────
+
+  private applyStoredTheme(): void {
+    const settings = storageManager.get<{ theme_mode: string }>('scopiel_settings')
+    if (settings?.theme_mode === 'light') {
+      document.documentElement.setAttribute('data-theme', 'light')
+    }
+  }
+
+  // ─── Auth nudge ─────────────────────────────────────────────────────────────
+
+  private async promptAuthIfNeeded(): Promise<void> {
+    if (authModule.isAuthenticated() || authModule.hasSkipped()) return
+    const { AuthModal } = await import('@/components/AuthModal/AuthModal')
+    new AuthModal().show()
+  }
+
+  // ─── Keyboard shortcuts ─────────────────────────────────────────────────────
+
+  private registerKeyboardShortcuts(): void {
+    document.addEventListener('keydown', (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) return
+
+      switch (e.key.toLowerCase()) {
+        case 'f':  e.preventDefault(); eventBus.emit('focus-mode:entered'); break
+        case 'n':  e.preventDefault(); this.toggleDrawer('notes-drawer');   break
+        case 't':  e.preventDefault(); this.toggleDrawer('productivity-drawer'); break
+        case 'h':  e.preventDefault(); this.togglePanel('history-panel', 'history-panel--open'); break
+        case '/':  e.preventDefault(); eventBus.emit('drawer:notes-toggle'); break
+      }
+    })
+  }
+
+  // ─── Bottom bar ─────────────────────────────────────────────────────────────
+
+  private registerBottomBarButtons(): void {
+    document.getElementById('notes-btn')?.addEventListener('click',
+      () => this.toggleDrawer('notes-drawer'))
+    document.getElementById('todo-btn')?.addEventListener('click',
+      () => this.toggleDrawer('productivity-drawer'))
+    document.getElementById('history-btn')?.addEventListener('click',
+      () => this.togglePanel('history-panel', 'history-panel--open'))
+    document.getElementById('focus-btn')?.addEventListener('click',
+      () => eventBus.emit('focus-mode:entered'))
+  }
+
+  // ─── Focus mode ─────────────────────────────────────────────────────────────
+
+  private registerFocusMode(): void {
+    const QUOTES = [
+      'The present moment is the only time over which we have dominion.',
+      'Clarity comes from engagement, not thought.',
+      'One task. One moment. One breath.',
+      'Deep work is a superpower in an age of distraction.',
+      'What you do with this hour is what you do with your life.',
+      'Slow down to speed up.',
+      'Focus is the new IQ.',
+      'Do less. Do it better. Know why.',
+      'The quality of your attention determines the quality of your life.',
+      'Create space. Think clearly. Do meaningful work.',
+    ]
+
+    const overlay = document.getElementById('focus-overlay')!
+    const quoteEl = document.getElementById('focus-quote')!
+    let isActive  = false
+
+    const enter = () => {
+      if (isActive) return
+      isActive = true
+      quoteEl.textContent = QUOTES[Math.floor(Math.random() * QUOTES.length)]
+      overlay.hidden = false
+      overlay.setAttribute('aria-hidden', 'false')
+      requestAnimationFrame(() => overlay.classList.add('focus--active'))
+    }
+
+    const exit = () => {
+      if (!isActive) return
+      isActive = false
+      overlay.classList.remove('focus--active')
+      overlay.addEventListener('transitionend', () => {
+        overlay.hidden = true
+        overlay.setAttribute('aria-hidden', 'true')
+      }, { once: true })
+      eventBus.emit('focus-mode:exited')
+    }
+
+    overlay.addEventListener('click', exit)
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isActive) exit() })
+    eventBus.on('focus-mode:entered', enter)
+    eventBus.on('pomodoro:session-complete', ({ type }) => { if (type === 'work') exit() })
+  }
+
+  // ─── Helpers ────────────────────────────────────────────────────────────────
+
+  private toggleDrawer(id: string): void {
+    const el = document.getElementById(id)
+    if (!el) return
+    const open = el.classList.contains('drawer--open')
+    el.hidden = open
+    el.classList.toggle('drawer--open', !open)
+  }
+
+  private togglePanel(id: string, cls: string): void {
+    const el = document.getElementById(id)
+    if (!el) return
+    const open = el.classList.contains(cls)
+    el.hidden = open
+    el.classList.toggle(cls, !open)
+  }
+}
