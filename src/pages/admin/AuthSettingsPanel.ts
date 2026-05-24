@@ -13,6 +13,7 @@ export class AuthSettingsPanel {
     this.load()
   }
 
+  mount(target: HTMLElement): void { target.appendChild(this.el) }
   getElement(): HTMLElement { return this.el }
 
   private async load(): Promise<void> {

@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite'
 import webExtension from 'vite-plugin-web-extension'
 
+const isProd = process.env.NODE_ENV === 'production'
+
 export default defineConfig({
   plugins: [
     webExtension({
@@ -8,14 +10,23 @@ export default defineConfig({
       watchFilePaths: ['manifest.json'],
     }),
   ],
+
   resolve: {
     alias: { '@': '/src' },
   },
+
   build: {
-    outDir: 'dist',
+    outDir:     'dist',
     emptyOutDir: true,
-    target: 'esnext',
-    sourcemap: true,
-    minify: false,
+    target:     'esnext',
+    sourcemap:  !isProd,          // source maps only in dev
+    minify:     isProd ? 'esbuild' : false,
+    cssMinify:  isProd,
+
+  },
+
+  // Improve dev server experience
+  optimizeDeps: {
+    include: ['@supabase/supabase-js', 'fuse.js'],
   },
 })

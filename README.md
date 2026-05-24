@@ -1,36 +1,214 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SCOPIEL
 
-## Getting Started
+> Your personal command center — a Chrome Extension that replaces the new tab page with a beautiful, focused workspace.
 
-First, run the development server:
+![SCOPIEL](public/icons/icon128.png)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+---
+
+## Features
+
+| Feature | Description |
+|---------|-------------|
+| 🕐 Live Clock | Large centered clock with smooth transitions, date and time-based greeting |
+| 🌤 Weather | Real-time weather via Open-Meteo (no API key) with auto geolocation |
+| 🖼 Wallpaper Engine | 8 gradient presets + custom image upload. Auto-extracts accent color |
+| 🌙 Dark / Light Mode | Automatic from wallpaper brightness or manual toggle |
+| 🔖 Smart Bookmarks | Favicon grid with fuzzy search (Fuse.js), pin, drag-to-reorder |
+| ✅ Todo List | Tags, subtasks, drag priority, auto-sync to Supabase |
+| ⏱ Pomodoro | SVG progress ring, 25/5/15 cycles, desktop notifications |
+| 📝 Quick Notes | Markdown-aware, auto-save every 2s, export .txt |
+| 🎵 Ambient Sound | 5 Web Audio presets: Rain, Forest, Café, Lo-Fi, White Noise |
+| 📊 History Intelligence | 7-day chart, top 5 sites, revisit suggestions |
+| 🎯 Focus Mode | Hides all UI, shows clock + quote. `F` key toggle |
+| 🔐 Auth | Google OAuth or Email OTP via Supabase |
+| 💎 Premium | 30-day free trial → $4/month or $30/year via Razorpay/PayPal/UPI |
+| 👑 Admin Panel | Full dashboard: users, subscriptions, payments, error logs |
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Extension | Chrome Manifest V3 |
+| Build | Vite 5 + vite-plugin-web-extension |
+| Language | TypeScript 5 (strict) |
+| Backend | Supabase (PostgreSQL + Auth + Edge Functions) |
+| Cache | Chrome localStorage + IndexedDB |
+| Auth | Supabase Google OAuth + Email OTP (PKCE) |
+| Payment | Razorpay + PayPal + UPI |
+| Audio | Web Audio API (synthesized, no files) |
+| Search | Fuse.js fuzzy search |
+| Design | Dark Glass Morphism + CSS custom properties |
+
+---
+
+## Project Structure
+
+```
+scopiel/
+├── src/
+│   ├── admin/              # Admin panel (separate extension page)
+│   ├── background/         # Service worker (MV3)
+│   ├── components/         # Reusable UI components
+│   ├── lib/                # Supabase client, db helper
+│   ├── modules/            # Feature modules (auth, todo, sound, etc.)
+│   ├── newtab/             # New Tab page entry point
+│   ├── pages/admin/        # Admin dashboard pages
+│   ├── styles/             # Design tokens, base, layout, components CSS
+│   ├── types/              # TypeScript types
+│   └── utils/              # Logger, ErrorHandler, Toast, EventBus, etc.
+├── supabase/
+│   └── functions/          # Edge Functions (custom-email, create-order, webhooks)
+├── docs/
+│   ├── schema/             # All Supabase SQL (tables, RLS, triggers, indexes)
+│   └── ...                 # SRS, Sprint plan, UI/UX guide, RTM, etc.
+├── public/
+│   └── icons/              # Extension icons (generated via scripts/)
+├── scripts/
+│   └── generate-icons.mjs  # PNG icon generator from icon.svg
+├── manifest.json
+├── vite.config.ts
+└── what_i_do.md            # Manual setup checklist
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Developer Setup
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Prerequisites
+- Node.js 20+
+- Chrome browser (Developer Mode)
+- Supabase account (free tier works)
 
-## Learn More
+### 1. Clone & Install
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+git clone https://github.com/harshil-kachhadiya/scopiel.git
+cd scopiel
+npm install
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 2. Environment Variables
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+cp .env.example .env
+# Fill in your values — see .env.example for all keys and where to find them
+```
 
-## Deploy on Vercel
+**Required for basic functionality:**
+```
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=eyJ...
+VITE_ADMIN_EMAIL=your@email.com
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### 3. Supabase Setup
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Run SQL files from `docs/schema/` in this order:
+```
+1. docs/schema/01_tables.sql
+2. docs/schema/02_rls_policies.sql
+3. docs/schema/03_triggers_functions.sql
+4. docs/schema/04_indexes.sql
+```
+
+Deploy Edge Functions from `supabase/functions/`:
+- `custom-email` — branded OTP emails via Nodemailer
+- `default-otp-signin` — bypass OTP for testing
+- `create-order` — Razorpay payment link creation
+- `razorpay-webhook` — payment confirmation
+
+See `docs/schema/06_edge_functions.md` for full setup.
+
+### 4. Build
+
+```bash
+# Development (watch mode)
+npm run dev
+
+# Production build
+NODE_ENV=production npm run build
+
+# TypeScript check
+npm run type-check
+
+# Regenerate icons (after changing public/icons/icon.svg)
+node scripts/generate-icons.mjs && npm run build
+```
+
+### 5. Load in Chrome
+
+```
+1. chrome://extensions
+2. Enable "Developer mode" (top right)
+3. "Load unpacked" → select the dist/ folder
+4. Open a new tab → SCOPIEL loads
+```
+
+---
+
+## Admin Panel
+
+1. Sign in with the email matching `VITE_ADMIN_EMAIL`
+2. Run in Supabase SQL Editor: `UPDATE public.users SET is_admin = true WHERE email = 'your@email.com';`
+3. Click your avatar → **Admin Panel ↗**
+
+---
+
+## Keyboard Shortcuts
+
+| Key | Action |
+|-----|--------|
+| `/` | Open bookmark search |
+| `F` | Toggle focus mode |
+| `N` | Open/close notes |
+| `T` | Open/close tasks |
+| `H` | Open/close history |
+| `M` | Toggle sound mute |
+| `P` | Start/pause Pomodoro |
+| `Esc` | Close any open panel |
+
+---
+
+## Database Schema
+
+See `docs/schema/` for complete SQL:
+
+| File | Contents |
+|------|---------|
+| `01_tables.sql` | 9 tables with soft delete |
+| `02_rls_policies.sql` | Per-operation RLS policies |
+| `03_triggers_functions.sql` | Auto-triggers + admin functions |
+| `04_indexes.sql` | Partial indexes on deleted_at IS NULL |
+| `05_migrations.sql` | For upgrading existing projects |
+| `06_edge_functions.md` | Edge function docs + deployment |
+
+---
+
+## Soft Delete
+
+All user data uses soft delete (`deleted_at` timestamp). Nothing is permanently deleted until admin purges:
+
+```sql
+SELECT public.purge_soft_deleted('todos', 30);  -- purge todos deleted >30 days ago
+```
+
+---
+
+## Pricing
+
+| Plan | Price | INR Equivalent |
+|------|-------|----------------|
+| Free trial | 30 days | — |
+| Monthly | $4/month | ₹349/month |
+| Annual | $30/year | ₹2499/year |
+
+Admin email (`VITE_ADMIN_EMAIL`) always has full access with no paywall.
+
+---
+
+## License
+
+Private — All rights reserved © 2026 Harshil Kachhadiya

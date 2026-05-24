@@ -538,9 +538,29 @@ CREATE OR REPLACE TRIGGER on_user_created_trial
 
 ### After SP-8 (Launch)
 - `[ ]` Chrome Web Store developer account ($5 one-time fee) — https://chrome.google.com/webstore/devconsole
-- `[ ]` Extension screenshots banavo (1280×800, min 4 images)
-- `[ ]` Privacy Policy URL create karo (required by Chrome Web Store)
-- `[ ]` Store listing lakhvo
+- `[ ]` Extension screenshots banavo (1280×800, min 4 + max 5 images)
+- `[ ]` Privacy Policy URL banavo (required — GitHub Pages, Notion, or simple HTML page works)
+- `[ ]` Store listing lakhvo (short description max 132 chars, detailed max 400 chars)
+- `[ ]` Production build banavo: `NODE_ENV=production npm run build`
+- `[ ]` `dist/` folder zip karo and upload to Chrome Web Store
+
+**Screenshot guide (1280×800):**
+1. Open new tab → full window screenshot (wallpaper + clock + bookmarks)
+2. Right drawer open (tasks + pomodoro)
+3. Left drawer open (notes)
+4. Bookmark search modal open
+5. Focus mode active
+
+**Store short description (132 chars max):**
+```
+Replace your new tab with a beautiful personal command center — tasks, bookmarks, Pomodoro, notes, and ambient sound.
+```
+
+**Privacy Policy must mention:**
+- What data is collected (email, todos, notes, settings)
+- Where it's stored (Supabase, Chrome localStorage)
+- Payment processing (Razorpay, PayPal)
+- No data sold to third parties
 
 ---
 

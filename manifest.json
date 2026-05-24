@@ -1,16 +1,19 @@
 {
   "manifest_version": 3,
-  "name": "SCOPIEL",
+  "name": "SCOPIEL — Personal Command Center",
   "short_name": "SCOPIEL",
   "version": "1.0.0",
-  "description": "Your personal command center — focus, aesthetics, and flow.",
+  "description": "Replace your new tab with a beautiful command center. Bookmarks, tasks, Pomodoro, notes, ambient sound, and more — all in one focused space.",
+
   "chrome_url_overrides": {
     "newtab": "src/newtab/index.html"
   },
+
   "background": {
     "service_worker": "src/background/index.ts",
     "type": "module"
   },
+
   "permissions": [
     "bookmarks",
     "history",
@@ -21,25 +24,34 @@
     "identity",
     "topSites"
   ],
+
   "host_permissions": [
     "https://*.supabase.co/*",
     "https://api.open-meteo.com/*",
     "https://nominatim.openstreetmap.org/*",
     "https://accounts.google.com/*",
-    "https://www.google.com/s2/favicons*"
+    "https://oauth2.googleapis.com/*",
+    "https://www.googleapis.com/*",
+    "https://www.google.com/s2/favicons*",
+    "https://api.razorpay.com/*"
   ],
+
   "icons": {
-    "16": "icons/icon16.png",
-    "48": "icons/icon48.png",
+    "16":  "icons/icon16.png",
+    "48":  "icons/icon48.png",
     "128": "icons/icon128.png"
   },
+
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'"
   },
+
   "web_accessible_resources": [
     {
       "resources": ["src/admin/index.html"],
       "matches":   ["chrome-extension://*/*"]
     }
-  ]
+  ],
+
+  "minimum_chrome_version": "120"
 }

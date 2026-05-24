@@ -70,3 +70,22 @@ body {
 }
 
 [hidden] { display: none !important; }
+
+/* ─── Performance hints ─── */
+.wallpaper-slide     { will-change: opacity; }
+.drawer              { will-change: transform; }
+.modal-overlay       { will-change: opacity; }
+.modal               { will-change: transform, opacity; }
+.focus-overlay       { will-change: opacity; }
+.toast               { will-change: transform, opacity; }
+.bookmark-card       { will-change: transform; }
+.pricing-card        { will-change: transform; }
+.pom-ring__progress  { will-change: stroke-dashoffset; }
+
+/* ─── Font rendering ─── */
+.clock-widget__time,
+.pom-time {
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+

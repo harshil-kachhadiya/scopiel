@@ -139,11 +139,7 @@ export class AdminApp {
       case 'subs':      new Subscriptions().mount(this.contentEl);     break
       case 'payments':  new Payments().mount(this.contentEl);          break
       case 'errors':    new ErrorLogs().mount(this.contentEl);         break
-      case 'auth': {
-        const panel = new AuthSettingsPanel()
-        this.contentEl.appendChild(panel.getElement())
-        break
-      }
+      case 'auth': new AuthSettingsPanel().mount(this.contentEl); break
     }
   }
 }
