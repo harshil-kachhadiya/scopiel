@@ -112,14 +112,32 @@ CREATE TABLE IF NOT EXISTS public.todos (
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- ─── 7. notes ────────────────────────────────────────────────────────────────
--- One scratch-pad note per user. Upserted on every save.
+-- ─── 7a. note_folders ───────────────────────────────────────────────────────
+-- User-created folders to organise notes.
+
+CREATE TABLE IF NOT EXISTS public.note_folders (
+  id         UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id    UUID        NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  name       TEXT        NOT NULL DEFAULT 'New Folder',
+  icon       TEXT        NOT NULL DEFAULT '📁',
+  position   INTEGER     NOT NULL DEFAULT 0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ─── 7b. notes ───────────────────────────────────────────────────────────────
+-- Multi-note per user. Stores full rich-text HTML (content_html).
+-- HARD DELETE only — no deleted_at column (user explicitly deletes).
 
 CREATE TABLE IF NOT EXISTS public.notes (
-  user_id    UUID        PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
-  content    TEXT        NOT NULL DEFAULT '',
-  deleted_at TIMESTAMPTZ          DEFAULT NULL,
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  id           UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id      UUID        NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  folder_id    UUID        REFERENCES public.note_folders(id) ON DELETE SET NULL,
+  title        TEXT        NOT NULL DEFAULT 'Untitled',
+  content_html TEXT        NOT NULL DEFAULT '',
+  position     INTEGER     NOT NULL DEFAULT 0,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- ─── 8. pomodoro_sessions ────────────────────────────────────────────────────

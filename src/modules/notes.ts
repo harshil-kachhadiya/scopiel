@@ -5,26 +5,46 @@ import { logger } from '@/utils/Logger'
 
 export interface NoteFolder {
   id:       string
+  user_id:  string
   name:     string
   icon:     string
   position: number
+  updated_at: string
 }
 
 export interface Note {
   id:           string
+  user_id:      string
   folder_id:    string | null
   title:        string
-  content_html: string   // rich text HTML — preserves paste formatting
+  content_html: string   // full rich-text HTML — stored as-is in Supabase
   position:     number
   created_at:   string
   updated_at:   string
 }
 
 // ─── Storage keys ─────────────────────────────────────────────────────────────
-const KEY_FOLDERS     = 'scopiel_note_folders'
-const KEY_NOTES       = 'scopiel_notes_v2'
-const KEY_ACTIVE_NOTE = 'scopiel_active_note'
-const KEY_LEGACY      = 'scopiel_notes'   // migrate plain text from v1
+const KEY_FOLDERS      = 'scopiel_note_folders'
+const KEY_NOTES        = 'scopiel_notes_v2'
+const KEY_ACTIVE_NOTE  = 'scopiel_active_note'
+const KEY_LOCAL_UID    = 'scopiel_local_uid'
+const KEY_LEGACY       = 'scopiel_notes'
+
+function localUserId(): string {
+  const existing = storageManager.get<string>(KEY_LOCAL_UID)
+  if (existing) return existing
+  const id = crypto.randomUUID()
+  storageManager.set(KEY_LOCAL_UID, id)
+  return id
+}
+
+function now(): string { return new Date().toISOString() }
+
+// Lazy import to avoid circular deps
+async function queueSync(table: string, op: 'upsert' | 'delete', payload: Record<string, unknown>) {
+  const { syncManager } = await import('@/modules/syncManager')
+  syncManager.enqueue(table, op, payload).catch(() => {})
+}
 
 // ─── Module ───────────────────────────────────────────────────────────────────
 
@@ -41,20 +61,16 @@ class NotesModule {
       const legacy = storageManager.get<string>(KEY_LEGACY)
       if (legacy?.trim()) {
         const migrated: Note = {
-          id: crypto.randomUUID(), folder_id: null,
-          title: 'My Notes',
+          id: crypto.randomUUID(), user_id: localUserId(),
+          folder_id: null, title: 'My Notes',
           content_html: legacy.replace(/\n/g, '<br>'),
-          position: 0,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
+          position: 0, created_at: now(), updated_at: now(),
         }
         this.notes = [migrated]
         this.persist()
-        logger.info('Notes', 'Migrated v1 note to v2')
       }
     }
 
-    // Ensure at least one default note
     if (this.notes.length === 0) this.createNote(null)
 
     logger.debug('Notes', `${this.folders.length} folders, ${this.notes.length} notes`)
@@ -68,41 +84,36 @@ class NotesModule {
 
   createFolder(name = 'New Folder', icon = '📁'): NoteFolder {
     const folder: NoteFolder = {
-      id: crypto.randomUUID(),
-      name, icon,
-      position: this.folders.length,
+      id: crypto.randomUUID(), user_id: localUserId(),
+      name, icon, position: this.folders.length, updated_at: now(),
     }
     this.folders.push(folder)
     this.persist()
+    queueSync('note_folders', 'upsert', folder as unknown as Record<string, unknown>)
     return folder
   }
 
   renameFolder(id: string, name: string): void {
     const f = this.folders.find(f => f.id === id)
-    if (f) { f.name = name; this.persist() }
+    if (!f) return
+    f.name = name; f.updated_at = now()
+    this.persist()
+    queueSync('note_folders', 'upsert', f as unknown as Record<string, unknown>)
   }
 
   deleteFolder(id: string): void {
-    // Move notes in this folder to root
-    this.notes.forEach(n => { if (n.folder_id === id) n.folder_id = null })
+    // Move notes in folder to root first
+    this.notes.forEach(n => { if (n.folder_id === id) { n.folder_id = null; n.updated_at = now() } })
     this.folders = this.folders.filter(f => f.id !== id)
     this.persist()
-  }
-
-  reorderFolders(ids: string[]): void {
-    ids.forEach((id, i) => {
-      const f = this.folders.find(f => f.id === id)
-      if (f) f.position = i
-    })
-    this.persist()
+    // Hard delete folder from Supabase
+    queueSync('note_folders', 'delete', { id })
   }
 
   // ─── Notes ─────────────────────────────────────────────────────────────────
 
   getNotesInFolder(folderId: string | null): Note[] {
-    return this.notes
-      .filter(n => n.folder_id === folderId)
-      .sort((a, b) => a.position - b.position)
+    return this.notes.filter(n => n.folder_id === folderId).sort((a, b) => a.position - b.position)
   }
 
   getAllNotes(): Note[] {
@@ -122,61 +133,52 @@ class NotesModule {
   }
 
   createNote(folderId: string | null): Note {
-    const existing = this.notes.filter(n => n.folder_id === folderId)
     const note: Note = {
-      id: crypto.randomUUID(),
-      folder_id: folderId,
-      title: 'Untitled',
-      content_html: '',
-      position: existing.length,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+      id: crypto.randomUUID(), user_id: localUserId(),
+      folder_id: folderId, title: 'Untitled', content_html: '',
+      position: this.notes.filter(n => n.folder_id === folderId).length,
+      created_at: now(), updated_at: now(),
     }
     this.notes.push(note)
     this.persist()
+    queueSync('notes', 'upsert', note as unknown as Record<string, unknown>)
     return note
   }
 
   updateNote(id: string, changes: Partial<Pick<Note, 'title' | 'content_html'>>): void {
     const note = this.notes.find(n => n.id === id)
     if (!note) return
-    Object.assign(note, changes, { updated_at: new Date().toISOString() })
+    Object.assign(note, changes, { updated_at: now() })
     this.persist()
+    // Queue sync with full HTML content — Supabase stores exactly as-is
+    queueSync('notes', 'upsert', note as unknown as Record<string, unknown>)
   }
 
   deleteNote(id: string): void {
     this.notes = this.notes.filter(n => n.id !== id)
     this.persist()
+    // HARD DELETE — no soft delete for notes (user explicitly deleted it)
+    queueSync('notes', 'delete', { id })
   }
 
   moveNote(noteId: string, toFolderId: string | null): void {
     const note = this.notes.find(n => n.id === noteId)
     if (!note) return
-    note.folder_id = toFolderId
-    note.updated_at = new Date().toISOString()
+    note.folder_id = toFolderId; note.updated_at = now()
     this.persist()
-  }
-
-  reorderNotes(folderId: string | null, orderedIds: string[]): void {
-    orderedIds.forEach((id, i) => {
-      const n = this.notes.find(n => n.id === id)
-      if (n) n.position = i
-    })
-    this.persist()
+    queueSync('notes', 'upsert', note as unknown as Record<string, unknown>)
   }
 
   exportNote(id: string): void {
     const note = this.getNoteById(id)
     if (!note) return
-    // Strip HTML for text export
     const div  = document.createElement('div')
     div.innerHTML = note.content_html
-    const text = div.innerText
-    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
+    const blob = new Blob([div.innerText], { type: 'text/plain;charset=utf-8' })
     const url  = URL.createObjectURL(blob)
-    const a    = document.createElement('a')
-    a.href     = url
-    a.download = `${note.title.replace(/[^a-z0-9]/gi, '-').toLowerCase()}.txt`
+    const a    = Object.assign(document.createElement('a'), {
+      href: url, download: `${note.title.replace(/[^a-z0-9]/gi,'-').toLowerCase()}.txt`
+    })
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -187,6 +189,18 @@ class NotesModule {
     const div = document.createElement('div')
     div.innerHTML = note.content_html
     await navigator.clipboard.writeText(div.innerText)
+  }
+
+  // Called by syncManager on sign-in to migrate user_id to real auth UUID
+  migrateUserId(realUserId: string): void {
+    let changed = false
+    this.notes.forEach(n => {
+      if (n.user_id !== realUserId) { n.user_id = realUserId; changed = true }
+    })
+    this.folders.forEach(f => {
+      if (f.user_id !== realUserId) { f.user_id = realUserId; changed = true }
+    })
+    if (changed) this.persist()
   }
 
   private persist(): void {

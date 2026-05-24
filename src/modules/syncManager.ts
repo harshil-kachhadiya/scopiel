@@ -62,12 +62,20 @@ class SyncManager {
             const { error } = await (supabase as any).from(entry.table).upsert(entry.payload)
             if (error) throw error
           } else {
-            // Soft delete — update deleted_at instead of hard delete
-            const { error } = await (supabase as any)
-              .from(entry.table)
-              .update({ deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-              .eq('id', (entry.payload as any).id)
-            if (error) throw error
+            // Notes and note_folders: HARD DELETE (user explicitly deleted — no recovery)
+            // All other tables: soft delete (set deleted_at)
+            const hardDeleteTables = ['notes', 'note_folders']
+            if (hardDeleteTables.includes(entry.table)) {
+              const { error } = await (supabase as any)
+                .from(entry.table).delete().eq('id', (entry.payload as any).id)
+              if (error) throw error
+            } else {
+              const { error } = await (supabase as any)
+                .from(entry.table)
+                .update({ deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+                .eq('id', (entry.payload as any).id)
+              if (error) throw error
+            }
           }
           if (entry.id) await storageManager.idbDelete('sync_queue', entry.id)
         } catch (err) {
@@ -147,13 +155,50 @@ class SyncManager {
     }
   }
 
-  // ─── Notes sync ─────────────────────────────────────────────────────────────
+  // ─── Notes sync (v2 — multi-note with full HTML content) ────────────────────
 
-  private async syncNotes(_userId: string): Promise<void> {
+  private async syncNotes(userId: string): Promise<void> {
     try {
-      // Notes v2 uses multi-note localStorage model
-      // Full Supabase sync for notes v2 will be added with the schema migration
-      logger.debug('Sync', 'Notes sync skipped — v2 local model')
+      const { notesModule } = await import('@/modules/notes')
+
+      // Migrate local user_id to real auth UUID
+      notesModule.migrateUserId(userId)
+
+      const localNotes = notesModule.getAllNotes().map(n => ({ ...n, user_id: userId }))
+
+      // Pull remote notes
+      const { data: remoteNotes, error } = await (supabase as any)
+        .from('notes').select('*').eq('user_id', userId)
+      if (error) throw error
+
+      const remoteMap = new Map<string, typeof localNotes[0]>(
+        ((remoteNotes ?? []) as typeof localNotes).map((n: any) => [n.id, n])
+      )
+
+      // Push local-newer notes to Supabase (content_html stored as-is with all styling)
+      const toUpsert = localNotes.filter(local => {
+        const remote = remoteMap.get(local.id)
+        return !remote || local.updated_at > remote.updated_at
+      })
+      if (toUpsert.length) {
+        await (supabase as any).from('notes').upsert(toUpsert)
+      }
+
+      // Pull remote-newer notes to local
+      for (const remote of (remoteNotes ?? [])) {
+        const local = localNotes.find(n => n.id === (remote as any).id)
+        if (!local || (remote as any).updated_at > local.updated_at) {
+          notesModule.getAllNotes() // trigger re-read would need internal access
+          // Direct storage update for pulled notes
+          const allNotes = storageManager.get<typeof localNotes>('scopiel_notes_v2') ?? []
+          const idx = allNotes.findIndex(n => n.id === (remote as any).id)
+          if (idx >= 0) allNotes[idx] = remote as any
+          else allNotes.push(remote as any)
+          storageManager.set('scopiel_notes_v2', allNotes)
+        }
+      }
+
+      logger.info('Sync', `Notes synced — ${toUpsert.length} pushed, ${(remoteNotes ?? []).length} pulled`)
     } catch (err) {
       logger.error('Sync', 'Notes sync failed', err)
     }

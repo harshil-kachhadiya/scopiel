@@ -506,6 +506,74 @@ CREATE OR REPLACE TRIGGER on_user_created_trial
 
 ---
 
+### 3.9 Notes v2 Tables — RUN KARO (Notes with folders + rich HTML content)
+
+> Notes v2 stores full HTML content (bold, italic, colors, fonts preserved from paste).
+> Hard delete is used — no soft delete for notes.
+
+```sql
+-- ── note_folders table ────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS public.note_folders (
+  id         UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id    UUID        NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  name       TEXT        NOT NULL DEFAULT 'New Folder',
+  icon       TEXT        NOT NULL DEFAULT '📁',
+  position   INTEGER     NOT NULL DEFAULT 0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.note_folders ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "folders_own" ON public.note_folders
+  FOR ALL USING (auth.uid() = user_id);
+
+CREATE INDEX idx_note_folders_user ON public.note_folders(user_id);
+
+-- ── notes table v2 (multi-note, rich HTML, hard delete) ──────────────────────
+-- If you already have a notes table from v1, drop it first:
+-- DROP TABLE IF EXISTS public.notes CASCADE;
+
+CREATE TABLE IF NOT EXISTS public.notes (
+  id           UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id      UUID        NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  folder_id    UUID        REFERENCES public.note_folders(id) ON DELETE SET NULL,
+  title        TEXT        NOT NULL DEFAULT 'Untitled',
+  content_html TEXT        NOT NULL DEFAULT '',
+  position     INTEGER     NOT NULL DEFAULT 0,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  -- NO deleted_at column — notes use HARD DELETE
+);
+
+ALTER TABLE public.notes ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "notes_select" ON public.notes
+  FOR SELECT USING (auth.uid() = user_id);
+
+CREATE POLICY "notes_insert" ON public.notes
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "notes_update" ON public.notes
+  FOR UPDATE USING (auth.uid() = user_id);
+
+CREATE POLICY "notes_delete" ON public.notes
+  FOR DELETE USING (auth.uid() = user_id);
+
+CREATE INDEX idx_notes_user    ON public.notes(user_id);
+CREATE INDEX idx_notes_folder  ON public.notes(folder_id);
+CREATE INDEX idx_notes_updated ON public.notes(user_id, updated_at DESC);
+
+-- ── Also update docs/schema/ files ───────────────────────────────────────────
+-- Add note_folders to 01_tables.sql
+-- Add notes v2 to 01_tables.sql (replace old notes table)
+-- Add RLS policies to 02_rls_policies.sql
+```
+
+**Status:** `[ ]`
+
+---
+
 ## ─── SECTION 4: Chrome Extension ────────────────────────────────────────────
 
 ### 4.1 Extension load karo (first time)
