@@ -26,6 +26,12 @@ export class TodoPanel {
 
     this.el.innerHTML = `
       <div class="panel-header">
+        <button class="btn btn--icon drawer-back-btn" aria-label="Close panel">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
         <h3 class="panel-title">Tasks</h3>
         <div style="display:flex;gap:var(--space-2);align-items:center">
           ${done.length ? `
@@ -77,6 +83,7 @@ export class TodoPanel {
 
     this.wireAddForm()
     this.wireTaskRows()
+    this.wireBackBtn()
 
     this.el.querySelector('#clear-done')?.addEventListener('click', async () => {
       await todoModule.clearCompleted()
@@ -226,4 +233,17 @@ export class TodoPanel {
       })
     })
   }
+
+  private wireBackBtn(): void {
+    this.el.querySelector('.drawer-back-btn')?.addEventListener('click', () => {
+      closeParentDrawer(this.el)
+    })
+  }
+}
+
+function closeParentDrawer(el: HTMLElement): void {
+  const drawer = el.closest('.drawer') as HTMLElement | null
+  if (!drawer) return
+  drawer.classList.remove('drawer--open')
+  drawer.hidden = true
 }

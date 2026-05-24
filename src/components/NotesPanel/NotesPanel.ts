@@ -17,6 +17,12 @@ export class NotesPanel {
   private render(): void {
     this.el.innerHTML = `
       <div class="panel-header">
+        <button class="btn btn--icon drawer-back-btn" aria-label="Close panel">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
         <h3 class="panel-title">Notes</h3>
         <div style="display:flex;gap:var(--space-2)">
           <button class="btn btn--icon" id="notes-preview-btn"
@@ -123,6 +129,14 @@ export class NotesPanel {
     this.el.querySelector('#notes-export-btn')!.addEventListener('click', () => {
       notesModule.exportTxt()
       toastManager.success('Downloaded as .txt')
+    })
+
+    // Back / close
+    this.el.querySelector('.drawer-back-btn')?.addEventListener('click', () => {
+      const drawer = this.el.closest('.drawer') as HTMLElement | null
+      if (!drawer) return
+      drawer.classList.remove('drawer--open')
+      drawer.hidden = true
     })
   }
 }

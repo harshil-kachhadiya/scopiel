@@ -392,9 +392,22 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-2);
   margin-bottom: var(--space-6);
   padding-bottom: var(--space-4);
   border-bottom: var(--glass-border);
+}
+
+/* ─── Drawer back button ─── */
+.drawer-back-btn {
+  flex-shrink: 0;
+  color: var(--color-text-muted) !important;
+  margin-right: var(--space-1);
+}
+
+.drawer-back-btn:hover {
+  color: var(--color-text-primary) !important;
+  transform: translateX(-2px) scale(1.02) !important;
 }
 
 .panel-title {

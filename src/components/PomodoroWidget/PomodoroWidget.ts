@@ -102,6 +102,24 @@ export class PomodoroWidget {
   }
 
   private wire(): void {
+    // Inject back button into panel-header (re-rendered every tick)
+    const header = this.el.querySelector('.panel-header')
+    if (header && !header.querySelector('.drawer-back-btn')) {
+      const btn = document.createElement('button')
+      btn.className   = 'btn btn--icon drawer-back-btn'
+      btn.setAttribute('aria-label', 'Close panel')
+      btn.innerHTML   = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <polyline points="15 18 9 12 15 6"/></svg>`
+      btn.addEventListener('click', () => {
+        const drawer = this.el.closest('.drawer') as HTMLElement | null
+        if (!drawer) return
+        drawer.classList.remove('drawer--open')
+        drawer.hidden = true
+      })
+      header.prepend(btn)
+    }
+
     this.el.querySelector('#pom-start')?.addEventListener('click',  () => pomodoroModule.start())
     this.el.querySelector('#pom-pause')?.addEventListener('click',  () => pomodoroModule.pause())
     this.el.querySelector('#pom-resume')?.addEventListener('click', () => pomodoroModule.resume())
