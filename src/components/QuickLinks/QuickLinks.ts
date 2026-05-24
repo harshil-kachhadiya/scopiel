@@ -2,18 +2,55 @@ import { storageManager } from '@/utils/StorageManager'
 import { toastManager } from '@/utils/ToastManager'
 
 interface QuickLink {
-  id:    string
-  title: string
-  url:   string
-  color: string
+  id:         string
+  title:      string
+  url:        string         // opened when no search text
+  searchUrl?: string         // opened with query appended when search bar has text
+  color:      string
+  isDefault?: boolean        // user can remove defaults too
 }
 
 const KEY = 'scopiel_quick_links'
 
 const PALETTE = ['#7c6eff','#f97316','#4ade80','#38bdf8','#f87171','#c084fc','#fbbf24','#34d399']
 
+// ─── 5 default services — user can remove/add ──────────────────────────────
+const DEFAULTS: QuickLink[] = [
+  {
+    id: 'youtube', title: 'YouTube', color: '#ff0000',
+    url: 'https://youtube.com',
+    searchUrl: 'https://www.youtube.com/results?search_query=',
+  },
+  {
+    id: 'chatgpt', title: 'ChatGPT', color: '#10a37f',
+    url: 'https://chatgpt.com',
+    searchUrl: 'https://chatgpt.com/',   // opens chatgpt — query copied to clipboard
+  },
+  {
+    id: 'claude', title: 'Claude', color: '#cc785c',
+    url: 'https://claude.ai/new',
+    searchUrl: 'https://claude.ai/new',  // opens claude — query copied to clipboard
+  },
+  {
+    id: 'github', title: 'GitHub', color: '#6e40c9',
+    url: 'https://github.com',
+    searchUrl: 'https://github.com/search?q=',
+  },
+  {
+    id: 'stackoverflow', title: 'Stack', color: '#f58025',
+    url: 'https://stackoverflow.com',
+    searchUrl: 'https://stackoverflow.com/search?q=',
+  },
+]
+
 function getLinks(): QuickLink[] {
-  return storageManager.get<QuickLink[]>(KEY) ?? []
+  const saved = storageManager.get<QuickLink[]>(KEY)
+  // First time: use defaults
+  if (!saved) {
+    storageManager.set(KEY, DEFAULTS)
+    return [...DEFAULTS]
+  }
+  return saved
 }
 
 function saveLinks(links: QuickLink[]): void {
@@ -28,6 +65,14 @@ function faviconUrl(url: string): string {
 function initials(title: string): string {
   return title.trim().slice(0, 2).toUpperCase()
 }
+
+// Get current search query from the search bar
+function getSearchQuery(): string {
+  return (document.getElementById('search-input') as HTMLInputElement | null)?.value?.trim() ?? ''
+}
+
+// Services where the query can't be appended to URL — copy to clipboard instead
+const COPY_SERVICES = new Set(['chatgpt', 'claude'])
 
 export class QuickLinks {
   private readonly el: HTMLElement
@@ -48,20 +93,46 @@ export class QuickLinks {
     this.el.innerHTML = `
       <div class="quick-links__row" role="list">
         ${links.map(l => this.linkCard(l)).join('')}
-        <button class="quick-links__add btn" id="ql-add" aria-label="Add quick link" data-tooltip="Add shortcut">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-            <line x1="12" y1="5" x2="12" y2="19"/>
-            <line x1="5" y1="12" x2="19" y2="12"/>
-          </svg>
-        </button>
+        ${links.length < 8
+          ? `<button class="quick-links__add btn" id="ql-add"
+                    aria-label="Add quick link" data-tooltip="Add shortcut">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </button>`
+          : ''}
       </div>
     `
 
-    // Wire link clicks and context menu
-    this.el.querySelectorAll<HTMLAnchorElement>('.ql-card').forEach(card => {
-      card.addEventListener('contextmenu', (e) => {
+    // Wire clicks
+    this.el.querySelectorAll<HTMLButtonElement>('.ql-card-btn').forEach(btn => {
+      const id = btn.dataset.id!
+      const link = links.find(l => l.id === id)
+      if (!link) return
+
+      btn.addEventListener('click', async () => {
+        const query = getSearchQuery()
+
+        if (query && link.searchUrl) {
+          // Has query in search bar — search on this service
+          if (COPY_SERVICES.has(link.id)) {
+            // Copy query to clipboard + open service (no URL-based search)
+            await navigator.clipboard.writeText(query).catch(() => {})
+            window.open(link.url, '_blank')
+            toastManager.info(`Opened ${link.title} — query copied to clipboard.`)
+          } else {
+            window.open(link.searchUrl + encodeURIComponent(query), '_blank')
+          }
+        } else {
+          window.open(link.url, '_blank')
+        }
+      })
+
+      btn.addEventListener('contextmenu', (e) => {
         e.preventDefault()
-        this.showCtxMenu(card.dataset.id!, e.clientX, e.clientY)
+        this.showCtxMenu(id, e.clientX, e.clientY)
       })
     })
 
@@ -69,9 +140,10 @@ export class QuickLinks {
   }
 
   private linkCard(l: QuickLink): string {
+    const hasSearch = !!l.searchUrl
     return `
-      <a class="ql-card" href="${l.url}" target="_blank" rel="noopener noreferrer"
-         data-id="${l.id}" role="listitem" aria-label="${l.title}" data-tooltip="${l.title}">
+      <button class="ql-card-btn" data-id="${l.id}"
+              aria-label="${l.title}" data-tooltip="${l.title}${hasSearch ? ' (search or open)' : ''}">
         <img class="ql-card__icon"
              src="${faviconUrl(l.url)}" alt="" aria-hidden="true"
              onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"
@@ -80,7 +152,7 @@ export class QuickLinks {
           ${initials(l.title)}
         </span>
         <span class="ql-card__label">${l.title}</span>
-      </a>
+      </button>
     `
   }
 
@@ -102,17 +174,16 @@ export class QuickLinks {
         </button>
       </div>
       <div class="modal__body" style="display:flex;flex-direction:column;gap:var(--space-3)">
-        <input class="input" id="ql-url"   type="url"  placeholder="https://example.com" aria-label="Website URL" />
-        <input class="input" id="ql-title" type="text" placeholder="Name"                aria-label="Shortcut name" maxlength="20" />
+        <input class="input" id="ql-url"    type="url"  placeholder="https://example.com"           aria-label="Website URL" />
+        <input class="input" id="ql-title"  type="text" placeholder="Name"                          aria-label="Name" maxlength="20" />
+        <input class="input" id="ql-search" type="url"  placeholder="Search URL (optional) https://example.com/search?q="
+               aria-label="Search URL (optional)" />
         <div style="display:flex;gap:var(--space-2);flex-wrap:wrap">
           ${PALETTE.map(c => `
-            <button type="button" class="ql-color-dot" data-color="${c}"
-                    style="background:${c}" aria-label="Color"></button>
+            <button type="button" class="ql-color-dot" data-color="${c}" style="background:${c}" aria-label="Color"></button>
           `).join('')}
         </div>
-        <button class="btn btn--primary" id="ql-save" style="width:100%;justify-content:center">
-          Add shortcut
-        </button>
+        <button class="btn btn--primary" id="ql-save" style="width:100%;justify-content:center">Add shortcut</button>
       </div>
     `
 
@@ -121,19 +192,17 @@ export class QuickLinks {
     requestAnimationFrame(() => overlay.classList.add('modal-overlay--visible'))
 
     let selectedColor = PALETTE[0]
-    const urlInput   = panel.querySelector<HTMLInputElement>('#ql-url')!
-    const titleInput = panel.querySelector<HTMLInputElement>('#ql-title')!
+    const urlInput    = panel.querySelector<HTMLInputElement>('#ql-url')!
+    const titleInput  = panel.querySelector<HTMLInputElement>('#ql-title')!
+    const searchInput = panel.querySelector<HTMLInputElement>('#ql-search')!
 
-    panel.querySelector('.modal__close')?.addEventListener('click', () => {
+    const closeModal = () => {
       overlay.classList.remove('modal-overlay--visible')
       overlay.addEventListener('transitionend', () => overlay.remove(), { once: true })
-    })
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) {
-        overlay.classList.remove('modal-overlay--visible')
-        overlay.addEventListener('transitionend', () => overlay.remove(), { once: true })
-      }
-    })
+    }
+
+    panel.querySelector('.modal__close')?.addEventListener('click', closeModal)
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal() })
 
     panel.querySelectorAll<HTMLButtonElement>('.ql-color-dot').forEach(dot => {
       dot.addEventListener('click', () => {
@@ -144,25 +213,27 @@ export class QuickLinks {
     })
     panel.querySelector<HTMLButtonElement>('.ql-color-dot')?.classList.add('ql-color-dot--active')
 
-    // Auto-fill title from URL
-    urlInput.addEventListener('blur', async () => {
-      const url = urlInput.value.trim()
-      if (url && !titleInput.value) {
-        try { titleInput.value = new URL(url).hostname.replace('www.', '') } catch { /* ignore */ }
+    urlInput.addEventListener('blur', () => {
+      if (urlInput.value && !titleInput.value) {
+        try { titleInput.value = new URL(urlInput.value).hostname.replace('www.', '') }
+        catch { /* ignore */ }
       }
     })
 
     panel.querySelector('#ql-save')?.addEventListener('click', () => {
       const url   = urlInput.value.trim()
       const title = titleInput.value.trim()
-      if (!url || !title) { toastManager.warning('Enter a URL and name.'); return }
+      if (!url || !title) { toastManager.warning('Enter URL and name.'); return }
       try { new URL(url) } catch { toastManager.error('Invalid URL.'); return }
 
       const links = getLinks()
-      links.push({ id: crypto.randomUUID(), title, url, color: selectedColor })
+      links.push({
+        id:        crypto.randomUUID(),
+        title, url, color: selectedColor,
+        searchUrl: searchInput.value.trim() || undefined,
+      })
       saveLinks(links)
-      overlay.classList.remove('modal-overlay--visible')
-      overlay.addEventListener('transitionend', () => overlay.remove(), { once: true })
+      closeModal()
       this.render()
       toastManager.success(`"${title}" added.`)
     })
@@ -172,28 +243,19 @@ export class QuickLinks {
 
   private showCtxMenu(id: string, x: number, y: number): void {
     document.querySelector('.ql-ctx')?.remove()
-
     const menu = document.createElement('div')
     menu.className = 'ql-ctx card'
     menu.style.cssText = `position:fixed;left:${x}px;top:${y}px;z-index:500;min-width:140px;padding:var(--space-1) 0`
     menu.innerHTML = `
-      <button class="ql-ctx-item" data-action="edit">✏️ Edit</button>
       <button class="ql-ctx-item ql-ctx-item--danger" data-action="remove">🗑 Remove</button>
     `
     document.body.appendChild(menu)
-
-    menu.querySelectorAll<HTMLButtonElement>('[data-action]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (btn.dataset.action === 'remove') {
-          const links = getLinks().filter(l => l.id !== id)
-          saveLinks(links)
-          this.render()
-          toastManager.info('Shortcut removed.')
-        }
-        menu.remove()
-      })
+    menu.querySelector<HTMLButtonElement>('[data-action="remove"]')?.addEventListener('click', () => {
+      saveLinks(getLinks().filter(l => l.id !== id))
+      this.render()
+      menu.remove()
+      toastManager.info('Shortcut removed.')
     })
-
     const dismiss = (e: MouseEvent) => {
       if (!menu.contains(e.target as Node)) { menu.remove(); document.removeEventListener('click', dismiss) }
     }
