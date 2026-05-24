@@ -2463,3 +2463,9 @@
 .search-pin-btn:hover:not(:disabled) { color:var(--color-accent-primary);background:var(--color-bg-elevated); }
 .search-pin-btn--active { color:var(--color-accent-primary); }
 .search-pin-btn:disabled { opacity:0.3;cursor:default; }
+
+/* ─── Quick Links add modal preview ─── */
+.ql-preview-row { display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);background:var(--color-bg-surface);border:var(--glass-border);border-radius:var(--radius-md);animation:suggestions-in 150ms ease; }
+.ql-preview-icon { width:28px;height:28px;border-radius:var(--radius-sm);object-fit:contain;flex-shrink:0; }
+.ql-preview-title { font-size:var(--text-sm);font-weight:var(--weight-medium);color:var(--color-text-primary);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.ql-preview-badge { font-size:9px;color:var(--color-accent-primary);background:rgba(124,110,255,0.12);padding:2px var(--space-2);border-radius:var(--radius-sm);white-space:nowrap;flex-shrink:0; }

@@ -174,9 +174,17 @@ export class QuickLinks {
         </button>
       </div>
       <div class="modal__body" style="display:flex;flex-direction:column;gap:var(--space-3)">
-        <input class="input" id="ql-url"    type="url"  placeholder="https://example.com"           aria-label="Website URL" />
-        <input class="input" id="ql-title"  type="text" placeholder="Name"                          aria-label="Name" maxlength="20" />
-        <input class="input" id="ql-search" type="url"  placeholder="Search URL (optional) https://example.com/search?q="
+
+        <!-- Preview row — auto-filled -->
+        <div class="ql-preview-row" id="ql-preview" style="display:none">
+          <img class="ql-preview-icon" id="ql-preview-icon" src="" alt="" />
+          <span class="ql-preview-title" id="ql-preview-title"></span>
+          <span class="ql-preview-badge">Auto-detected</span>
+        </div>
+
+        <input class="input" id="ql-url"    type="url"  placeholder="https://example.com" aria-label="Website URL" />
+        <input class="input" id="ql-title"  type="text" placeholder="Name (auto-detected from site)" aria-label="Name" maxlength="20" />
+        <input class="input" id="ql-search" type="url"  placeholder="Search URL (optional) e.g. https://site.com/search?q="
                aria-label="Search URL (optional)" />
         <div style="display:flex;gap:var(--space-2);flex-wrap:wrap">
           ${PALETTE.map(c => `
@@ -213,12 +221,51 @@ export class QuickLinks {
     })
     panel.querySelector<HTMLButtonElement>('.ql-color-dot')?.classList.add('ql-color-dot--active')
 
-    urlInput.addEventListener('blur', () => {
-      if (urlInput.value && !titleInput.value) {
-        try { titleInput.value = new URL(urlInput.value).hostname.replace('www.', '') }
-        catch { /* ignore */ }
-      }
+    const previewRow   = panel.querySelector<HTMLElement>('#ql-preview')!
+    const previewIcon  = panel.querySelector<HTMLImageElement>('#ql-preview-icon')!
+    const previewTitle = panel.querySelector<HTMLElement>('#ql-preview-title')!
+
+    let fetchTimer: ReturnType<typeof setTimeout> | null = null
+
+    const autoFetch = async (rawUrl: string) => {
+      const url = rawUrl.trim()
+      if (!url) { previewRow.style.display = 'none'; return }
+
+      let domain: string
+      try { domain = new URL(url).hostname } catch { return }
+
+      // Show favicon immediately from Google's API
+      const fav = `https://www.google.com/s2/favicons?domain=${domain}&sz=64`
+      previewIcon.src = fav
+      previewIcon.onerror = () => { previewIcon.style.display = 'none' }
+
+      // Try to get title from Chrome history (sites the user has visited)
+      let title = domain.replace('www.', '')
+      try {
+        const items = await new Promise<chrome.history.HistoryItem[]>((res) => {
+          chrome.history.search({ text: domain, maxResults: 10 }, res)
+        })
+        // Find best match — prefer exact domain match with a real title
+        const match = items.find(i => {
+          try { return new URL(i.url ?? '').hostname === domain && i.title && i.title !== domain }
+          catch { return false }
+        })
+        if (match?.title) title = match.title.slice(0, 30)
+      } catch { /* fallback to domain */ }
+
+      previewTitle.textContent = title
+      previewRow.style.display = 'flex'
+
+      // Auto-fill title input if user hasn't typed anything yet
+      if (!titleInput.value) titleInput.value = title
+    }
+
+    urlInput.addEventListener('input', () => {
+      if (fetchTimer) clearTimeout(fetchTimer)
+      fetchTimer = setTimeout(() => autoFetch(urlInput.value), 600)
     })
+
+    urlInput.addEventListener('blur', () => autoFetch(urlInput.value))
 
     panel.querySelector('#ql-save')?.addEventListener('click', () => {
       const url   = urlInput.value.trim()
