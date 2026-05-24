@@ -285,8 +285,8 @@ export class App {
         'notes-drawer':        'notes-btn',
         'productivity-drawer': 'todo-btn',
       }
-      // If click is inside a floating note card, never close any drawer
-      const insideNoteCard = !!target.closest('.note-card-overlay')
+      // If click is inside a floating note card OR any modal, never close any drawer
+      const insideNoteCard = !!target.closest('.note-card-overlay, .modal-overlay, .ql-modal-overlay, .ua-dropdown, .search-engine-dropdown')
 
       for (const [drawerId, btnId] of Object.entries(drawerMap)) {
         if (insideNoteCard) continue                              // ← fix

@@ -109,6 +109,12 @@ export class SearchBar {
       <!-- Divider -->
       <div class="search-divider"></div>
 
+      <!-- Main engine selector (Google dropdown + suggestions) -->
+      <button class="search-engine-btn btn btn--icon" id="engine-btn"
+              aria-label="Search engine: ${this.engine.name}" title="Change engine">
+        <span class="search-engine-icon">${this.engine.icon}</span>
+      </button>
+
       <input
         class="search-input"
         id="search-input"
@@ -135,8 +141,8 @@ export class SearchBar {
       </button>
     `
     this.wireInput()
+    this.wireEngineBtn()
     this.wirePinnedEngines()
-    // engine-btn removed — pinned pills are now the engine selector
 
     // Any printable keypress on page → focus search
     document.addEventListener('keydown', this.globalKeyHandler)
