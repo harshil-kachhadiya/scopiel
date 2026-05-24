@@ -1,0 +1,92 @@
+# SCOPIEL — Schema Documentation
+
+> All Supabase database definitions in one place.
+> Run files in order on a fresh project. For existing projects, use `05_migrations.sql`.
+
+---
+
+## File Order
+
+| File | Run When | Purpose |
+|------|----------|---------|
+| `01_tables.sql` | Fresh project | Create all tables with soft delete columns |
+| `02_rls_policies.sql` | After tables | Row Level Security — per-operation policies |
+| `03_triggers_functions.sql` | After RLS | Auto-timestamps, auto-create trial, admin stats |
+| `04_indexes.sql` | After tables | Performance indexes (partial on deleted_at IS NULL) |
+| `05_migrations.sql` | Existing project | Add soft delete, default OTP, seed trials, set admin |
+| `06_edge_functions.md` | Reference | Edge function specs, deployment, secrets |
+
+---
+
+## Quick Setup (Fresh Project)
+
+```sql
+-- Run in Supabase SQL Editor in this order:
+-- 1. Paste 01_tables.sql        → Run
+-- 2. Paste 02_rls_policies.sql  → Run
+-- 3. Paste 03_triggers_functions.sql → Run
+-- 4. Paste 04_indexes.sql       → Run
+-- Done. No need for 05_migrations.sql on fresh project.
+```
+
+---
+
+## Tables Overview
+
+| Table | Soft Delete | CRUD | Notes |
+|-------|-------------|------|-------|
+| `users` | ✅ | R, U | Auto-created on auth signup |
+| `auth_settings` | — | R (all), U (admin) | Single row, admin-managed |
+| `subscriptions` | ✅ | R (own), all (admin) | Auto-created as free_trial |
+| `payments` | — | R (own), all (admin) | Immutable financial records |
+| `user_settings` | ✅ | Full CRUD (own) | One row per user |
+| `todos` | ✅ | Full CRUD (own) | Supports subtasks via parent_id |
+| `notes` | ✅ | Full CRUD (own) | Single scratch-pad per user |
+| `pomodoro_sessions` | ✅ | R, I, D (own) | Append-only session log |
+| `error_logs` | ✅ | I (all auth), R, D (admin) | Client-side error pipe |
+
+---
+
+## Soft Delete Pattern
+
+All user data tables have `deleted_at TIMESTAMPTZ DEFAULT NULL`.
+
+- **Soft delete:** `UPDATE SET deleted_at = NOW()` (used by app)
+- **Restore:** `UPDATE SET deleted_at = NULL` (admin only)
+- **Hard delete:** `DELETE` (admin via `purge_soft_deleted()` function)
+- **All SELECT queries filter:** `WHERE deleted_at IS NULL`
+
+```sql
+-- Manually soft-delete a row
+SELECT public.soft_delete('todos', 'uuid-here');
+
+-- Restore a soft-deleted row
+SELECT public.restore_deleted('todos', 'uuid-here');
+
+-- Purge todos deleted more than 30 days ago
+SELECT public.purge_soft_deleted('todos', 30);
+```
+
+---
+
+## Admin Functions
+
+```sql
+-- Dashboard stats
+SELECT public.admin_stats();
+
+-- Returns:
+-- { total_users, premium_users, trial_users, expired_users,
+--   total_revenue (cents), total_todos, error_count_24h }
+```
+
+---
+
+## Edge Functions
+
+See `06_edge_functions.md` for full specs.
+
+| Function | URL |
+|----------|-----|
+| `custom-email` | `.../functions/v1/custom-email` |
+| `default-otp-signin` | `.../functions/v1/default-otp-signin` |
