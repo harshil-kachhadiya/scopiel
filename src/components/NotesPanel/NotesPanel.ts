@@ -34,35 +34,7 @@ export class NotesPanel {
     this.el.innerHTML = `
       <div class="notes-layout">
 
-        <!-- Left sidebar: folder + note tree -->
-        <aside class="notes-sidebar">
-          <div class="notes-sidebar__header">
-            <span class="notes-sidebar__title">Notes</span>
-            <div style="display:flex;gap:var(--space-1)">
-              <button class="btn btn--icon" id="new-note-btn" data-tooltip="New note" aria-label="New note">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-                  <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-                </svg>
-              </button>
-              <button class="btn btn--icon" id="new-folder-btn" data-tooltip="New folder" aria-label="New folder">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
-                  <line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/>
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <div class="notes-tree" id="notes-tree">
-            <!-- Root notes (no folder) -->
-            ${rootNotes.map(n => this.noteItem(n)).join('')}
-
-            <!-- Folders -->
-            ${folders.map(f => this.folderSection(f)).join('')}
-          </div>
-        </aside>
-
-        <!-- Right editor -->
+        <!-- TOP: Editor (fixed height) -->
         <div class="notes-editor-pane">
           ${activeNote
             ? `
@@ -87,7 +59,7 @@ export class NotesPanel {
                 id="notes-editor"
                 contenteditable="true"
                 spellcheck="true"
-                data-placeholder="Start writing… Paste text with formatting preserved."
+                data-placeholder="Paste or write here…&#10;&#10;Formatting from ChatGPT/web is preserved automatically."
                 aria-label="Note content"
                 aria-multiline="true"
               >${activeNote.content_html}</div>
@@ -99,6 +71,31 @@ export class NotesPanel {
             : `<div class="empty-state"><div class="empty-state__icon">📝</div>Create your first note.</div>`
           }
         </div>
+
+        <!-- BOTTOM: Folder + file tree -->
+        <aside class="notes-sidebar">
+          <div class="notes-sidebar__header">
+            <span class="notes-sidebar__title">Files</span>
+            <div style="display:flex;gap:var(--space-1)">
+              <button class="btn btn--icon" id="new-note-btn" data-tooltip="New note" aria-label="New note">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+              </button>
+              <button class="btn btn--icon" id="new-folder-btn" data-tooltip="New folder" aria-label="New folder">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                  <line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="notes-tree" id="notes-tree">
+            ${rootNotes.map(n => this.noteItem(n)).join('')}
+            ${folders.map(f => this.folderSection(f)).join('')}
+          </div>
+        </aside>
 
       </div>
     `
