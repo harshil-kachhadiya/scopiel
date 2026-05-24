@@ -53,16 +53,29 @@ class AuthModule {
       logger.info('Auth', `OTP sent to ${email}`)
       return { error: null }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to send OTP'
+      const raw = err instanceof Error ? err.message : String(err)
+      const msg = raw.includes('rate limit')
+        ? 'Email rate limit reached. Wait 1 hour or use the bypass code.'
+        : raw.includes('sending')
+        ? 'Email sending failed. SMTP not configured — use bypass code instead.'
+        : raw
       logger.error('Auth', 'sendOtp failed', err)
       return { error: msg }
     }
   }
 
   async verifyOtp(email: string, token: string): Promise<{ error: string | null }> {
-    // ── Check if this is the default bypass OTP ─────────────────────────────
+    const trimmed = token.trim()
+
+    // ── .env bypass (no DB needed — for testing/development) ────────────────
+    const envOtp = import.meta.env.VITE_DEFAULT_OTP as string | undefined
+    if (envOtp && trimmed === envOtp) {
+      return this.verifyDefaultOtp(email)
+    }
+
+    // ── DB-stored default OTP ────────────────────────────────────────────────
     const settings = await authConfig.get()
-    if (settings.default_otp_enabled && token.trim() === settings.default_otp_code.trim()) {
+    if (settings.default_otp_enabled && trimmed === settings.default_otp_code.trim()) {
       return this.verifyDefaultOtp(email)
     }
 

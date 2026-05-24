@@ -33,49 +33,41 @@ class SoundModule {
   isPlaying():        boolean       { return this.playing }
   isMuted():          boolean       { return this.muted }
 
-  async play(presetId: string): Promise<void> {
+  play(presetId: string): void {
     try {
-      // Stop only the source — keep AudioContext and GainNode alive for reuse
       this.stopSource()
       this.currentPreset = presetId
       storageManager.set(KEY_PRESET, presetId)
 
-      // Create or reuse AudioContext (single persistent context is more reliable)
+      // ── Everything SYNCHRONOUS — no await = no gesture context loss ──────────
+      const Ctx = window.AudioContext ?? (window as any).webkitAudioContext
       if (!this.ctx || this.ctx.state === 'closed') {
-        const Ctx = window.AudioContext ?? (window as any).webkitAudioContext
         this.ctx  = new Ctx()
-        this.gain = null // reset gain when context is new
+        this.gain = null
       }
 
-      // Resume if suspended — must happen synchronously near the click
-      if (this.ctx.state === 'suspended') {
-        await this.ctx.resume()
-      }
-
-      if (this.ctx.state !== 'running') {
-        throw new Error(`AudioContext state: ${this.ctx.state}`)
-      }
-
-      // Create or reuse gain node
       if (!this.gain) {
         this.gain = this.ctx.createGain()
         this.gain.connect(this.ctx.destination)
       }
       this.gain.gain.value = this.muted ? 0 : this.volume
 
-      // Generate buffer (CPU-intensive) in a macro-task to not block UI
-      const buffer = await new Promise<AudioBuffer>((resolve) => {
-        setTimeout(() => resolve(this.generateBuffer(presetId)), 0)
-      })
+      // SHORT buffer (0.1s = ~4410 samples) generated instantly — no async needed
+      const SR     = this.ctx.sampleRate
+      const frames = Math.ceil(SR * 0.1)
+      const buf    = this.ctx.createBuffer(2, frames, SR)
 
-      // Verify context is still valid after async buffer generation
-      if (this.ctx.state !== 'running') throw new Error('Context closed during buffer generation')
+      this.fillShort(presetId, buf)
 
       this.source        = this.ctx.createBufferSource()
-      this.source.buffer = buffer
+      this.source.buffer = buf
       this.source.loop   = true
       this.source.connect(this.gain)
       this.source.start()
+
+      // Resume context if needed (fire-and-forget, audio is already scheduled)
+      if (this.ctx.state === 'suspended') this.ctx.resume()
+
       this.playing = true
       logger.info('Sound', `Playing: ${presetId}`)
 
@@ -122,10 +114,54 @@ class SoundModule {
 
   restoreLastPreset(): void {
     const saved = storageManager.get<string>(KEY_PRESET)
-    if (saved) this.play(saved).catch(() => {})
+    if (saved) this.play(saved)
   }
 
-  // ─── Audio generation ──────────────────────────────────────────────────────
+  // ─── Short buffer fill (synchronous, called within user gesture) ───────────
+
+  private fillShort(presetId: string, buf: AudioBuffer): void {
+    for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+      const d = buf.getChannelData(ch)
+      switch (presetId) {
+        case 'white-noise': this.noiseWhite(d); break
+        case 'rain':        this.noisePink(d, 0.5);  break
+        case 'forest':      this.noiseBrown(d, 0.4); break
+        case 'cafe':        this.noisePink(d, 0.3);  break
+        case 'lofi':        this.noiseLoFi(d, buf.sampleRate, ch); break
+        default:            this.noiseWhite(d)
+      }
+    }
+  }
+
+  private noiseWhite(d: Float32Array): void {
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * 0.4
+  }
+
+  private noisePink(d: Float32Array, amp: number): void {
+    let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0
+    for (let i = 0; i < d.length; i++) {
+      const w=Math.random()*2-1
+      b0=0.99886*b0+w*0.0555179; b1=0.99332*b1+w*0.0750759
+      b2=0.96900*b2+w*0.1538520; b3=0.86650*b3+w*0.3104856
+      b4=0.55000*b4+w*0.5329522; b5=-0.7616*b5-w*0.0168980
+      d[i]=(b0+b1+b2+b3+b4+b5+b6+w*0.5362)*0.11*amp; b6=w*0.115926
+    }
+  }
+
+  private noiseBrown(d: Float32Array, amp: number): void {
+    let last=0
+    for (let i=0;i<d.length;i++) { last=(last+0.02*(Math.random()*2-1))/1.02; d[i]=last*3.5*amp }
+  }
+
+  private noiseLoFi(d: Float32Array, sr: number, ch: number): void {
+    const freqs=[65.4,82.4,98.0,130.8]; const amps=[0.08,0.06,0.07,0.04]
+    for (let i=0;i<d.length;i++) {
+      const t=i/sr
+      d[i]=freqs.reduce((s,f,j)=>s+Math.sin(2*Math.PI*f*t)*amps[j],0)+(Math.random()*2-1)*0.015
+    }
+  }
+
+  // ─── Legacy (kept for reference) ──────────────────────────────────────────
 
   private generateBuffer(presetId: string): AudioBuffer {
     const ctx    = this.ctx!
