@@ -2,6 +2,18 @@ import { notesModule } from '@/modules/notes'
 import { toastManager } from '@/utils/ToastManager'
 import type { Note, NoteFolder } from '@/modules/notes'
 
+const KEY_COLLAPSED = 'scopiel_collapsed_folders'
+
+function getCollapsed(): Set<string> {
+  return new Set(JSON.parse(localStorage.getItem(KEY_COLLAPSED) ?? '[]') as string[])
+}
+function toggleCollapsed(id: string): boolean {
+  const set = getCollapsed()
+  if (set.has(id)) set.delete(id); else set.add(id)
+  localStorage.setItem(KEY_COLLAPSED, JSON.stringify([...set]))
+  return set.has(id)
+}
+
 export class NotesPanel {
   private readonly el:    HTMLElement
   private activeNoteId:   string | null = null
@@ -112,31 +124,52 @@ export class NotesPanel {
       <div class="note-item ${active ? 'note-item--active' : ''} ${indent ? 'note-item--indent' : ''}"
            data-note-id="${note.id}" draggable="true"
            role="button" tabindex="0" aria-label="${note.title}">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex-shrink:0;opacity:.5">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             aria-hidden="true" style="flex-shrink:0;opacity:.5">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
         </svg>
         <span class="note-item__title">${note.title || 'Untitled'}</span>
+        <!-- Focus / expand button — visible on hover -->
+        <button class="note-focus-btn btn btn--icon" data-focus-note="${note.id}"
+                aria-label="Open note in focus view" data-tooltip="Focus view"
+                style="opacity:0;flex-shrink:0;padding:2px">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" aria-hidden="true">
+            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+          </svg>
+        </button>
       </div>
     `
   }
 
   private folderSection(folder: NoteFolder): string {
-    const notes = notesModule.getNotesInFolder(folder.id)
+    const notes     = notesModule.getNotesInFolder(folder.id)
+    const collapsed = getCollapsed().has(folder.id)
     return `
       <div class="folder-section" data-folder-id="${folder.id}">
-        <div class="folder-header" data-folder-id="${folder.id}">
+        <div class="folder-header folder-header--toggle" data-toggle-folder="${folder.id}"
+             aria-expanded="${!collapsed}">
+          <!-- Collapse chevron -->
+          <svg class="folder-chevron ${collapsed ? 'folder-chevron--collapsed' : ''}"
+               width="10" height="10" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
           <span class="folder-header__icon">${folder.icon}</span>
           <span class="folder-header__name" contenteditable="false"
                 data-folder-name="${folder.id}">${folder.name}</span>
           <button class="btn btn--icon folder-add-note" data-folder-id="${folder.id}"
-                  aria-label="Add note to ${folder.name}" data-tooltip="New note here"
-                  style="opacity:0;margin-left:auto">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                  aria-label="New note in ${folder.name}" data-tooltip="New note here"
+                  style="opacity:0;margin-left:auto;flex-shrink:0">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2.5" aria-hidden="true">
               <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
             </svg>
           </button>
         </div>
-        <div class="folder-notes" data-folder-target="${folder.id}">
+        <div class="folder-notes ${collapsed ? 'folder-notes--collapsed' : ''}"
+             data-folder-target="${folder.id}">
           ${notes.map(n => this.noteItem(n, true)).join('')}
           ${notes.length === 0
             ? `<div class="folder-empty" data-folder-target="${folder.id}">Empty folder</div>`
@@ -149,17 +182,52 @@ export class NotesPanel {
   // ─── Wire events ─────────────────────────────────────────────────────────
 
   private wire(): void {
-    // Select note
+    // ── Note item: select + drag + hover (show focus btn) ──────────────────
     this.el.querySelectorAll<HTMLElement>('[data-note-id]').forEach(item => {
-      item.addEventListener('click', () => {
+      const focusBtn = item.querySelector<HTMLButtonElement>('.note-focus-btn')
+
+      item.addEventListener('click', (e) => {
+        // Don't select if focus button was clicked
+        if ((e.target as HTMLElement).closest('.note-focus-btn')) return
         this.saveNow()
         this.activeNoteId = item.dataset.noteId!
         notesModule.setActiveNote(this.activeNoteId)
         this.render()
       })
+
+      item.addEventListener('mouseenter', () => { if (focusBtn) focusBtn.style.opacity = '1' })
+      item.addEventListener('mouseleave', () => { if (focusBtn) focusBtn.style.opacity = '0' })
+
       // Drag note
       item.addEventListener('dragstart', () => { this.dragNoteId = item.dataset.noteId! })
       item.addEventListener('dragend',   () => { this.dragNoteId = null })
+    })
+
+    // ── Focus view button ─────────────────────────────────────────────────
+    this.el.querySelectorAll<HTMLButtonElement>('[data-focus-note]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation()
+        const note = notesModule.getNoteById(btn.dataset.focusNote!)
+        if (note) this.openFocusCard(note)
+      })
+    })
+
+    // ── Folder collapse toggle ────────────────────────────────────────────
+    this.el.querySelectorAll<HTMLElement>('[data-toggle-folder]').forEach(header => {
+      header.addEventListener('click', (e) => {
+        // Don't trigger if clicking folder-name (editable) or add button
+        const target = e.target as HTMLElement
+        if (target.closest('.folder-header__name') || target.closest('.folder-add-note')) return
+
+        const folderId   = header.dataset.toggleFolder!
+        const isNowCollapsed = toggleCollapsed(folderId)
+        const notesZone  = this.el.querySelector<HTMLElement>(`[data-folder-target="${folderId}"]`)
+        const chevron    = header.querySelector('.folder-chevron')
+
+        if (notesZone)  notesZone.classList.toggle('folder-notes--collapsed', isNowCollapsed)
+        if (chevron)    chevron.classList.toggle('folder-chevron--collapsed', isNowCollapsed)
+        header.setAttribute('aria-expanded', String(!isNowCollapsed))
+      })
     })
 
     // Drop on folder
@@ -311,5 +379,61 @@ export class NotesPanel {
     const sel = window.getSelection()
     sel?.removeAllRanges()
     sel?.addRange(range)
+  }
+
+  // ─── Focus card (full-screen note view) ──────────────────────────────────
+
+  private openFocusCard(note: Note): void {
+    document.querySelector('.note-focus-overlay')?.remove()
+
+    const overlay = document.createElement('div')
+    overlay.className = 'note-focus-overlay'
+    overlay.setAttribute('role', 'dialog')
+    overlay.setAttribute('aria-modal', 'true')
+    overlay.setAttribute('aria-label', note.title)
+
+    overlay.innerHTML = `
+      <div class="note-focus-card">
+        <div class="note-focus-card__header">
+          <h2 class="note-focus-card__title">${note.title || 'Untitled'}</h2>
+          <div style="display:flex;gap:var(--space-2);align-items:center">
+            <span class="note-focus-card__meta">
+              ${new Date(note.updated_at).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' })}
+            </span>
+            <button class="btn btn--icon note-focus-card__export" aria-label="Export" data-tooltip="Export .txt">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+            </button>
+            <button class="btn btn--icon note-focus-card__close" aria-label="Close focus view">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="note-focus-card__divider"></div>
+        <div class="note-focus-card__body">${note.content_html || '<p style="color:var(--color-text-muted);font-style:italic">This note is empty.</p>'}</div>
+      </div>
+    `
+
+    document.body.appendChild(overlay)
+    requestAnimationFrame(() => overlay.classList.add('note-focus-overlay--visible'))
+
+    const close = () => {
+      overlay.classList.remove('note-focus-overlay--visible')
+      overlay.addEventListener('transitionend', () => overlay.remove(), { once: true })
+    }
+
+    overlay.querySelector('.note-focus-card__close')?.addEventListener('click', close)
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close() })
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close() }, { once: true })
+
+    overlay.querySelector('.note-focus-card__export')?.addEventListener('click', () => {
+      notesModule.exportNote(note.id)
+      toastManager.success('Downloaded as .txt')
+    })
   }
 }

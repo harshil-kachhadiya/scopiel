@@ -2234,3 +2234,55 @@
 .notes-rich-editor code { font-family:var(--font-mono);background:var(--color-bg-elevated);padding:1px 5px;border-radius:4px;font-size:.9em; }
 .notes-rich-editor blockquote { border-left:3px solid var(--color-accent-primary);margin:0;padding-left:var(--space-4);color:var(--color-text-secondary); }
 .notes-editor-footer { display:flex;justify-content:space-between;padding:var(--space-2) var(--space-4);border-top:var(--glass-border);font-size:10px;color:var(--color-text-muted);flex-shrink:0; }
+
+/* ─── Folder collapse ─── */
+.folder-chevron { transition:transform var(--transition-fast);flex-shrink:0;opacity:.5; }
+.folder-chevron--collapsed { transform:rotate(-90deg); }
+.folder-notes--collapsed { display:none; }
+.folder-header--toggle { cursor:pointer; }
+
+/* ─── Note item focus button ─── */
+.note-focus-btn { transition:opacity var(--transition-fast),color var(--transition-fast) !important; }
+.note-focus-btn:hover { color:var(--color-accent-primary) !important; }
+
+/* ─── Note focus card overlay ─── */
+.note-focus-overlay {
+  position:fixed;inset:0;z-index:var(--z-modal);
+  background:rgba(0,0,0,0.65);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  display:flex;align-items:center;justify-content:center;padding:var(--space-8);
+  opacity:0;transition:opacity var(--transition-normal);
+}
+.note-focus-overlay--visible { opacity:1; }
+
+.note-focus-card {
+  background:var(--color-bg-elevated);
+  border:var(--glass-border);border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-lg);
+  width:100%;max-width:700px;max-height:80vh;
+  display:flex;flex-direction:column;overflow:hidden;
+  transform:scale(0.96);opacity:0;
+  transition:transform var(--transition-spring),opacity var(--transition-normal);
+}
+.note-focus-overlay--visible .note-focus-card { transform:scale(1);opacity:1; }
+
+.note-focus-card__header {
+  display:flex;align-items:center;justify-content:space-between;
+  padding:var(--space-5) var(--space-6) var(--space-4);flex-shrink:0;
+}
+.note-focus-card__title {
+  font-family:var(--font-heading);font-size:var(--text-xl);font-weight:var(--weight-bold);
+  color:var(--color-text-primary);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.note-focus-card__meta { font-size:var(--text-xs);color:var(--color-text-muted); }
+.note-focus-card__divider { height:1px;background:var(--color-border);flex-shrink:0; }
+.note-focus-card__body {
+  flex:1;overflow-y:auto;overscroll-behavior:contain;
+  padding:var(--space-6) var(--space-8);
+  font-family:var(--font-body);font-size:var(--text-base);line-height:var(--leading-relaxed);
+  color:var(--color-text-primary);word-break:break-word;
+}
+.note-focus-card__body * { max-width:100%; }
+.note-focus-card__body a { color:var(--color-accent-primary); }
+.note-focus-card__body code { font-family:var(--font-mono);background:var(--color-bg-surface);padding:1px 6px;border-radius:4px;font-size:.9em; }
+.note-focus-card__body blockquote { border-left:3px solid var(--color-accent-primary);margin:0;padding-left:var(--space-4);color:var(--color-text-secondary); }
+.note-focus-card__body h1,.note-focus-card__body h2,.note-focus-card__body h3 { font-family:var(--font-heading);margin:var(--space-4) 0 var(--space-2); }
