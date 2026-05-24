@@ -18,7 +18,12 @@
   <!-- ─── Focus mode overlay ──────────────────────────── -->
   <div class="focus-overlay" id="focus-overlay" aria-hidden="true" hidden>
     <div class="focus-overlay__vignette"></div>
-    <p  class="focus-overlay__quote" id="focus-quote"></p>
+    <div class="focus-overlay__content">
+      <div class="focus-overlay__clock" id="focus-clock" aria-live="polite"></div>
+      <div class="focus-overlay__divider"></div>
+      <p  class="focus-overlay__quote" id="focus-quote"></p>
+      <p  class="focus-overlay__hint">Click or press Esc to exit</p>
+    </div>
   </div>
 
   <!-- ─── Main layout ─────────────────────────────────── -->
@@ -28,7 +33,7 @@
     <header class="header-bar" role="banner">
       <div class="header-bar__left">
         <button class="btn btn--icon" id="focus-btn"
-          aria-label="Toggle focus mode" title="Focus Mode  [F]">
+          aria-label="Toggle focus mode" data-tooltip="Focus Mode  [F]">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
                stroke="currentColor" stroke-width="1.5" aria-hidden="true">
             <circle cx="12" cy="12" r="3"/>
@@ -58,14 +63,14 @@
       </div>
       <div class="bottom-bar__right">
         <button class="btn btn--icon bottom-bar__icon-btn" id="history-btn"
-          aria-label="Browsing history" title="History  [H]">
+          aria-label="Browsing history" data-tooltip="Browsing History  [H]">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
                stroke="currentColor" stroke-width="1.5" aria-hidden="true">
             <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
           </svg>
         </button>
         <button class="btn btn--icon bottom-bar__icon-btn" id="notes-btn"
-          aria-label="Quick notes" title="Notes  [N]">
+          aria-label="Quick notes" data-tooltip="Quick Notes  [N]">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
                stroke="currentColor" stroke-width="1.5" aria-hidden="true">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -75,7 +80,7 @@
           </svg>
         </button>
         <button class="btn btn--icon bottom-bar__icon-btn" id="todo-btn"
-          aria-label="Tasks" title="Tasks  [T]">
+          aria-label="Tasks" data-tooltip="Tasks  [T]">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
                stroke="currentColor" stroke-width="1.5" aria-hidden="true">
             <polyline points="9 11 12 14 22 4"/>
@@ -83,7 +88,7 @@
           </svg>
         </button>
         <button class="btn btn--icon bottom-bar__icon-btn" id="settings-btn"
-          aria-label="Settings" title="Settings">
+          aria-label="Settings" data-tooltip="Wallpaper &amp; Settings">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
                stroke="currentColor" stroke-width="1.5" aria-hidden="true">
             <circle cx="12" cy="12" r="3"/>

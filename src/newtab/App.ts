@@ -209,16 +209,35 @@ export class App {
       'Create space. Think clearly. Do meaningful work.',
     ]
 
-    const overlay = document.getElementById('focus-overlay')!
-    const quoteEl = document.getElementById('focus-quote')!
-    let isActive  = false
+    const overlay  = document.getElementById('focus-overlay')!
+    const quoteEl  = document.getElementById('focus-quote')!
+    const clockEl  = document.getElementById('focus-clock')
+    let isActive   = false
+    let clockTimer: ReturnType<typeof setInterval> | null = null
 
-    const UI_IDS = ['notes-drawer','productivity-drawer','history-panel','bottom-bar','header-bar','bookmarks-mount']
+    const updateFocusClock = () => {
+      if (!clockEl) return
+      const now  = new Date()
+      const h    = now.getHours()
+      const m    = String(now.getMinutes()).padStart(2, '0')
+      const ampm = h < 12 ? 'AM' : 'PM'
+      const h12  = (h % 12 || 12)
+      const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
+      const mons = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+      clockEl.innerHTML = `
+        <div class="focus-clock__time">${h12}:${m} <span class="focus-clock__ampm">${ampm}</span></div>
+        <div class="focus-clock__date">${days[now.getDay()]}, ${now.getDate()} ${mons[now.getMonth()]}</div>
+      `
+    }
+
+    const UI_IDS = ['notes-drawer','productivity-drawer','history-panel','bottom-bar','header-bar','bookmarks-mount','search-mount']
 
     const enter = () => {
       if (isActive) return
       isActive = true
       quoteEl.textContent = QUOTES[Math.floor(Math.random() * QUOTES.length)]
+      updateFocusClock()
+      clockTimer = setInterval(updateFocusClock, 1000)
       overlay.hidden = false
       overlay.setAttribute('aria-hidden', 'false')
       requestAnimationFrame(() => overlay.classList.add('focus--active'))
@@ -231,6 +250,7 @@ export class App {
     const exit = () => {
       if (!isActive) return
       isActive = false
+      if (clockTimer) { clearInterval(clockTimer); clockTimer = null }
       overlay.classList.remove('focus--active')
       overlay.addEventListener('transitionend', () => {
         overlay.hidden = true

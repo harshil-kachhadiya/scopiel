@@ -6,6 +6,7 @@ import '@/styles/components.css'
 import { storageManager } from '@/utils/StorageManager'
 import { toastManager } from '@/utils/ToastManager'
 import { errorHandler, registerToastFn } from '@/utils/ErrorHandler'
+import { tooltipManager } from '@/utils/TooltipManager'
 import { logger } from '@/utils/Logger'
 import { App } from './App'
 
@@ -14,6 +15,7 @@ async function bootstrap(): Promise<void> {
   toastManager.init()
   registerToastFn((msg, type) => toastManager[type](msg))
   errorHandler.init()
+  tooltipManager.init()
 
   await storageManager.init()
 

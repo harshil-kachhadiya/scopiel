@@ -2102,3 +2102,55 @@
 
 /* Make search-bar-wrap position:relative for suggestions absolute positioning */
 .search-bar-wrap { position: relative; }
+
+/* ═══════════════════════════════════
+   Global Tooltip
+   ═══════════════════════════════════ */
+
+.scopiel-tooltip {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.scopiel-tooltip--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.scopiel-tooltip__text {
+  display: block;
+  background: rgba(10, 10, 14, 0.96);
+  color: rgba(255, 255, 255, 0.92);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: var(--weight-medium);
+  padding: 5px 10px;
+  border-radius: 7px;
+  white-space: nowrap;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.08);
+  letter-spacing: 0.01em;
+  position: relative;
+}
+
+/* Downward arrow — shows when tooltip is above the element (default) */
+.scopiel-tooltip__text::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: rgba(10, 10, 14, 0.96);
+}
+
+/* Upward arrow — when tooltip flips below the element */
+.scopiel-tooltip--below .scopiel-tooltip__text::after {
+  top: auto;
+  bottom: 100%;
+  border-top-color: transparent;
+  border-bottom-color: rgba(10, 10, 14, 0.96);
+}
