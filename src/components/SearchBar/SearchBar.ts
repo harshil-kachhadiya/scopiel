@@ -93,12 +93,14 @@ export class SearchBar {
     const pinned = getPinnedEngines()
 
     this.el.innerHTML = `
-      <!-- Left: 3 pinned engine shortcuts -->
-      <div class="search-pinned-engines">
+      <!-- Left: pinned engine selector pills -->
+      <div class="search-pinned-engines" role="group" aria-label="Search engine">
         ${pinned.map(e => `
-          <button class="search-pinned-btn" data-pinned="${e.id}"
-                  aria-label="Search on ${e.name}"
-                  data-tooltip="Search ${e.name}">
+          <button class="search-pinned-btn ${this.engine.id === e.id ? 'search-pinned-btn--active' : ''}"
+                  data-pinned="${e.id}"
+                  aria-label="Switch to ${e.name}"
+                  aria-pressed="${this.engine.id === e.id}"
+                  data-tooltip="${e.name}">
             <span>${e.icon}</span>
           </button>
         `).join('')}
@@ -106,12 +108,6 @@ export class SearchBar {
 
       <!-- Divider -->
       <div class="search-divider"></div>
-
-      <!-- Engine selector (current engine for dropdown) -->
-      <button class="search-engine-btn btn btn--icon" id="engine-btn"
-              aria-label="Search engine: ${this.engine.name}" title="Change engine">
-        <span class="search-engine-icon">${this.engine.icon}</span>
-      </button>
 
       <input
         class="search-input"
@@ -139,8 +135,8 @@ export class SearchBar {
       </button>
     `
     this.wireInput()
-    this.wireEngineBtn()
     this.wirePinnedEngines()
+    // engine-btn removed — pinned pills are now the engine selector
 
     // Any printable keypress on page → focus search
     document.addEventListener('keydown', this.globalKeyHandler)
@@ -301,14 +297,29 @@ export class SearchBar {
       btn.addEventListener('click', () => {
         const engine = SEARCH_ENGINES.find(e => e.id === btn.dataset.pinned)
         if (!engine) return
-        const q = this.getInput()?.value.trim() ?? ''
-        if (q) {
-          const url = engine.searchUrl + encodeURIComponent(q)
-          this.openNew ? window.open(url, '_blank') : (window.location.href = url)
-        } else {
-          window.open(engine.searchUrl.split('?')[0].split('/?')[0], '_blank')
-        }
-        this.closeDropdown()
+
+        // Switch engine — do NOT navigate or search yet
+        this.engine = engine
+        storageManager.set(KEY_ENGINE, engine.id)
+
+        // Update visual state without full re-render (keeps input value + dropdown)
+        this.el.querySelectorAll<HTMLButtonElement>('[data-pinned]').forEach(b => {
+          const active = b.dataset.pinned === engine.id
+          b.classList.toggle('search-pinned-btn--active', active)
+          b.setAttribute('aria-pressed', String(active))
+        })
+
+        // Update placeholder
+        const input = this.getInput()
+        if (input) input.placeholder = `Search ${engine.name}…`
+
+        // Re-fetch suggestions for new engine if there's already text
+        const q = input?.value.trim()
+        if (q) this.scheduleSearch(q)
+        else this.closeDropdown()
+
+        // Focus the input so user can start typing immediately
+        input?.focus()
       })
     })
   }

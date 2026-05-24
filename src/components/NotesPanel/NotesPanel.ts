@@ -267,12 +267,15 @@ export class NotesPanel {
   // ─── Note card (floating, sidebar stays visible) ──────────────────────────
 
   private openNoteCard(note: Note): void {
-    // Close existing card if any
-    this.activeCard?.close()
+    // Immediately destroy previous card (no animation — user opened a new one)
+    if (this.activeCard) {
+      this.activeCard.destroy()
+      this.activeCard = null
+    }
 
     this.activeCard = new NoteCard(note, () => {
       this.activeCard = null
-      this.render() // refresh sidebar after card closes (title may have changed)
+      this.render() // refresh sidebar title after card closes
     })
     this.activeCard.open()
   }
@@ -385,6 +388,13 @@ class NoteCard {
       document.removeEventListener('keydown', this.escHandler)
       this.onClose()
     }, { once: true })
+  }
+
+  // Instant destroy — used when a new card opens (no animation needed)
+  destroy(): void {
+    this.saveNow()
+    this.overlay.remove()
+    document.removeEventListener('keydown', this.escHandler)
   }
 
   private escHandler = (e: KeyboardEvent) => {

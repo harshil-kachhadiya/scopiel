@@ -2316,7 +2316,8 @@
 
 /* ─── Search bar pinned engines ─── */
 .search-pinned-engines { display:flex;align-items:center;gap:2px;flex-shrink:0; }
-.search-pinned-btn { display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:var(--radius-sm);background:transparent;border:none;cursor:pointer;font-size:13px;transition:background var(--transition-fast),transform var(--transition-fast);color:var(--color-text-secondary);flex-shrink:0; }
+.search-pinned-btn { display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:var(--radius-sm);background:transparent;border:1.5px solid transparent;cursor:pointer;font-size:13px;transition:all var(--transition-fast);color:var(--color-text-secondary);flex-shrink:0; }
+.search-pinned-btn--active { background:rgba(124,110,255,0.15);border-color:var(--color-accent-primary);color:var(--color-accent-primary); }
 .search-pinned-btn:hover { background:var(--color-bg-elevated);transform:scale(1.1); }
 .search-divider { width:1px;height:18px;background:var(--color-border);margin:0 var(--space-1);flex-shrink:0; }
 

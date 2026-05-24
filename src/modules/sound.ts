@@ -39,18 +39,17 @@ class SoundModule {
       this.currentPreset = presetId
       storageManager.set(KEY_PRESET, presetId)
 
-      // Create AudioContext on first use (requires user gesture — click satisfies this)
-      if (!this.ctx) {
-        this.ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
-      }
+      // Always create a fresh AudioContext — avoids stale/closed context issues
+      try { this.ctx?.close() } catch { /* ignore */ }
+      this.ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
 
-      // Resume if suspended (Chrome policy: AudioContext suspended until user gesture)
-      if (this.ctx.state === 'suspended') {
+      // Resume immediately — we're inside a click handler (user gesture)
+      if (this.ctx.state !== 'running') {
         await this.ctx.resume()
       }
 
       if (this.ctx.state !== 'running') {
-        throw new Error(`AudioContext state: ${this.ctx.state}`)
+        throw new Error(`AudioContext not running: ${this.ctx.state}`)
       }
 
       this.gain = this.ctx.createGain()
