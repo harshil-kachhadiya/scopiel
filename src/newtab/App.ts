@@ -18,6 +18,9 @@ import { SoundPlayer } from '@/components/SoundPlayer/SoundPlayer'
 import { HistoryPanel } from '@/components/HistoryPanel/HistoryPanel'
 import { notesModule } from '@/modules/notes'
 import { soundModule } from '@/modules/sound'
+import { syncManager } from '@/modules/syncManager'
+import { subscriptionModule } from '@/modules/subscription'
+import { UserAvatar } from '@/components/UserAvatar/UserAvatar'
 
 export class App {
   private bookmarkStrip: BookmarkStrip | null = null
@@ -43,7 +46,10 @@ export class App {
     this.mountThemeToggle()
     this.wireSettingsButton()
 
-    // 3. Auth (non-blocking)
+    // 3. Sync + Auth (non-blocking)
+    syncManager.init()
+    this.mountUserAvatar()
+    subscriptionModule.check().catch(() => {})
     authModule.init().catch((err) => logger.warn('App', 'Auth init failed', err))
 
     // 4. Interactions
@@ -89,6 +95,12 @@ export class App {
     const pomMount  = document.getElementById('pomodoro-mount')
     if (pomMount)  new PomodoroWidget().mount(pomMount)
     if (todoMount) new TodoPanel().mount(todoMount)
+  }
+
+  private mountUserAvatar(): void {
+    const mount = document.getElementById('user-avatar-mount')
+    if (!mount) return
+    new UserAvatar().mount(mount)
   }
 
   private mountNotes(): void {

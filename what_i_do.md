@@ -373,6 +373,139 @@ WHERE email = 'harshil23kachhadiya@gmail.com';
 
 ---
 
+### 3.7 Soft Delete + Full CRUD Migration — RUN KARO
+
+> Aa SQL badha tables ma `deleted_at` column add karse.
+> Jo tables pehle thi baneli hoy to ALTER TABLE use karo.
+> Jo navi banavo to CREATE TABLE ma j `deleted_at` include chhe.
+
+**Run in SQL Editor:**
+
+```sql
+-- ── Add deleted_at to todos ────────────────────────────────────────────────
+ALTER TABLE public.todos
+  ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ DEFAULT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_todos_deleted ON public.todos(deleted_at)
+  WHERE deleted_at IS NULL;
+
+-- Update RLS: SELECT only shows non-deleted rows
+DROP POLICY IF EXISTS "todos_own" ON public.todos;
+
+CREATE POLICY "todos_select" ON public.todos
+  FOR SELECT USING (auth.uid() = user_id AND deleted_at IS NULL);
+
+CREATE POLICY "todos_insert" ON public.todos
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "todos_update" ON public.todos
+  FOR UPDATE USING (auth.uid() = user_id);
+
+CREATE POLICY "todos_delete" ON public.todos
+  FOR DELETE USING (auth.uid() = user_id);
+
+-- ── Add deleted_at to pomodoro_sessions ────────────────────────────────────
+ALTER TABLE public.pomodoro_sessions
+  ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ DEFAULT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_pomodoro_deleted ON public.pomodoro_sessions(deleted_at)
+  WHERE deleted_at IS NULL;
+
+-- ── Add deleted_at to notes ─────────────────────────────────────────────────
+ALTER TABLE public.notes
+  ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ DEFAULT NULL;
+
+-- ── Add deleted_at to user_settings ─────────────────────────────────────────
+ALTER TABLE public.user_settings
+  ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ DEFAULT NULL;
+
+-- ── Full CRUD policies for todos (separate policies per operation) ──────────
+-- (Already done above — replaces old "todos_own" ALL policy)
+
+-- ── Full CRUD policies for notes ───────────────────────────────────────────
+DROP POLICY IF EXISTS "notes_own" ON public.notes;
+
+CREATE POLICY "notes_select" ON public.notes
+  FOR SELECT USING (auth.uid() = user_id AND deleted_at IS NULL);
+
+CREATE POLICY "notes_insert" ON public.notes
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "notes_update" ON public.notes
+  FOR UPDATE USING (auth.uid() = user_id);
+
+CREATE POLICY "notes_delete" ON public.notes
+  FOR DELETE USING (auth.uid() = user_id);
+
+-- ── Full CRUD policies for user_settings ───────────────────────────────────
+DROP POLICY IF EXISTS "user_settings_own" ON public.user_settings;
+
+CREATE POLICY "settings_select" ON public.user_settings
+  FOR SELECT USING (auth.uid() = user_id AND deleted_at IS NULL);
+
+CREATE POLICY "settings_insert" ON public.user_settings
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "settings_update" ON public.user_settings
+  FOR UPDATE USING (auth.uid() = user_id);
+
+CREATE POLICY "settings_delete" ON public.user_settings
+  FOR DELETE USING (auth.uid() = user_id);
+
+-- ── Purge function (admin can call to permanently remove old soft-deleted rows) ──
+CREATE OR REPLACE FUNCTION public.purge_soft_deleted(table_name TEXT, older_than_days INT DEFAULT 30)
+RETURNS INT AS $$
+DECLARE
+  deleted_count INT;
+BEGIN
+  EXECUTE format(
+    'DELETE FROM public.%I WHERE deleted_at IS NOT NULL AND deleted_at < NOW() - INTERVAL ''%s days''',
+    table_name, older_than_days
+  );
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  RETURN deleted_count;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Usage: SELECT public.purge_soft_deleted('todos', 30);
+```
+
+**Status:** `[ ]`
+
+---
+
+### 3.8 Subscriptions — Auto free trial on signup
+
+Make sure `on_auth_user_created` trigger exists (Section 3.4 TABLE 1). Then add free trial creation:
+
+```sql
+-- Create free trial on first user creation
+CREATE OR REPLACE FUNCTION public.create_free_trial()
+RETURNS TRIGGER AS $$
+BEGIN
+  INSERT INTO public.subscriptions (
+    user_id, plan, status, trial_start, trial_end
+  ) VALUES (
+    NEW.id,
+    'free_trial',
+    'active',
+    NOW(),
+    NOW() + INTERVAL '30 days'
+  )
+  ON CONFLICT DO NOTHING;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE TRIGGER on_user_created_trial
+  AFTER INSERT ON public.users
+  FOR EACH ROW EXECUTE FUNCTION public.create_free_trial();
+```
+
+**Status:** `[ ]`
+
+---
+
 ## ─── SECTION 4: Chrome Extension ────────────────────────────────────────────
 
 ### 4.1 Extension load karo (first time)

@@ -3,6 +3,12 @@ import { eventBus } from '@/utils/EventBus'
 import { logger } from '@/utils/Logger'
 import type { Todo } from '@/types'
 
+// Lazy import to avoid circular dep
+async function queueTodoSync(op: 'upsert' | 'delete', payload: Record<string, unknown>) {
+  const { syncManager } = await import('@/modules/syncManager')
+  await syncManager.enqueue('todos', op, payload).catch(() => {})
+}
+
 export const TAG_COLORS = [
   '#f87171','#fb923c','#fbbf24','#4ade80',
   '#34d399','#38bdf8','#818cf8','#c084fc','#f472b6',
@@ -58,6 +64,7 @@ class TodoModule {
     this.items.push(todo)
     await storageManager.idbPut('todos', todo)
     eventBus.emit('todo:added', { todo })
+    queueTodoSync('upsert', todo as unknown as Record<string, unknown>)
     return todo
   }
 
@@ -68,6 +75,7 @@ class TodoModule {
     todo.updated_at = now()
     await storageManager.idbPut('todos', todo)
     eventBus.emit('todo:updated', { todo })
+    queueTodoSync('upsert', todo as unknown as Record<string, unknown>)
   }
 
   async update(id: string, changes: Partial<Pick<Todo,'title'|'tag_name'|'tag_color'>>): Promise<void> {
@@ -76,18 +84,20 @@ class TodoModule {
     Object.assign(todo, changes, { updated_at: now() })
     await storageManager.idbPut('todos', todo)
     eventBus.emit('todo:updated', { todo })
+    queueTodoSync('upsert', todo as unknown as Record<string, unknown>)
   }
 
   async remove(id: string): Promise<void> {
-    // Remove subtasks first
     const subtaskIds = this.items.filter(t => t.parent_id === id).map(t => t.id)
     for (const sid of subtaskIds) {
       this.items = this.items.filter(t => t.id !== sid)
       await storageManager.idbDelete('todos', sid)
+      queueTodoSync('delete', { id: sid })
     }
     this.items = this.items.filter(t => t.id !== id)
     await storageManager.idbDelete('todos', id)
     eventBus.emit('todo:deleted', { id })
+    queueTodoSync('delete', { id })
   }
 
   async reorder(orderedIds: string[]): Promise<void> {
