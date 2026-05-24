@@ -2350,3 +2350,107 @@
 .edge-hint--left  { left:6px; }
 .edge-hint--right { right:6px; }
 .app-layout:not(:hover) + .edge-hint { opacity:0.4; }
+
+/* ─── Note card overlay (beside sidebar, not covering it) ─── */
+.note-card-overlay {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  /* left is set dynamically = drawer right edge */
+  z-index: 99;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+  opacity: 0;
+  transition: opacity var(--transition-normal);
+}
+
+.note-card-overlay--visible { opacity: 1; }
+
+.note-card {
+  background: var(--color-bg-elevated);
+  border: var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  width: min(660px, 100%);
+  height: min(520px, 85vh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transform: scale(0.96) translateY(8px);
+  opacity: 0;
+  transition: transform var(--transition-spring), opacity var(--transition-normal);
+}
+
+.note-card-overlay--visible .note-card {
+  transform: scale(1) translateY(0);
+  opacity: 1;
+}
+
+.note-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: var(--glass-border);
+  flex-shrink: 0;
+}
+
+.note-card__breadcrumb {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  overflow: hidden;
+  gap: 2px;
+}
+
+.note-card__folder {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.note-card__title {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-family: var(--font-heading);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-primary);
+  min-width: 0;
+}
+
+.note-card__title::placeholder { color: var(--color-text-muted); }
+
+.note-card__editor {
+  flex: 1;
+  max-height: none !important;
+  min-height: 0 !important;
+  padding: var(--space-5) var(--space-6) !important;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.note-card__footer {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-5);
+  border-top: var(--glass-border);
+  font-size: 10px;
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+.note-card__close-btn {
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
