@@ -68,6 +68,11 @@ export class UserAvatar {
           <p class="ua-dropdown__email">${user.email}</p>
           <span class="ua-dropdown__badge">${badge}</span>
         </div>
+        ${authModule.isAdmin() ? `
+          <button class="ua-dropdown__item" id="ua-admin">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Admin Panel ↗
+          </button>` : ''}
         <div class="divider"></div>
         <button class="ua-dropdown__item" id="ua-signout">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
@@ -90,6 +95,14 @@ export class UserAvatar {
         z-index:400;
       `
       document.body.appendChild(dropdown)
+
+      if (authModule.isAdmin()) {
+        const adminBtn = dropdown.querySelector('#ua-admin') as HTMLButtonElement | null
+        adminBtn?.addEventListener('click', () => {
+          dropdown.remove()
+          chrome.tabs.create({ url: chrome.runtime.getURL('src/admin/index.html') })
+        })
+      }
 
       dropdown.querySelector('#ua-signout')?.addEventListener('click', async () => {
         dropdown.remove()
