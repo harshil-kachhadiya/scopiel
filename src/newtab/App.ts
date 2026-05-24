@@ -13,9 +13,15 @@ import { ThemeToggle } from '@/components/ThemeToggle/ThemeToggle'
 import { BookmarkStrip } from '@/components/BookmarkStrip/BookmarkStrip'
 import { TodoPanel } from '@/components/TodoPanel/TodoPanel'
 import { PomodoroWidget } from '@/components/PomodoroWidget/PomodoroWidget'
+import { NotesPanel } from '@/components/NotesPanel/NotesPanel'
+import { SoundPlayer } from '@/components/SoundPlayer/SoundPlayer'
+import { HistoryPanel } from '@/components/HistoryPanel/HistoryPanel'
+import { notesModule } from '@/modules/notes'
+import { soundModule } from '@/modules/sound'
 
 export class App {
   private bookmarkStrip: BookmarkStrip | null = null
+  private soundPlayer:   SoundPlayer   | null = null
 
   async init(): Promise<void> {
     // 1. Wallpaper + theme first — prevents FOUC
@@ -24,8 +30,12 @@ export class App {
     themeEngine.applyForWallpaper(wallpaperModule.getCurrent())
 
     // 2. Init data modules (non-blocking)
+    notesModule.init()
     bookmarksModule.init().then(() => this.mountBookmarks()).catch(() => {})
     todoModule.init().then(() => this.mountProductivity()).catch(() => {})
+    this.mountNotes()
+    this.mountSoundPlayer()
+    this.mountHistoryPanel()
 
     // 3. Mount visual components
     this.mountClock()
@@ -81,6 +91,25 @@ export class App {
     if (todoMount) new TodoPanel().mount(todoMount)
   }
 
+  private mountNotes(): void {
+    const mount = document.getElementById('notes-panel-mount')
+    if (!mount) return
+    new NotesPanel().mount(mount)
+  }
+
+  private mountSoundPlayer(): void {
+    const mount = document.getElementById('sound-player-mount')
+    if (!mount) return
+    this.soundPlayer = new SoundPlayer()
+    this.soundPlayer.mount(mount)
+  }
+
+  private mountHistoryPanel(): void {
+    const mount = document.getElementById('history-mount')
+    if (!mount) return
+    new HistoryPanel().mount(mount)
+  }
+
   private wireSettingsButton(): void {
     document.getElementById('settings-btn')?.addEventListener('click', async () => {
       const { WallpaperPicker } = await import('@/components/WallpaperPicker/WallpaperPicker')
@@ -118,6 +147,7 @@ export class App {
         case 't':  e.preventDefault(); this.toggleDrawer('productivity-drawer'); break
         case 'h':  e.preventDefault(); this.togglePanel('history-panel', 'history-panel--open'); break
         case '/':  e.preventDefault(); this.bookmarkStrip?.openSearch(); break
+        case 'm':  e.preventDefault(); this.soundPlayer?.toggleMute(); break
         case 'p':  e.preventDefault(); {
           const s = pomodoroModule.getState()
           if (s.status === 'running') pomodoroModule.pause()
@@ -162,6 +192,8 @@ export class App {
     const quoteEl = document.getElementById('focus-quote')!
     let isActive  = false
 
+    const UI_IDS = ['notes-drawer','productivity-drawer','history-panel','bottom-bar','header-bar','bookmarks-mount']
+
     const enter = () => {
       if (isActive) return
       isActive = true
@@ -169,6 +201,10 @@ export class App {
       overlay.hidden = false
       overlay.setAttribute('aria-hidden', 'false')
       requestAnimationFrame(() => overlay.classList.add('focus--active'))
+      UI_IDS.forEach(id => {
+        const el = document.getElementById(id)
+        if (el) el.style.opacity = '0'
+      })
     }
 
     const exit = () => {
@@ -179,6 +215,10 @@ export class App {
         overlay.hidden = true
         overlay.setAttribute('aria-hidden', 'true')
       }, { once: true })
+      UI_IDS.forEach(id => {
+        const el = document.getElementById(id)
+        if (el) el.style.opacity = ''
+      })
       eventBus.emit('focus-mode:exited')
     }
 
