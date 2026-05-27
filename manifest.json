@@ -3,7 +3,7 @@
   "name": "SCOPIEL — Personal Command Center",
   "short_name": "SCOPIEL",
   "version": "1.0.0",
-  "description": "Replace your new tab with a beautiful command center. Bookmarks, tasks, Pomodoro, notes, ambient sound, and more — all in one focused space.",
+  "description": "Replace your new tab with a beautiful command center. Bookmarks, tasks, notes, Pomodoro, sound & more.",
 
   "chrome_url_overrides": {
     "newtab": "src/newtab/index.html"
