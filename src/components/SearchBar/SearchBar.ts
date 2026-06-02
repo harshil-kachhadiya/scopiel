@@ -10,41 +10,59 @@ export interface SearchEngine {
 
 export const SEARCH_ENGINES: SearchEngine[] = [
   {
-    id: 'google', name: 'Google',
-    searchUrl:  'https://www.google.com/search?q=',
-    suggestUrl: (q) => `https://suggestqueries.google.com/complete/search?client=chrome&q=${encodeURIComponent(q)}`,
-    icon: 'G',
-  },
-  {
-    id: 'bing', name: 'Bing',
-    searchUrl:  'https://www.bing.com/search?q=',
-    suggestUrl: (q) => `https://suggestqueries.google.com/complete/search?client=chrome&q=${encodeURIComponent(q)}`,
-    icon: 'B',
-  },
-  {
-    id: 'duckduckgo', name: 'DuckDuckGo',
-    searchUrl:  'https://duckduckgo.com/?q=',
-    suggestUrl: (q) => `https://duckduckgo.com/ac/?q=${encodeURIComponent(q)}&type=list`,
-    icon: '🦆',
-  },
-  {
-    id: 'youtube', name: 'YouTube',
-    searchUrl:  'https://www.youtube.com/results?search_query=',
-    suggestUrl: (q) => `https://suggestqueries.google.com/complete/search?client=youtube&ds=yt&q=${encodeURIComponent(q)}`,
-    icon: '▶',
-  },
-  {
-    id: 'github', name: 'GitHub',
-    searchUrl:  'https://github.com/search?q=',
-    suggestUrl: null,
-    icon: '⌥',
-  },
+  id: 'google', name: 'Google',
+  searchUrl: 'https://www.google.com/search?q=',
+  suggestUrl: (q) => `https://suggestqueries.google.com/complete/search?client=chrome&q=${encodeURIComponent(q)}`,
+  icon: 'G',
+},
+
+{
+  id: 'youtube', name: 'YouTube',
+  searchUrl: 'https://www.youtube.com/results?search_query=',
+  suggestUrl: (q) => `https://suggestqueries.google.com/complete/search?client=youtube&ds=yt&q=${encodeURIComponent(q)}`,
+  icon: '▶',
+},
+
+{
+  id: 'gitlab', name: 'GitLab',
+  searchUrl: 'https://gitlab.silvertouch.com/?name=',
+  suggestUrl: null,
+  icon: '🦊',
+},
+
+{
+  id: 'chatgpt', name: 'ChatGPT',
+  searchUrl: 'https://chatgpt.com/?q=',
+  suggestUrl: null,
+  icon: '🤖',
+},
+
+{
+  id: 'claude', name: 'Claude',
+  searchUrl: 'https://claude.ai/new?q=',
+  suggestUrl: null,
+  icon: '✦',
+},
+
+{
+  id: 'github', name: 'GitHub',
+  searchUrl: 'https://github.com/search?q=',
+  suggestUrl: null,
+  icon: '⌥',
+},
+
+{
+  id: 'linkedin', name: 'LinkedIn',
+  searchUrl: 'https://www.linkedin.com/search/results/all/?keywords=',
+  suggestUrl: null,
+  icon: 'in',
+},
 ]
 
 const KEY_ENGINE  = 'scopiel_search_engine'
 const KEY_NEWTAB        = 'scopiel_search_newtab'
 const KEY_PINNED_ENGINES = 'scopiel_pinned_engines'
-const MAX_PINNED = 3
+const MAX_PINNED = 5
 
 function getPinnedIds(): string[] {
   // No defaults — user chooses
@@ -375,7 +393,7 @@ export class SearchBar {
               ${isActive ? `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
             </button>
             <button class="search-pin-btn ${isPinned ? 'search-pin-btn--active' : ''}"
-                    data-pin="${e.id}" title="${isPinned ? 'Remove from bar' : canPin ? 'Bar is full (max 3)' : 'Pin to bar'}"
+                    data-pin="${e.id}" title="${isPinned ? 'Remove from bar' : canPin ? `Bar is full (max ${MAX_PINNED})` : 'Pin to bar'}"
                     ${canPin ? 'disabled' : ''} aria-label="${isPinned ? 'Unpin' : 'Pin'}">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="${isPinned ? 'currentColor' : 'none'}"
                    stroke="currentColor" stroke-width="2" aria-hidden="true">
