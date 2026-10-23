@@ -1,7 +1,10 @@
+import '@fontsource-variable/inter'
+import '@fontsource-variable/manrope'
 import '@/styles/design-tokens.css'
 import '@/styles/base.css'
 import '@/styles/layout.css'
 import '@/styles/components.css'
+import '@/styles/polish.css'
 
 import { storageManager } from '@/utils/StorageManager'
 import { toastManager } from '@/utils/ToastManager'

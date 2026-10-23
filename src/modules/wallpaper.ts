@@ -26,6 +26,9 @@ const LIGHT = (p: string, s: string, g: string): ColorPalette => ({ primary:p, s
 
 export const PRESETS: WallpaperEntry[] = [
 
+  // ── Signature default (offline, instant) ──────────────────────────────────
+  { id:'aurora-mesh', name:'Aurora Mesh', background:'radial-gradient(60% 55% at 15% 12%,rgba(124,110,255,0.55) 0%,transparent 70%),radial-gradient(55% 50% at 88% 18%,rgba(56,189,248,0.38) 0%,transparent 70%),radial-gradient(60% 60% at 75% 95%,rgba(232,121,249,0.36) 0%,transparent 70%),radial-gradient(50% 50% at 10% 90%,rgba(52,211,153,0.22) 0%,transparent 70%),linear-gradient(160deg,#0b0b1a 0%,#10102a 50%,#0a0a18 100%)', thumb:'', palette:DARK('#8b7dff','#b4a7ff','rgba(139,125,255,0.30)'), type:'preset', theme:'dark', category:'gradient' },
+
   // ── Dark presets ──────────────────────────────────────────────────────────
   { id:'dark-mountains', name:'Dark Peaks',    background:PW(1084), thumb:P(1084), palette:DARK('#7c6eff','#a78bfa','rgba(124,110,255,0.28)'), type:'preset', theme:'dark', category:'nature'   },
   { id:'night-forest',   name:'Night Forest',  background:PW(1018), thumb:P(1018), palette:DARK('#4ade80','#86efac','rgba(74,222,128,0.25)'),  type:'preset', theme:'dark', category:'nature'   },
