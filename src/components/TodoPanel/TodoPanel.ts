@@ -1,11 +1,13 @@
 import { todoModule, TAG_COLORS } from '@/modules/todo'
 import { eventBus } from '@/utils/EventBus'
+import { icon } from '@/utils/icons'
+import { ChevronLeft, Plus, X, Trash, Check, ListChecks, ListPlus, GripVertical, CornerDownRight } from 'lucide'
 import type { Todo } from '@/types'
 
 export class TodoPanel {
   private readonly el: HTMLElement
   private dragId:   string | null = null
-  private formOpen  = false   // track add-form state across renders
+  private keepFocus = false   // keep the add field focused across renders for rapid entry
 
   constructor() {
     this.el = document.createElement('div')
@@ -32,57 +34,60 @@ export class TodoPanel {
     const todos   = todoModule.getAll()
     const pending = todos.filter(t => !t.is_done)
     const done    = todos.filter(t => t.is_done)
+    const total   = todos.length
+    const pct     = total ? Math.round((done.length / total) * 100) : 0
 
     this.el.innerHTML = `
       <div class="panel-header">
-        <button class="btn btn--icon drawer-back-btn" aria-label="Close panel">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
-               stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <polyline points="15 18 9 12 15 6"/>
-          </svg>
-        </button>
+        <button class="btn btn--icon drawer-back-btn" aria-label="Close panel" data-tooltip="Close">${icon(ChevronLeft, 18)}</button>
         <h3 class="panel-title">Tasks</h3>
-        <div style="display:flex;gap:var(--space-2);align-items:center">
+        <div class="panel-header__actions">
           ${done.length ? `
-            <button class="btn btn--ghost" id="clear-done" style="font-size:var(--text-xs);padding:var(--space-1) var(--space-3)">
-              Clear done (${done.length})
+            <button class="chip-btn" id="clear-done" data-tooltip="Remove completed tasks">
+              ${icon(Trash, 14)}<span>Clear ${done.length}</span>
             </button>` : ''}
-          <button class="btn btn--primary" id="add-todo-btn" aria-label="Add task">+</button>
         </div>
       </div>
 
-      <form class="todo-add-form" id="todo-form" style="display:none" novalidate>
-        <div style="display:flex;flex-direction:column;gap:var(--space-2)">
-          <input class="input" type="text" id="todo-input"
-                 placeholder="What needs to get done?" maxlength="120" />
-          <div style="display:flex;gap:var(--space-2)">
-            <div class="tag-color-picker">
-              ${TAG_COLORS.map(c => `
-                <button type="button" class="tag-color-dot" data-color="${c}"
-                        style="background:${c}" aria-label="Color ${c}"></button>
-              `).join('')}
-            </div>
-            <input class="input" type="text" id="tag-input"
-                   placeholder="Tag name (optional)" maxlength="20"
-                   style="flex:1;font-size:var(--text-xs)" />
+      <form class="todo-add-form" id="todo-form" novalidate>
+        <div class="todo-add__row">
+          <input class="input todo-add__input" type="text" id="todo-input"
+                 placeholder="Add a task and press Enter" maxlength="120" autocomplete="off"
+                 aria-label="New task" />
+          <button type="submit" class="btn btn--primary todo-add__submit" id="add-todo-btn"
+                  aria-label="Add task" data-tooltip="Add task">${icon(Plus, 18, { stroke: 2.25 })}</button>
+        </div>
+        <div class="todo-add__extra">
+          <div class="tag-color-picker" role="group" aria-label="Tag colour">
+            ${TAG_COLORS.map(c => `
+              <button type="button" class="tag-color-dot" data-color="${c}"
+                      style="background:${c}" aria-label="Color ${c}"></button>
+            `).join('')}
           </div>
-          <div style="display:flex;gap:var(--space-2)">
-            <button type="submit" class="btn btn--primary" style="flex:1">Add →</button>
-            <button type="button" class="btn btn--ghost" id="cancel-add">Cancel</button>
-          </div>
+          <input class="input todo-add__tag" type="text" id="tag-input"
+                 placeholder="Tag (optional)" maxlength="20" aria-label="Tag name" />
+          <button type="button" class="chip-btn" id="cancel-add" aria-label="Clear form" data-tooltip="Clear">${icon(X, 14)}</button>
         </div>
       </form>
+
+      ${total ? `
+        <div class="todo-progress" aria-label="${done.length} of ${total} tasks done">
+          <div class="todo-progress__text"><span>${pending.length} to do</span><span>${pct}%</span></div>
+          <div class="todo-progress__bar"><span style="width:${pct}%"></span></div>
+        </div>` : ''}
 
       <div class="todo-list" id="todo-list">
         ${pending.length === 0 && done.length === 0
           ? `<div class="empty-state">
-               <div class="empty-state__icon">✦</div>
-               Nothing on your plate. Enjoy the calm while it lasts.
+               <div class="empty-state__icon">${icon(ListChecks, 28)}</div>
+               <p>Nothing on your plate. Enjoy the calm.</p>
+               <button class="btn btn--ghost" id="empty-add">${icon(Plus, 16)} Add your first task</button>
              </div>`
           : `
             ${pending.map(t => this.taskRow(t)).join('')}
             ${done.length ? `
               <div class="todo-done-section">
+                <p class="section-label">Completed</p>
                 ${done.map(t => this.taskRow(t)).join('')}
               </div>` : ''}
           `
@@ -97,98 +102,83 @@ export class TodoPanel {
     this.el.querySelector('#clear-done')?.addEventListener('click', async () => {
       await todoModule.clearCompleted()
     })
+    this.el.querySelector('#empty-add')?.addEventListener('click', () => {
+      this.el.querySelector<HTMLInputElement>('#todo-input')?.focus()
+    })
   }
 
   private taskRow(todo: Todo): string {
     const tagStyle = todo.tag_color
       ? `background:${todo.tag_color}22;color:${todo.tag_color};border:1px solid ${todo.tag_color}44`
       : ''
+    const subs = todo.subtasks ?? []
     return `
       <div class="todo-item ${todo.is_done ? 'todo-item--done' : ''}"
            draggable="true" data-id="${todo.id}">
+        <span class="todo-item__grip" aria-hidden="true">${icon(GripVertical, 14)}</span>
         <button class="todo-check ${todo.is_done ? 'todo-check--done' : ''}"
                 data-toggle="${todo.id}" aria-label="${todo.is_done ? 'Mark incomplete' : 'Mark complete'}">
-          ${todo.is_done
-            ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`
-            : ''}
+          ${icon(Check, 12, { stroke: 3.25 })}
         </button>
         <div class="todo-item__content">
           <span class="todo-item__title">${todo.title}</span>
           ${todo.tag_name ? `<span class="tag" style="${tagStyle}">${todo.tag_name}</span>` : ''}
-          ${(todo.subtasks?.length ?? 0) > 0
-            ? `<span class="todo-item__subtask-count">${todo.subtasks!.filter(s=>!s.is_done).length}/${todo.subtasks!.length}</span>`
+          ${subs.length > 0
+            ? `<span class="todo-item__subtask-count">${icon(ListChecks, 12)}${subs.filter(s => s.is_done).length}/${subs.length}</span>`
             : ''}
         </div>
         <div class="todo-item__actions">
           <button class="btn btn--icon todo-subtask-btn" data-add-sub="${todo.id}"
-                  aria-label="Add subtask" title="Add subtask">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-            </svg>
-          </button>
+                  aria-label="Add subtask" data-tooltip="Add subtask">${icon(ListPlus, 16)}</button>
           <button class="btn btn--icon todo-delete-btn" data-delete="${todo.id}"
-                  aria-label="Delete task">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-              <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>
-            </svg>
-          </button>
+                  aria-label="Delete task" data-tooltip="Delete">${icon(Trash, 16)}</button>
         </div>
       </div>
-      ${(todo.subtasks ?? []).map(s => this.subtaskRow(s)).join('')}
+      ${subs.map(s => this.subtaskRow(s)).join('')}
     `
   }
 
   private subtaskRow(sub: Todo): string {
     return `
       <div class="todo-item todo-item--sub ${sub.is_done ? 'todo-item--done' : ''}" data-id="${sub.id}">
-        <button class="todo-check ${sub.is_done ? 'todo-check--done' : ''}"
-                data-toggle="${sub.id}" aria-label="${sub.is_done ? 'Mark incomplete' : 'Mark complete'}"
-                style="margin-left:var(--space-6)">
-          ${sub.is_done ? `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
+        <span class="todo-item__sub-arrow" aria-hidden="true">${icon(CornerDownRight, 14)}</span>
+        <button class="todo-check todo-check--sm ${sub.is_done ? 'todo-check--done' : ''}"
+                data-toggle="${sub.id}" aria-label="${sub.is_done ? 'Mark incomplete' : 'Mark complete'}">
+          ${icon(Check, 10, { stroke: 3.5 })}
         </button>
-        <span class="todo-item__title" style="font-size:var(--text-sm)">${sub.title}</span>
-        <button class="btn btn--icon todo-delete-btn" data-delete="${sub.id}" aria-label="Delete" style="margin-left:auto">
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
+        <span class="todo-item__title">${sub.title}</span>
+        <div class="todo-item__actions">
+          <button class="btn btn--icon todo-delete-btn" data-delete="${sub.id}" aria-label="Delete subtask">${icon(X, 14)}</button>
+        </div>
       </div>
     `
   }
 
   private wireAddForm(): void {
-    const addBtn    = this.el.querySelector('#add-todo-btn') as HTMLButtonElement
     const form      = this.el.querySelector('#todo-form')   as HTMLFormElement
     const input     = this.el.querySelector('#todo-input')  as HTMLInputElement
     const tagInput  = this.el.querySelector('#tag-input')   as HTMLInputElement
     const cancelBtn = this.el.querySelector('#cancel-add')  as HTMLButtonElement
     let selectedColor: string | null = null
 
-    // Restore form open state after re-render
-    if (this.formOpen) {
-      form.style.display = 'block'
-      addBtn.style.display = 'none'
-    }
-
-    addBtn.addEventListener('click', () => {
-      this.formOpen = true
-      form.style.display = 'block'
-      addBtn.style.display = 'none'
-      requestAnimationFrame(() => input.focus())
-    })
-
-    cancelBtn.addEventListener('click', () => {
-      this.formOpen = false
-      form.style.display = 'none'
-      addBtn.style.display = ''
+    const reset = () => {
       input.value = tagInput.value = ''
       selectedColor = null
       this.el.querySelectorAll('.tag-color-dot--active').forEach(d => d.classList.remove('tag-color-dot--active'))
-    })
+    }
+
+    if (this.keepFocus) {
+      this.keepFocus = false
+      requestAnimationFrame(() => input.focus())
+    }
+
+    cancelBtn.addEventListener('click', () => { reset(); input.focus() })
 
     this.el.querySelectorAll<HTMLButtonElement>('.tag-color-dot').forEach(dot => {
       dot.addEventListener('click', () => {
+        const same = dot.classList.contains('tag-color-dot--active')
         this.el.querySelectorAll('.tag-color-dot--active').forEach(d => d.classList.remove('tag-color-dot--active'))
+        if (same) { selectedColor = null; return }
         dot.classList.add('tag-color-dot--active')
         selectedColor = dot.dataset.color!
       })
@@ -198,16 +188,11 @@ export class TodoPanel {
       e.preventDefault()
       const title = input.value.trim()
       if (!title) { input.focus(); return }
-      this.formOpen = false
+      this.keepFocus = true
       await todoModule.add(title, {
         tag_name:  tagInput.value.trim() || null,
         tag_color: selectedColor,
       })
-      input.value = tagInput.value = ''
-      selectedColor = null
-      this.el.querySelectorAll('.tag-color-dot--active').forEach(d => d.classList.remove('tag-color-dot--active'))
-      form.style.display = 'none'
-      addBtn.style.display = ''
     })
   }
 

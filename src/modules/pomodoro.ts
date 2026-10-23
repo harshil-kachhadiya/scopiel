@@ -167,9 +167,9 @@ class PomodoroModule {
 
   private sendNotification(completed: PomodoroSessionType): void {
     const msgs: Record<PomodoroSessionType, string> = {
-      work:        '🎉 Focus session done! Time for a break.',
-      short_break: '⏰ Break over — back to focus.',
-      long_break:  '⏰ Long break done — ready for the next round?',
+      work:        'Focus session done! Time for a break.',
+      short_break: 'Break over — back to focus.',
+      long_break:  'Long break done — ready for the next round?',
     }
     chrome.notifications.create({
       type: 'basic', iconUrl: 'icons/icon128.png',

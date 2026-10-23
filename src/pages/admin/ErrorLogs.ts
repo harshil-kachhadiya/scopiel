@@ -1,5 +1,11 @@
 import { supabase } from '@/lib/supabase'
 import { logger } from '@/utils/Logger'
+import { icon } from '@/utils/icons'
+import { CircleX, TriangleAlert, Info, List, Trash2, CircleCheck } from 'lucide'
+import type { IconNode } from 'lucide'
+import { esc, skeletonTable, errorState, bindRetry, emptyRow, badge } from './ui'
+
+const FILTER_ICONS: Record<string, IconNode> = { error: CircleX, warn: TriangleAlert, info: Info, all: List }
 
 export class ErrorLogs {
   private readonly el: HTMLElement
@@ -7,13 +13,18 @@ export class ErrorLogs {
 
   constructor() {
     this.el = document.createElement('div')
-    this.el.innerHTML = `<div class="spinner" style="margin:var(--space-8) auto;display:block"></div>`
     this.load()
   }
 
   mount(target: HTMLElement): void { target.appendChild(this.el) }
 
   private async load(): Promise<void> {
+    this.el.innerHTML = `
+      <div class="admin-section-header">
+        <h2 class="admin-section-title">Error Logs</h2>
+        <p class="admin-section-sub">Loading logs…</p>
+      </div>
+      ${skeletonTable(8, 5)}`
     try {
       let q = (supabase as any)
         .from('error_logs')
@@ -26,7 +37,8 @@ export class ErrorLogs {
       this.render(data ?? [])
     } catch (err) {
       logger.error('Admin:ErrorLogs', 'Load failed', err)
-      this.el.innerHTML = `<div class="admin-empty">Failed to load error logs.</div>`
+      this.el.innerHTML = errorState('Failed to load error logs.')
+      bindRetry(this.el, () => this.load())
     }
   }
 
@@ -34,22 +46,23 @@ export class ErrorLogs {
     this.el.innerHTML = `
       <div class="admin-section-header">
         <h2 class="admin-section-title">Error Logs</h2>
-        <p class="admin-section-sub">Last 100 entries — client-side errors piped from Logger</p>
+        <p class="admin-section-sub">Last 100 entries &mdash; client-side errors piped from Logger</p>
       </div>
 
-      <div class="admin-filter-bar">
+      <div class="admin-filter-bar" role="group" aria-label="Filter by level">
         ${['all','error','warn','info'].map(f => `
-          <button class="btn ${this.filter === f ? 'btn--primary' : 'btn--ghost'} filter-btn"
-                  data-filter="${f}" style="font-size:var(--text-xs);padding:var(--space-2) var(--space-3)">
-            ${f === 'error' ? '🚨' : f === 'warn' ? '⚠️' : f === 'info' ? 'ℹ️' : '📋'} ${f.charAt(0).toUpperCase() + f.slice(1)}
+          <button class="admin-chip filter-btn ${this.filter === f ? 'is-active' : ''}"
+                  data-filter="${f}" aria-pressed="${this.filter === f}">
+            ${icon(FILTER_ICONS[f], 14)}<span>${f.charAt(0).toUpperCase() + f.slice(1)}</span>
           </button>
         `).join('')}
-        <button class="btn btn--ghost" id="clear-logs" style="margin-left:auto;font-size:var(--text-xs);padding:var(--space-2) var(--space-3);color:var(--color-error)">
-          Clear all logs
+        <button class="btn btn--ghost admin-btn admin-btn--danger admin-filter-bar__end" id="clear-logs" type="button">
+          ${icon(Trash2, 14)}<span>Clear all logs</span>
         </button>
       </div>
 
       <div class="admin-table-wrap">
+        <div class="admin-table-scroll">
         <table class="admin-table" aria-label="Error logs">
           <thead>
             <tr>
@@ -62,10 +75,11 @@ export class ErrorLogs {
           </thead>
           <tbody>
             ${logs.length === 0
-              ? `<tr><td colspan="5" class="admin-empty">No logs found. ${this.filter === 'error' ? 'All quiet — no errors logged.' : ''}</td></tr>`
+              ? emptyRow(5, this.filter === 'error' ? 'All quiet' : 'No logs found', this.filter === 'error' ? 'No errors have been logged.' : 'Nothing matches this filter.', CircleCheck)
               : logs.map(l => this.logRow(l)).join('')}
           </tbody>
         </table>
+        </div>
       </div>
     `
 
@@ -81,13 +95,13 @@ export class ErrorLogs {
 
     // Expand stack trace on click
     this.el.querySelectorAll<HTMLElement>('[data-stack]').forEach(row => {
-      row.style.cursor = 'pointer'
+      row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); row.click() } })
       row.addEventListener('click', () => {
         const existing = row.nextElementSibling
         if (existing?.classList.contains('stack-row')) { existing.remove(); return }
         const stackRow = document.createElement('tr')
         stackRow.className = 'stack-row'
-        stackRow.innerHTML = `<td colspan="5"><pre class="error-stack">${row.dataset.stack}</pre></td>`
+        stackRow.innerHTML = `<td colspan="5"><pre class="error-stack">${esc(row.dataset.stack || 'No stack trace recorded.')}</pre></td>`
         row.insertAdjacentElement('afterend', stackRow)
       })
     })
@@ -96,17 +110,17 @@ export class ErrorLogs {
   private logRow(l: any): string {
     const time    = new Date(l.created_at).toLocaleString('en-IN', { hour:'2-digit', minute:'2-digit', second:'2-digit', day:'2-digit', month:'short' })
     const levelBadge: Record<string, string> = {
-      error: `<span class="badge badge--error">Error</span>`,
-      warn:  `<span class="badge badge--warning">Warn</span>`,
-      info:  `<span class="badge badge--info">Info</span>`,
+      error: badge('Error', 'error'),
+      warn:  badge('Warn', 'warning'),
+      info:  badge('Info', 'info'),
     }
     return `
-      <tr data-stack="${(l.stack ?? '').replace(/"/g, '&quot;')}" title="Click to show stack trace">
-        <td style="font-size:10px;color:var(--color-text-muted);white-space:nowrap">${time}</td>
-        <td>${levelBadge[l.level] ?? `<span class="badge">${l.level}</span>`}</td>
-        <td><code style="font-size:11px;color:var(--color-accent-primary)">${l.module}</code></td>
-        <td style="max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.message}</td>
-        <td style="font-size:11px;color:var(--color-text-muted)">${l.users?.email ?? '—'}</td>
+      <tr class="admin-log-row" data-stack="${esc(l.stack ?? '')}" title="Click to show stack trace" tabindex="0">
+        <td class="admin-muted-sm admin-nowrap">${time}</td>
+        <td>${levelBadge[l.level] ?? badge(l.level)}</td>
+        <td><code class="admin-code">${esc(l.module)}</code></td>
+        <td class="admin-log-msg">${esc(l.message)}</td>
+        <td class="admin-muted-sm">${esc(l.users?.email ?? '—')}</td>
       </tr>
     `
   }

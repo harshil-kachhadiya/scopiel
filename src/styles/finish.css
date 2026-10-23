@@ -1,0 +1,74 @@
+/* ═══════════════════════════════════════════════════
+   SCOPIEL — Finishing pass (readability on any wallpaper)
+   Loaded last.
+   ═══════════════════════════════════════════════════ */
+
+/* Neutral, less muddy glass: lower saturation so photos don't tint panels brown */
+[data-theme="dark"], :root:not([data-theme]) {
+  --color-bg-surface:       rgba(16, 17, 26, 0.58);
+  --color-bg-surface-hover: rgba(24, 25, 38, 0.70);
+  --color-bg-elevated:      rgba(22, 23, 34, 0.86);
+  --glass-blur:             blur(30px) saturate(115%) brightness(0.85);
+}
+[data-theme="light"] {
+  --glass-blur: blur(30px) saturate(120%);
+}
+
+/* A soft scrim guarantees contrast on bright photos */
+.wallpaper-vignette {
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 46%, rgba(0,0,0,0.38) 0%, rgba(0,0,0,0.12) 60%, transparent 85%),
+    radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.34) 100%),
+    linear-gradient(to bottom, rgba(0,0,0,0.30), transparent 20%, transparent 68%, rgba(0,0,0,0.38));
+}
+[data-theme="light"] .wallpaper-vignette {
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 46%, rgba(255,255,255,0.30) 0%, transparent 80%),
+    linear-gradient(to bottom, rgba(255,255,255,0.18), transparent 20%);
+}
+.hero-zone::before { display: none; }
+
+/* Clock: sturdier, tighter, always legible */
+.clock-widget__time {
+  font-family: var(--font-heading);
+  font-weight: 300;
+  font-variant-numeric: proportional-nums;
+  letter-spacing: -0.05em;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.25), 0 6px 44px rgba(0,0,0,0.45);
+}
+.clock-widget__sep { opacity: 0.7; margin: 0 0.02em; transform: translateY(-0.04em); }
+.clock-widget__ampm { background: rgba(16,17,26,0.5); color: rgba(255,255,255,0.85); }
+.clock-widget__greeting, .clock-widget__date { text-shadow: 0 1px 3px rgba(0,0,0,0.45), 0 2px 18px rgba(0,0,0,0.4); }
+.clock-widget__greeting { color: rgba(255,255,255,0.95); font-weight: 600; }
+[data-theme="light"] .clock-widget__greeting,
+[data-theme="light"] .clock-widget__date,
+[data-theme="light"] .clock-widget__time { text-shadow: 0 0 36px rgba(255,255,255,0.8); }
+[data-theme="light"] .clock-widget__greeting { color: var(--color-text-primary); }
+[data-theme="light"] .clock-widget__ampm { background: var(--color-bg-surface); color: var(--color-text-primary); }
+
+/* Declutter: pinned engines appear only while the empty search bar is focused */
+.search-bar-wrap { position: relative; }
+.search-pinned-engines {
+  position: absolute; left: 0; right: 0; top: 100%; margin-top: var(--space-3);
+  opacity: 0; transform: translateY(-4px); pointer-events: none;
+  transition: opacity var(--transition-normal), transform var(--transition-normal);
+}
+.search-bar-wrap:has(.search-input:focus):has(.search-input:placeholder-shown) .search-pinned-engines {
+  opacity: 1; transform: none; pointer-events: auto;
+}
+
+/* Calmer shortcut tiles + chips */
+.hero-zone { gap: var(--space-6); }
+.ql-card-btn, .quick-links__add { box-shadow: var(--shadow-float), var(--glass-hairline); }
+.ql-card__label, .bookmark-card__label { text-shadow: none; }
+.bookmark-strip__search-btn {
+  border-style: solid; background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+}
+
+/* Header wordmark and dock stay readable on photos */
+.header-bar .btn--icon, .weather-widget, .sound-pill, .bottom-bar__right {
+  background: var(--glass-bg);
+}
+
+.quick-links__add { background: var(--glass-bg); border: 1px dashed var(--color-border-hover); }

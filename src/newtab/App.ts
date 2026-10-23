@@ -23,12 +23,40 @@ import { soundModule } from '@/modules/sound'
 import { syncManager } from '@/modules/syncManager'
 import { subscriptionModule } from '@/modules/subscription'
 import { UserAvatar } from '@/components/UserAvatar/UserAvatar'
+import { Focus, History, ListChecks, Settings2, StickyNote, X } from 'lucide'
+import type { IconNode } from 'lucide'
+import { icon } from '@/utils/icons'
+
+/** Static buttons in index.html get their Lucide icon injected here. */
+const STATIC_ICONS: Array<[id: string, node: IconNode, size: number]> = [
+  ['focus-btn',    Focus,      20],
+  ['focus-exit',   X,          22],
+  ['history-btn',  History,    20],
+  ['notes-btn',    StickyNote, 20],
+  ['todo-btn',     ListChecks, 20],
+  ['settings-btn', Settings2,  20],
+]
+
+const ZONE_HINTS = {
+  left:   { label: 'Open notes',   node: StickyNote },
+  right:  { label: 'Open tasks',   node: ListChecks },
+  bottom: { label: 'Open history', node: History },
+} as const
+
+/** Elements that must never trigger edge-zone clicks / the cursor hint. */
+const INTERACTIVE_SELECTOR =
+  'a,button,input,textarea,select,label,[contenteditable],[data-note-id],.btn,.card,.search-bar,' +
+  '.bookmark-card,.ql-card-btn,.sound-player,.bottom-bar,.header-bar,.drawer,.history-panel,' +
+  '.modal-overlay,.modal,.ua-dropdown,.search-engine-dropdown,.search-suggestions,.ctx-menu,' +
+  '.bookmark-ctx-menu,.ql-ctx,.toast,.note-card-overlay,.focus-overlay,.weather-widget'
 
 export class App {
   private bookmarkStrip: BookmarkStrip | null = null
   private soundPlayer:   SoundPlayer   | null = null
 
   async init(): Promise<void> {
+    this.hydrateStaticIcons()
+
     // 1. Wallpaper + theme first — prevents FOUC
     wallpaperModule.init()
     themeEngine.init()
@@ -65,17 +93,25 @@ export class App {
     this.registerFocusMode()
     this.registerClickOutside()
     this.registerZoneHint()
+    this.observeChrome()
 
     logger.info('App', 'SP-2 initialized')
   }
 
   // ─── SP-2 Mounts ────────────────────────────────────────────────────────────
 
+  private hydrateStaticIcons(): void {
+    for (const [id, node, size] of STATIC_ICONS) {
+      const el = document.getElementById(id)
+      if (el) el.innerHTML = icon(node, size)
+    }
+  }
+
   private mountSearch(): void {
     const mount = document.getElementById('search-mount')
     if (!mount) return
     const wrap = document.createElement('div')
-    wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:var(--space-3);width:100%;max-width:580px'
+    wrap.className = 'hero-search-stack'
     new SearchBar().mount(wrap)
     new QuickLinks().mount(wrap)
     mount.appendChild(wrap)
@@ -221,6 +257,7 @@ export class App {
     const clockEl  = document.getElementById('focus-clock')
     let isActive   = false
     let clockTimer: ReturnType<typeof setInterval> | null = null
+    let returnFocusTo: HTMLElement | null = null
 
     const updateFocusClock = () => {
       if (!clockEl) return
@@ -245,9 +282,13 @@ export class App {
       quoteEl.textContent = QUOTES[Math.floor(Math.random() * QUOTES.length)]
       updateFocusClock()
       clockTimer = setInterval(updateFocusClock, 1000)
+      returnFocusTo = document.activeElement as HTMLElement | null
       overlay.hidden = false
       overlay.setAttribute('aria-hidden', 'false')
-      requestAnimationFrame(() => overlay.classList.add('focus--active'))
+      requestAnimationFrame(() => {
+        overlay.classList.add('focus--active')
+        overlay.focus({ preventScroll: true })
+      })
       UI_IDS.forEach(id => {
         const el = document.getElementById(id)
         if (el) el.style.opacity = '0'
@@ -259,10 +300,17 @@ export class App {
       isActive = false
       if (clockTimer) { clearInterval(clockTimer); clockTimer = null }
       overlay.classList.remove('focus--active')
-      overlay.addEventListener('transitionend', () => {
+      let hidden = false
+      const hide = () => {
+        if (hidden || isActive) return
+        hidden = true
         overlay.hidden = true
         overlay.setAttribute('aria-hidden', 'true')
-      }, { once: true })
+      }
+      overlay.addEventListener('transitionend', hide, { once: true })
+      setTimeout(hide, 600) // fallback when transitions are disabled
+      returnFocusTo?.focus?.({ preventScroll: true })
+      returnFocusTo = null
       UI_IDS.forEach(id => {
         const el = document.getElementById(id)
         if (el) el.style.opacity = ''
@@ -276,37 +324,53 @@ export class App {
     eventBus.on('pomodoro:session-complete', ({ type }) => { if (type === 'work') exit() })
   }
 
-  // ─── Zone hint ("Click me ▶") ────────────────────────────────────────────────
+  // ─── Zone hint (contextual cursor chip near the screen edges) ───────────────
 
   private registerZoneHint(): void {
     const hint = document.createElement('div')
     hint.className = 'zone-hint'
-    hint.innerHTML = `<svg class="zone-hint__arrow" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="19,3 5,12 19,21"/></svg><span class="zone-hint__label">Click me</span>`
+    hint.setAttribute('aria-hidden', 'true')
+    hint.innerHTML = `<span class="zone-hint__icon"></span><span class="zone-hint__label"></span>`
     document.body.appendChild(hint)
+    const hintIcon  = hint.querySelector<HTMLElement>('.zone-hint__icon')!
+    const hintLabel = hint.querySelector<HTMLElement>('.zone-hint__label')!
 
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let rafId = 0
     let targetX = 0
     let targetY = 0
     let currentX = 0
     let currentY = 0
     let visible = false
+    let zone: keyof typeof ZONE_HINTS | null = null
 
-    const LERP = 0.18
+    const LERP = reduceMotion ? 1 : 0.2
 
     const animate = () => {
       rafId = requestAnimationFrame(animate)
+      if (!visible) return
       currentX += (targetX - currentX) * LERP
       currentY += (targetY - currentY) * LERP
       hint.style.transform = `translate(${currentX}px, ${currentY}px)`
     }
     rafId = requestAnimationFrame(animate)
+    window.addEventListener('pagehide', () => cancelAnimationFrame(rafId))
+
+    const setZone = (next: keyof typeof ZONE_HINTS) => {
+      if (zone === next) return
+      zone = next
+      hintIcon.innerHTML = icon(ZONE_HINTS[next].node, 14)
+      hintLabel.textContent = ZONE_HINTS[next].label
+    }
 
     const show = (x: number, y: number) => {
-      targetX = x + 16
+      // Keep the chip on-screen near the right edge
+      const w = hint.offsetWidth || 120
+      targetX = x + 18 + w > window.innerWidth ? x - 18 - w : x + 18
       targetY = y - 14
       if (!visible) {
-        currentX = x + 16
-        currentY = y - 14
+        currentX = targetX
+        currentY = targetY
         visible = true
         hint.classList.add('zone-hint--visible')
       }
@@ -323,14 +387,15 @@ export class App {
       const yRatio = e.clientY / window.innerHeight
 
       const target = e.target as HTMLElement
-      const isInteractive = !!target.closest(
-        'a,button,input,textarea,[contenteditable],[data-note-id],.btn,.card,.search-bar,.bookmark-card,.ql-card-btn,.sound-player,.bottom-bar,.header-bar,.drawer,.history-panel'
-      )
-      if (isInteractive) { hide(); return }
+      if (target.closest(INTERACTIVE_SELECTOR) || document.querySelector('.modal-overlay')) { hide(); return }
 
       const inLeft   = xRatio < 0.18
       const inRight  = xRatio > 0.82
       const inBottom = yRatio > 0.85
+
+      if (inBottom)     setZone('bottom')
+      else if (inLeft)  setZone('left')
+      else if (inRight) setZone('right')
 
       if (inLeft || inRight || inBottom) {
         show(e.clientX, e.clientY)
@@ -339,7 +404,7 @@ export class App {
       }
     }, { passive: true })
 
-    document.addEventListener('mouseleave', hide)
+    document.documentElement.addEventListener('mouseleave', hide)
   }
 
   // ─── Click outside to close ─────────────────────────────────────────────────
@@ -354,7 +419,7 @@ export class App {
         'productivity-drawer': 'todo-btn',
       }
       // If click is inside a floating note card OR any modal, never close any drawer
-      const insideNoteCard = !!target.closest('.note-card-overlay, .modal-overlay, .ql-modal-overlay, .ua-dropdown, .search-engine-dropdown')
+      const insideNoteCard = !!target.closest('.note-card-overlay, .modal-overlay, .ql-modal-overlay, .ua-dropdown, .search-engine-dropdown, .ctx-menu, .bookmark-ctx-menu, .ql-ctx')
 
       for (const [drawerId, btnId] of Object.entries(drawerMap)) {
         if (insideNoteCard) continue                              // ← fix
@@ -378,9 +443,7 @@ export class App {
 
       // ── Edge zones — left 20% opens notes, right 20% opens tasks ──────────
       // Only trigger when clicking on background (not on any interactive element)
-      const isInteractive = target.closest(
-        'a,button,input,textarea,[contenteditable],[data-note-id],.btn,.card,.search-bar,.bookmark-card,.ql-card-btn,.sound-player,.bottom-bar,.header-bar'
-      )
+      const isInteractive = target.closest(INTERACTIVE_SELECTOR) || !!document.querySelector('.modal-overlay')
       if (!isInteractive) {
         const xRatio = e.clientX / window.innerWidth
         const yRatio = e.clientY / window.innerHeight
@@ -405,6 +468,47 @@ export class App {
     return ['notes-drawer','productivity-drawer'].some(
       id => document.getElementById(id)?.classList.contains('drawer--open')
     )
+  }
+
+  // ─── Dock state: pressed buttons + keep controls reachable beside drawers ───
+
+  private observeChrome(): void {
+    const sync = () => {
+      const notes = document.getElementById('notes-drawer')?.classList.contains('drawer--open') ?? false
+      const tasks = document.getElementById('productivity-drawer')?.classList.contains('drawer--open') ?? false
+      const hist  = document.getElementById('history-panel')?.classList.contains('history-panel--open') ?? false
+      const set = (id: string, on: boolean) => {
+        const b = document.getElementById(id)
+        b?.classList.toggle('dock__btn--active', on)
+        b?.setAttribute('aria-pressed', String(on))
+      }
+      set('notes-btn', notes)
+      set('todo-btn', tasks)
+      set('history-btn', hist)
+      document.body.classList.toggle('has-drawer-left', notes)
+      document.body.classList.toggle('has-drawer-right', tasks)
+    }
+    const observer = new MutationObserver(sync)
+    ;['notes-drawer', 'productivity-drawer', 'history-panel'].forEach(id => {
+      const el = document.getElementById(id)
+      if (el) observer.observe(el, { attributes: true, attributeFilter: ['class', 'hidden'] })
+    })
+    sync()
+
+    // Escape closes whatever panel is open (unless the user is typing or a dialog is up)
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      const t = e.target as HTMLElement
+      if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable) return
+      if (document.querySelector('.modal-overlay, .note-card-overlay')) return
+      const hist = document.getElementById('history-panel')
+      if (hist?.classList.contains('history-panel--open')) {
+        hist.classList.remove('history-panel--open')
+        hist.hidden = true
+        return
+      }
+      if (this.hasOpenDrawer()) this.closeAllDrawers()
+    })
   }
 
   // ─── Helpers ────────────────────────────────────────────────────────────────

@@ -1,4 +1,17 @@
+import { AudioWaveform, CloudRain, Coffee, Music, Square, TreePine, Volume2, VolumeX } from 'lucide'
+import type { IconNode } from 'lucide'
 import { soundModule, SOUND_PRESETS } from '@/modules/sound'
+import { icon } from '@/utils/icons'
+import { escapeHtml } from '@/utils/domHelpers'
+
+const PRESET_ICONS: Record<string, IconNode> = {
+  'rain':        CloudRain,
+  'forest':      TreePine,
+  'cafe':        Coffee,
+  'lofi':        Music,
+  'white-noise': AudioWaveform,
+}
+const presetIcon = (id: string | null | undefined): IconNode => PRESET_ICONS[id ?? ''] ?? Music
 
 export class SoundPlayer {
   private readonly el: HTMLElement
@@ -26,51 +39,51 @@ export class SoundPlayer {
     const muted   = soundModule.isMuted()
     const volume  = soundModule.getVolume()
 
+    const current = soundModule.getCurrentPreset()
+    this.el.classList.toggle('sound-player--open', this.expanded)
     this.el.innerHTML = `
       ${this.expanded ? `
-        <div class="sound-presets">
+        <div class="sound-presets" role="group" aria-label="Ambient sounds">
           ${SOUND_PRESETS.map(p => `
-            <button class="sound-preset-btn ${soundModule.getCurrentPreset() === p.id && playing ? 'sound-preset-btn--active' : ''}"
-                    data-preset="${p.id}" aria-label="${p.name}" title="${p.name}">
-              <span>${p.emoji}</span>
-              <span class="sound-preset-btn__name">${p.name}</span>
+            <button class="sound-preset-btn ${current === p.id && playing ? 'sound-preset-btn--active' : ''}"
+                    data-preset="${p.id}" aria-label="${escapeHtml(p.name)}" aria-pressed="${current === p.id && playing}">
+              ${icon(presetIcon(p.id), 20)}
+              <span class="sound-preset-btn__name">${escapeHtml(p.name)}</span>
             </button>
           `).join('')}
           <button class="sound-preset-btn ${!playing ? 'sound-preset-btn--active' : ''}"
-                  data-preset="stop" aria-label="Stop" title="Stop">
-            <span>⏹</span>
+                  data-preset="stop" aria-label="Stop sound" aria-pressed="${!playing}">
+            ${icon(Square, 20)}
             <span class="sound-preset-btn__name">Stop</span>
           </button>
         </div>
       ` : ''}
 
-      <div class="sound-pill">
-        <button class="sound-pill__toggle btn btn--icon" id="sound-expand"
-                aria-label="${this.expanded ? 'Close presets' : 'Open presets'}"
+      <div class="sound-pill ${playing ? 'sound-pill--playing' : ''}">
+        <button class="sound-pill__toggle btn btn--icon" id="sound-expand" type="button"
+                aria-label="${this.expanded ? 'Close sound presets' : 'Open sound presets'}"
                 aria-expanded="${this.expanded}">
-          <span>${playing ? (preset?.emoji ?? '🎵') : '🎵'}</span>
+          ${icon(playing ? presetIcon(preset?.id) : Music, 18)}
         </button>
 
         <span class="sound-pill__label">
-          ${playing ? (preset?.name ?? 'Playing') : 'Sounds'}
+          ${escapeHtml(playing ? (preset?.name ?? 'Playing') : 'Sounds')}
         </span>
 
         <div class="sound-pill__volume">
           <input type="range" class="sound-volume-slider"
                  min="0" max="1" step="0.02"
-                 value="${volume}"
+                 value="${volume}" style="--fill:${Math.round(volume * 100)}%"
                  aria-label="Volume"
                  ${!playing ? 'disabled' : ''}
           />
         </div>
 
-        <button class="sound-pill__mute btn btn--icon"
+        <button class="sound-pill__mute btn btn--icon" type="button"
                 aria-label="${muted ? 'Unmute' : 'Mute'} (M)"
+                data-tooltip="${muted ? 'Unmute' : 'Mute'}  [M]"
                 ${!playing ? 'disabled' : ''}>
-          ${muted
-            ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`
-            : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`
-          }
+          ${icon(muted ? VolumeX : Volume2, 18)}
         </button>
       </div>
     `
@@ -103,7 +116,9 @@ export class SoundPlayer {
     })
 
     this.el.querySelector<HTMLInputElement>('.sound-volume-slider')?.addEventListener('input', (e) => {
-      soundModule.setVolume(parseFloat((e.target as HTMLInputElement).value))
+      const input = e.target as HTMLInputElement
+      input.style.setProperty('--fill', `${Math.round(parseFloat(input.value) * 100)}%`)
+      soundModule.setVolume(parseFloat(input.value))
     })
 
     this.el.querySelector('.sound-pill__mute')?.addEventListener('click', () => {

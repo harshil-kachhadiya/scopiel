@@ -4,15 +4,16 @@ import { logger } from '@/utils/Logger'
 export interface SoundPreset {
   id:    string
   name:  string
+  /** Unused – icons are mapped by id in SoundPlayer (kept for API compatibility). */
   emoji: string
 }
 
 export const SOUND_PRESETS: SoundPreset[] = [
-  { id: 'rain',        name: 'Rain',        emoji: '🌧' },
-  { id: 'forest',      name: 'Forest',      emoji: '🌲' },
-  { id: 'cafe',        name: 'Café',        emoji: '☕' },
-  { id: 'lofi',        name: 'Lo-Fi',       emoji: '🎵' },
-  { id: 'white-noise', name: 'White Noise', emoji: '〰' },
+  { id: 'rain',        name: 'Rain',        emoji: '' },
+  { id: 'forest',      name: 'Forest',      emoji: '' },
+  { id: 'cafe',        name: 'Café',        emoji: '' },
+  { id: 'lofi',        name: 'Lo-Fi',       emoji: '' },
+  { id: 'white-noise', name: 'White Noise', emoji: '' },
 ]
 
 const KEY_PRESET = 'scopiel_sound_preset'

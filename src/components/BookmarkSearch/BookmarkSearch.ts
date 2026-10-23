@@ -1,35 +1,33 @@
+import { Bookmark, CornerDownLeft, Pin, Search } from 'lucide'
 import { bookmarksModule } from '@/modules/bookmarks'
 import type { BookmarkItem } from '@/modules/bookmarks'
+import { icon } from '@/utils/icons'
+import { escapeHtml, hostOf, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
 
 export class BookmarkSearch {
   private readonly overlay: HTMLElement
   private readonly input: HTMLInputElement
   private readonly results: HTMLElement
+  private isOpen = false
 
   constructor() {
     this.overlay = document.createElement('div')
     this.overlay.className = 'modal-overlay bookmark-search-overlay'
-    this.overlay.setAttribute('role', 'dialog')
-    this.overlay.setAttribute('aria-label', 'Search bookmarks')
 
     this.overlay.innerHTML = `
-      <div class="bookmark-search-panel">
+      <div class="bookmark-search-panel" role="dialog" aria-modal="true" aria-label="Search bookmarks">
         <div class="bookmark-search-header">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
-               stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <circle cx="11" cy="11" r="8"/>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-          </svg>
+          ${icon(Search, 20)}
           <input class="bookmark-search-input" type="text"
-                 placeholder="Search bookmarks…" autocomplete="off"
+                 placeholder="Search bookmarks and top sites…" autocomplete="off"
                  aria-label="Search bookmarks" spellcheck="false" />
           <kbd class="bookmark-search-esc">esc</kbd>
         </div>
         <div class="bookmark-search-results" role="listbox" aria-label="Results"></div>
         <div class="bookmark-search-footer">
-          <span>↑↓ navigate</span>
-          <span>↵ open</span>
-          <span>esc close</span>
+          <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+          <span><kbd>↵</kbd> open</span>
+          <span><kbd>esc</kbd> close</span>
         </div>
       </div>
     `
@@ -38,17 +36,20 @@ export class BookmarkSearch {
     this.results = this.overlay.querySelector('.bookmark-search-results')!
 
     this.input.addEventListener('input', () => this.query(this.input.value))
-    this.overlay.addEventListener('click', (e) => { if (e.target === this.overlay) this.close() })
+    this.overlay.addEventListener('mousedown', (e) => { if (e.target === this.overlay) this.close() })
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') this.close()
-      if (e.key === 'ArrowDown') this.navigate(1)
-      if (e.key === 'ArrowUp')   this.navigate(-1)
-      if (e.key === 'Enter')     this.openSelected()
+      if (!this.isOpen) return
+      if (e.key === 'Escape')    { e.preventDefault(); this.close() }
+      if (e.key === 'ArrowDown') { e.preventDefault(); this.navigate(1) }
+      if (e.key === 'ArrowUp')   { e.preventDefault(); this.navigate(-1) }
+      if (e.key === 'Enter')     { e.preventDefault(); this.openSelected() }
     })
   }
 
   open(): void {
+    if (this.isOpen) return
+    this.isOpen = true
     document.body.appendChild(this.overlay)
     requestAnimationFrame(() => this.overlay.classList.add('modal-overlay--visible'))
     this.input.value = ''
@@ -57,8 +58,10 @@ export class BookmarkSearch {
   }
 
   close(): void {
+    if (!this.isOpen) return
+    this.isOpen = false
     this.overlay.classList.remove('modal-overlay--visible')
-    this.overlay.addEventListener('transitionend', () => this.overlay.remove(), { once: true })
+    setTimeout(() => { if (!this.isOpen) this.overlay.remove() }, 260)
   }
 
   private query(q: string): void {
@@ -68,7 +71,12 @@ export class BookmarkSearch {
 
     this.results.innerHTML = items.length
       ? items.map((b, i) => this.resultRow(b, i)).join('')
-      : `<div class="bookmark-search-empty">Nothing found — try a different search.</div>`
+      : `<div class="bookmark-search-empty">
+           ${icon(Bookmark, 28)}
+           <p>${q.trim() ? 'No bookmarks match your search.' : 'No bookmarks or top sites yet.'}</p>
+           <span>${q.trim() ? 'Try a different keyword.' : 'Sites you visit often will appear here.'}</span>
+         </div>`
+    hydrateFavicons(this.results)
 
     this.results.querySelectorAll<HTMLAnchorElement>('.bookmark-result').forEach(row => {
       row.addEventListener('mouseenter', () => this.setActive(row))
@@ -76,19 +84,22 @@ export class BookmarkSearch {
   }
 
   private resultRow(b: BookmarkItem, i: number): string {
-    const domain = (() => { try { return new URL(b.url).hostname } catch { return b.url } })()
+    const domain = hostOf(b.url) || b.url
     return `
       <a class="bookmark-result ${i === 0 ? 'bookmark-result--active' : ''}"
-         href="${b.url}" target="_blank" rel="noopener noreferrer"
+         href="${escapeHtml(b.url)}" target="_blank" rel="noopener noreferrer"
          role="option" aria-selected="${i === 0}"
-         data-url="${b.url}">
-        <img class="bookmark-result__icon" src="${b.favicon}" alt="" aria-hidden="true"
-             onerror="this.style.display='none'" />
+         data-url="${escapeHtml(b.url)}">
+        ${b.favicon
+          ? `<img class="fav bookmark-result__icon" src="${escapeHtml(b.favicon)}" alt="" aria-hidden="true" draggable="false"
+                  data-fav-letter="${escapeHtml(b.title.charAt(0).toUpperCase() || '?')}" />`
+          : faviconImg(b.url, b.title, 'bookmark-result__icon', 64)}
         <div class="bookmark-result__text">
-          <span class="bookmark-result__title">${b.title}</span>
-          <span class="bookmark-result__url">${domain}</span>
+          <span class="bookmark-result__title">${escapeHtml(b.title)}</span>
+          <span class="bookmark-result__url">${escapeHtml(domain)}</span>
         </div>
-        ${b.isPinned ? '<span class="bookmark-result__pin" aria-label="Pinned">📌</span>' : ''}
+        ${b.isPinned ? `<span class="bookmark-result__pin" aria-label="Pinned">${icon(Pin, 14)}</span>` : ''}
+        <span class="bookmark-result__enter" aria-hidden="true">${icon(CornerDownLeft, 14)}</span>
       </a>
     `
   }

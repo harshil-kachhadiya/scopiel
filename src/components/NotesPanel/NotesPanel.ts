@@ -1,5 +1,10 @@
 import { notesModule } from '@/modules/notes'
 import { toastManager } from '@/utils/ToastManager'
+import { icon } from '@/utils/icons'
+import {
+  ChevronLeft, ChevronDown, Plus, FolderPlus, Folder, FileText, Trash, Copy, Download, X, Check, Loader,
+  Bold, Italic, Underline, List, ListOrdered, NotebookPen,
+} from 'lucide'
 import type { Note, NoteFolder } from '@/modules/notes'
 
 // ─── Collapse state ───────────────────────────────────────────────────────────
@@ -39,32 +44,20 @@ export class NotesPanel {
       <div class="notes-layout notes-layout--browse">
         <aside class="notes-sidebar">
 
-          <div class="notes-sidebar__header">
-            <span class="notes-sidebar__title">Notes</span>
-            <div style="display:flex;gap:2px">
+          <div class="notes-sidebar__header panel-header">
+            <button class="btn btn--icon drawer-back-btn" id="notes-back" aria-label="Close panel" data-tooltip="Close">${icon(ChevronLeft, 18)}</button>
+            <span class="notes-sidebar__title panel-title">Notes</span>
+            <div class="panel-header__actions">
               <button class="btn btn--icon" id="new-note-btn"
-                      data-tooltip="New note" aria-label="New note">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
-                     stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-                  <line x1="12" y1="5" x2="12" y2="19"/>
-                  <line x1="5" y1="12" x2="19" y2="12"/>
-                </svg>
-              </button>
+                      data-tooltip="New note" aria-label="New note">${icon(Plus, 18, { stroke: 2.25 })}</button>
               <button class="btn btn--icon" id="new-folder-btn"
-                      data-tooltip="New folder" aria-label="New folder">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
-                     stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
-                  <line x1="12" y1="11" x2="12" y2="17"/>
-                  <line x1="9" y1="14" x2="15" y2="14"/>
-                </svg>
-              </button>
+                      data-tooltip="New folder" aria-label="New folder">${icon(FolderPlus, 18)}</button>
             </div>
           </div>
 
           <div class="notes-tree" id="notes-tree">
             ${rootNotes.length === 0 && folders.length === 0
-              ? `<div class="notes-empty-state"><p>No notes yet.</p><p style="font-size:10px;opacity:.6">Click + to create one.</p></div>`
+              ? `<div class="empty-state notes-empty-state"><div class="empty-state__icon">${icon(NotebookPen, 28)}</div><p>No notes yet. Capture your first thought.</p><button class="btn btn--ghost" id="empty-new-note">${icon(Plus, 16)} New note</button></div>`
               : ''
             }
             ${rootNotes.map(n => this.noteRow(n)).join('')}
@@ -86,23 +79,10 @@ export class NotesPanel {
            data-open-note="${note.id}" role="button" tabindex="0"
            draggable="true" data-note-id="${note.id}"
            aria-label="Open ${note.title || 'Untitled'}">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none"
-             stroke="currentColor" stroke-width="2" aria-hidden="true"
-             style="flex-shrink:0;opacity:.4">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-          <polyline points="14 2 14 8 20 8"/>
-        </svg>
+        <span class="note-row__icon">${icon(FileText, 16)}</span>
         <span class="note-row__title">${note.title || 'Untitled'}</span>
         <button class="btn btn--icon note-row__del" data-del-note="${note.id}"
-                aria-label="Delete" data-tooltip="Delete note"
-                style="opacity:0;flex-shrink:0;padding:2px">
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="none"
-               stroke="currentColor" stroke-width="2.5" aria-hidden="true"
-               style="color:var(--color-error)">
-            <polyline points="3 6 5 6 21 6"/>
-            <path d="M19 6l-1 14H6L5 6"/>
-          </svg>
-        </button>
+                aria-label="Delete note" data-tooltip="Delete note">${icon(Trash, 14)}</button>
       </div>
     `
   }
@@ -114,32 +94,15 @@ export class NotesPanel {
       <div class="folder-section" data-folder-id="${folder.id}">
         <div class="folder-row" data-toggle-folder="${folder.id}"
              aria-expanded="${!collapsed}" role="button" tabindex="0">
-          <svg class="folder-chevron ${collapsed ? 'folder-chevron--collapsed' : ''}"
-               width="10" height="10" viewBox="0 0 24 24" fill="none"
-               stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-            <polyline points="6 9 12 15 18 9"/>
-          </svg>
-          <span class="folder-row__icon">${folder.icon}</span>
+          <span class="folder-chevron ${collapsed ? 'folder-chevron--collapsed' : ''}">${icon(ChevronDown, 14)}</span>
+          <span class="folder-row__icon">${icon(Folder, 16)}</span>
           <span class="folder-row__name" contenteditable="false"
                 data-folder-name="${folder.id}">${folder.name}</span>
           <div class="folder-row__actions">
             <button class="btn btn--icon" data-add-to-folder="${folder.id}"
-                    aria-label="Add note" data-tooltip="New note here" style="padding:2px">
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none"
-                   stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-                <line x1="12" y1="5" x2="12" y2="19"/>
-                <line x1="5" y1="12" x2="19" y2="12"/>
-              </svg>
-            </button>
+                    aria-label="Add note" data-tooltip="New note here">${icon(Plus, 14, { stroke: 2.25 })}</button>
             <button class="btn btn--icon" data-del-folder="${folder.id}"
-                    aria-label="Delete folder" data-tooltip="Delete folder" style="padding:2px">
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none"
-                   stroke="currentColor" stroke-width="2.5" aria-hidden="true"
-                   style="color:var(--color-error)">
-                <polyline points="3 6 5 6 21 6"/>
-                <path d="M19 6l-1 14H6L5 6"/>
-              </svg>
-            </button>
+                    aria-label="Delete folder" data-tooltip="Delete folder">${icon(Trash, 14)}</button>
           </div>
         </div>
         <div class="folder-notes ${collapsed ? 'folder-notes--collapsed' : ''}"
@@ -163,9 +126,9 @@ export class NotesPanel {
         const note = notesModule.getNoteById(row.dataset.openNote!)
         if (note) this.openNoteCard(note)
       })
-      const del = row.querySelector<HTMLButtonElement>('[data-del-note]')
-      row.addEventListener('mouseenter', () => { if (del) del.style.opacity = '1' })
-      row.addEventListener('mouseleave', () => { if (del) del.style.opacity = '0' })
+      row.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target === row) { e.preventDefault(); row.click() }
+      })
       row.addEventListener('dragstart', () => { this.dragNoteId = row.dataset.noteId! })
       row.addEventListener('dragend',   () => { this.dragNoteId = null })
     })
@@ -255,12 +218,15 @@ export class NotesPanel {
       if (nameEl) { nameEl.contentEditable = 'true'; nameEl.focus(); this.selectAll(nameEl) }
     })
 
-    // Folder row hover actions
-    this.el.querySelectorAll<HTMLElement>('.folder-row').forEach(row => {
-      const actions = row.querySelector<HTMLElement>('.folder-row__actions')
-      if (!actions) return
-      row.addEventListener('mouseenter', () => (actions.style.opacity = '1'))
-      row.addEventListener('mouseleave', () => (actions.style.opacity = '0'))
+    // Back button + empty-state CTA
+    this.el.querySelector('#notes-back')?.addEventListener('click', () => {
+      const drawer = this.el.closest('.drawer') as HTMLElement | null
+      if (!drawer) return
+      drawer.classList.remove('drawer--open')
+      drawer.hidden = true
+    })
+    this.el.querySelector('#empty-new-note')?.addEventListener('click', () => {
+      this.el.querySelector<HTMLButtonElement>('#new-note-btn')?.click()
     })
   }
 
@@ -318,25 +284,27 @@ class NoteCard {
     this.card.innerHTML = `
       <div class="note-card__header">
         <div class="note-card__breadcrumb">
-          ${folder ? `<span class="note-card__folder">${folder.icon} ${folder.name}</span><span style="color:var(--color-text-muted);margin:0 4px">›</span>` : ''}
+          ${folder ? `<span class="note-card__folder">${icon(Folder, 14)}<span>${folder.name}</span></span><span class="note-card__sep">/</span>` : ''}
           <input class="note-card__title" id="nc-title" type="text"
                  value="${note.title.replace(/"/g, '&quot;')}"
                  placeholder="Untitled" aria-label="Note title" />
         </div>
-        <div style="display:flex;gap:var(--space-2);align-items:center">
-          <button class="btn btn--icon" id="nc-copy"   data-tooltip="Copy text"   aria-label="Copy">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-          </button>
-          <button class="btn btn--icon" id="nc-export" data-tooltip="Export .txt" aria-label="Export">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          </button>
-          <button class="btn btn--icon" id="nc-delete" data-tooltip="Delete note" aria-label="Delete" style="color:var(--color-error)">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
-          </button>
-          <button class="btn btn--icon note-card__close-btn" id="nc-close" aria-label="Close note">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          </button>
+        <div class="note-card__actions">
+          <button class="btn btn--icon" id="nc-copy"   data-tooltip="Copy text"   aria-label="Copy">${icon(Copy, 16)}</button>
+          <button class="btn btn--icon" id="nc-export" data-tooltip="Export .txt" aria-label="Export">${icon(Download, 16)}</button>
+          <button class="btn btn--icon note-card__delete" id="nc-delete" data-tooltip="Delete note" aria-label="Delete note">${icon(Trash, 16)}</button>
+          <span class="note-card__divider" aria-hidden="true"></span>
+          <button class="btn btn--icon note-card__close-btn" id="nc-close" aria-label="Close note" data-tooltip="Close">${icon(X, 18)}</button>
         </div>
+      </div>
+
+      <div class="note-toolbar" role="toolbar" aria-label="Formatting">
+        <button type="button" class="note-tool" data-cmd="bold"                aria-label="Bold" data-tooltip="Bold">${icon(Bold, 16)}</button>
+        <button type="button" class="note-tool" data-cmd="italic"              aria-label="Italic" data-tooltip="Italic">${icon(Italic, 16)}</button>
+        <button type="button" class="note-tool" data-cmd="underline"           aria-label="Underline" data-tooltip="Underline">${icon(Underline, 16)}</button>
+        <span class="note-card__divider" aria-hidden="true"></span>
+        <button type="button" class="note-tool" data-cmd="insertUnorderedList" aria-label="Bulleted list" data-tooltip="Bulleted list">${icon(List, 16)}</button>
+        <button type="button" class="note-tool" data-cmd="insertOrderedList"   aria-label="Numbered list" data-tooltip="Numbered list">${icon(ListOrdered, 16)}</button>
       </div>
 
       <div
@@ -351,7 +319,7 @@ class NoteCard {
 
       <div class="note-card__footer">
         <span id="nc-wordcount"></span>
-        <span id="nc-status">Saved</span>
+        <span id="nc-status" class="note-status note-status--saved">${icon(Check, 14, { stroke: 2.5 })}<span>Saved</span></span>
       </div>
     `
 
@@ -413,6 +381,16 @@ class NoteCard {
       notesModule.updateNote(this.note.id, { title: title.value })
     })
 
+    this.card.querySelectorAll<HTMLButtonElement>('.note-tool').forEach(btn => {
+      // mousedown + preventDefault keeps the editor selection intact
+      btn.addEventListener('mousedown', (e) => e.preventDefault())
+      btn.addEventListener('click', () => {
+        editor.focus()
+        document.execCommand(btn.dataset.cmd!)
+        this.scheduleSave(); this.updateWordCount(); this.setStatus('Saving…')
+      })
+    })
+
     this.card.querySelector('#nc-close')?.addEventListener('click', () => this.close())
 
     this.card.querySelector('#nc-copy')?.addEventListener('click', async () => {
@@ -449,8 +427,11 @@ class NoteCard {
   }
 
   private setStatus(msg: string): void {
-    const el = this.card.querySelector('#nc-status')
-    if (el) el.textContent = msg
+    const el = this.card.querySelector<HTMLElement>('#nc-status')
+    if (!el) return
+    const saving = msg !== 'Saved'
+    el.className = `note-status ${saving ? 'note-status--saving' : 'note-status--saved'}`
+    el.innerHTML = `${saving ? icon(Loader, 14) : icon(Check, 14, { stroke: 2.5 })}<span>${msg}</span>`
   }
 
   private updateWordCount(): void {

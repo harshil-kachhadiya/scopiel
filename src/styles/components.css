@@ -2036,23 +2036,7 @@
   box-shadow: var(--shadow-glass), var(--shadow-focus);
 }
 
-.search-engine-btn {
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-full) !important;
-  background: var(--color-bg-elevated) !important;
-  border: var(--glass-border) !important;
-  font-size: 14px;
-}
-
-.search-engine-icon {
-  font-size: 13px;
-  font-weight: var(--weight-bold);
-  color: var(--color-accent-primary);
-  font-family: var(--font-heading);
-  line-height: 1;
-}
+/* .search-engine-btn / .search-engine-icon: styled in newtab.css */
 
 .search-form { flex: 1; }
 

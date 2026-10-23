@@ -1,5 +1,7 @@
 import { supabase } from '@/lib/supabase'
 import { logger } from '@/utils/Logger'
+import { Receipt } from 'lucide'
+import { esc, fmtDate, skeletonTable, errorState, bindRetry, emptyRow, badge } from './ui'
 
 export class Payments {
   private readonly el: HTMLElement
@@ -7,13 +9,18 @@ export class Payments {
 
   constructor() {
     this.el = document.createElement('div')
-    this.el.innerHTML = `<div class="spinner" style="margin:var(--space-8) auto;display:block"></div>`
     this.load()
   }
 
   mount(target: HTMLElement): void { target.appendChild(this.el) }
 
   private async load(): Promise<void> {
+    this.el.innerHTML = `
+      <div class="admin-section-header">
+        <h2 class="admin-section-title">Payments</h2>
+        <p class="admin-section-sub">Loading transactions…</p>
+      </div>
+      ${skeletonTable(8, 7)}`
     try {
       let q = (supabase as any)
         .from('payments')
@@ -29,7 +36,8 @@ export class Payments {
       this.render(data ?? [], total)
     } catch (err) {
       logger.error('Admin:Payments', 'Load failed', err)
-      this.el.innerHTML = `<div class="admin-empty">Failed to load payments.</div>`
+      this.el.innerHTML = errorState('Failed to load payments.')
+      bindRetry(this.el, () => this.load())
     }
   }
 
@@ -39,19 +47,20 @@ export class Payments {
     this.el.innerHTML = `
       <div class="admin-section-header">
         <h2 class="admin-section-title">Payments</h2>
-        <p class="admin-section-sub">Total revenue: <strong style="color:var(--color-success)">${total}</strong></p>
+        <p class="admin-section-sub">Total revenue: <strong class="admin-text-success">${total}</strong></p>
       </div>
 
-      <div class="admin-filter-bar">
+      <div class="admin-filter-bar" role="group" aria-label="Filter by status">
         ${['all','success','pending','failed'].map(f => `
-          <button class="btn ${this.filter === f ? 'btn--primary' : 'btn--ghost'} filter-btn"
-                  data-filter="${f}" style="font-size:var(--text-xs);padding:var(--space-2) var(--space-3)">
+          <button class="admin-chip filter-btn ${this.filter === f ? 'is-active' : ''}"
+                  data-filter="${f}" aria-pressed="${this.filter === f}">
             ${f.charAt(0).toUpperCase() + f.slice(1)}
           </button>
         `).join('')}
       </div>
 
       <div class="admin-table-wrap">
+        <div class="admin-table-scroll">
         <table class="admin-table" aria-label="Payment transactions">
           <thead>
             <tr>
@@ -66,10 +75,11 @@ export class Payments {
           </thead>
           <tbody>
             ${payments.length === 0
-              ? `<tr><td colspan="7" class="admin-empty">No transactions found.</td></tr>`
+              ? emptyRow(7, 'No transactions found', this.filter === 'all' ? 'Payments will show up here as they come in.' : `No ${this.filter} payments.`, Receipt)
               : payments.map(p => this.paymentRow(p)).join('')}
           </tbody>
         </table>
+        </div>
       </div>
     `
 
@@ -82,23 +92,23 @@ export class Payments {
   }
 
   private paymentRow(p: any): string {
-    const date    = new Date(p.created_at).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' })
-    const amount  = `₹${(p.amount_cents / 100).toLocaleString('en-IN')}`
+    const date    = fmtDate(p.created_at, true)
+    const amount  = `&#8377;${(p.amount_cents / 100).toLocaleString('en-IN')}`
     const statusBadge: Record<string, string> = {
-      success:  `<span class="badge badge--success">Success</span>`,
-      pending:  `<span class="badge badge--warning">Pending</span>`,
-      failed:   `<span class="badge badge--error">Failed</span>`,
-      refunded: `<span class="badge badge--info">Refunded</span>`,
+      success:  badge('Success', 'success'),
+      pending:  badge('Pending', 'warning'),
+      failed:   badge('Failed', 'error'),
+      refunded: badge('Refunded', 'info'),
     }
     return `
       <tr>
-        <td style="font-size:var(--text-xs);color:var(--color-text-muted)">${date}</td>
-        <td style="font-family:var(--font-mono);font-size:11px">${p.users?.email ?? '—'}</td>
-        <td><span class="badge badge--accent">${p.plan}</span></td>
-        <td style="color:var(--color-text-primary);font-weight:var(--weight-semibold)">${amount}</td>
-        <td><span class="badge badge--info">${p.gateway}</span></td>
-        <td style="font-family:var(--font-mono);font-size:10px;color:var(--color-text-muted)">${(p.gateway_txn_id ?? '—').slice(0, 20)}…</td>
-        <td>${statusBadge[p.status] ?? `<span class="badge">${p.status}</span>`}</td>
+        <td class="admin-muted-sm">${date}</td>
+        <td><span class="admin-mono">${esc(p.users?.email ?? '—')}</span></td>
+        <td>${badge(p.plan, 'accent')}</td>
+        <td class="admin-amount">${amount}</td>
+        <td>${badge(p.gateway, 'info')}</td>
+        <td><span class="admin-mono admin-mono--muted">${esc((p.gateway_txn_id ?? '—').slice(0, 20))}&hellip;</span></td>
+        <td>${statusBadge[p.status] ?? badge(p.status)}</td>
       </tr>
     `
   }

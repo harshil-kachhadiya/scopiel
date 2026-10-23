@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark light" />
   <title>SCOPIEL</title>
   <script type="module" src="./main.ts"></script>
 </head>
@@ -16,13 +17,14 @@
   </div>
 
   <!-- ─── Focus mode overlay ──────────────────────────── -->
-  <div class="focus-overlay" id="focus-overlay" aria-hidden="true" hidden>
+  <div class="focus-overlay" id="focus-overlay" role="dialog" aria-label="Focus mode" aria-hidden="true" tabindex="-1" hidden>
     <div class="focus-overlay__vignette"></div>
+    <button class="focus-overlay__exit" id="focus-exit" type="button" aria-label="Exit focus mode"></button>
     <div class="focus-overlay__content">
-      <div class="focus-overlay__clock" id="focus-clock" aria-live="polite"></div>
+      <div class="focus-overlay__clock" id="focus-clock" aria-live="off"></div>
       <div class="focus-overlay__divider"></div>
       <p  class="focus-overlay__quote" id="focus-quote"></p>
-      <p  class="focus-overlay__hint">Click or press Esc to exit</p>
+      <p  class="focus-overlay__hint">Click anywhere or press <kbd>Esc</kbd> to exit</p>
     </div>
   </div>
 
@@ -30,18 +32,13 @@
   <div class="app-layout" id="app">
 
     <!-- Header -->
-    <header class="header-bar" role="banner">
+    <header class="header-bar" id="header-bar" role="banner">
       <div class="header-bar__left">
-        <button class="btn btn--icon" id="focus-btn"
-          aria-label="Toggle focus mode" data-tooltip="Focus Mode  [F]">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-               stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-            <circle cx="12" cy="12" r="3"/>
-            <path d="M12 2v2M12 20v2M2 12h2M20 12h2
-                     M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41
-                     M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
-          </svg>
-        </button>
+        <button class="btn btn--icon header-btn" id="focus-btn" type="button"
+          aria-label="Toggle focus mode" data-tooltip="Focus mode  [F]"></button>
+        <span class="header-bar__brand" aria-hidden="true">
+          <span class="header-bar__brand-dot"></span>SCOPIEL
+        </span>
       </div>
       <div class="header-bar__right">
         <div id="weather-mount"></div>
@@ -56,45 +53,22 @@
       <div id="bookmarks-mount"></div>
     </main>
 
-    <!-- Bottom bar -->
-    <div class="bottom-bar" role="toolbar" aria-label="Controls">
+    <!-- Bottom bar: sound pill (left) + dock (right) -->
+    <div class="bottom-bar" id="bottom-bar" role="toolbar" aria-label="Controls">
       <div class="bottom-bar__left">
         <div id="sound-player-mount"></div>
       </div>
-      <div class="bottom-bar__right">
-        <button class="btn btn--icon bottom-bar__icon-btn" id="history-btn"
-          aria-label="Browsing history" data-tooltip="Browsing History  [H]">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-               stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-          </svg>
-        </button>
-        <button class="btn btn--icon bottom-bar__icon-btn" id="notes-btn"
-          aria-label="Quick notes" data-tooltip="Quick Notes  [N]">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-               stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-            <polyline points="14 2 14 8 20 8"/>
-            <line x1="16" y1="13" x2="8" y2="13"/>
-            <line x1="16" y1="17" x2="8" y2="17"/>
-          </svg>
-        </button>
-        <button class="btn btn--icon bottom-bar__icon-btn" id="todo-btn"
-          aria-label="Tasks" data-tooltip="Tasks  [T]">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-               stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-            <polyline points="9 11 12 14 22 4"/>
-            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
-          </svg>
-        </button>
-        <button class="btn btn--icon bottom-bar__icon-btn" id="settings-btn"
-          aria-label="Settings" data-tooltip="Wallpaper &amp; Settings">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-               stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-            <circle cx="12" cy="12" r="3"/>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-          </svg>
-        </button>
+      <div class="bottom-bar__right dock">
+        <button class="btn btn--icon dock__btn bottom-bar__icon-btn" id="history-btn" type="button"
+          aria-label="Browsing history" aria-pressed="false" data-tooltip="History  [H]"></button>
+        <button class="btn btn--icon dock__btn bottom-bar__icon-btn" id="notes-btn" type="button"
+          aria-label="Quick notes" aria-pressed="false" data-tooltip="Notes  [N]"></button>
+        <button class="btn btn--icon dock__btn bottom-bar__icon-btn" id="todo-btn" type="button"
+          aria-label="Tasks and timer" aria-pressed="false" data-tooltip="Tasks  [T]"></button>
+        <span class="dock__sep" aria-hidden="true"></span>
+        <button class="btn btn--icon dock__btn bottom-bar__icon-btn" id="settings-btn" type="button"
+          aria-label="Wallpaper and settings" data-tooltip="Wallpaper &amp; settings"></button>
+        <span class="dock__sep" aria-hidden="true"></span>
         <div id="user-avatar-mount"></div>
       </div>
     </div>

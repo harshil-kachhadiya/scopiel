@@ -25,12 +25,10 @@
 .wallpaper-vignette {
   position: absolute;
   inset: 0;
-  /* Subtle edge vignette only — no flat overlay, wallpaper stays vibrant */
-  background: radial-gradient(
-    ellipse at center,
-    transparent 35%,
-    rgba(0, 0, 0, 0.38) 100%
-  );
+  /* Soft edge vignette + top/bottom falloff so chrome stays legible, wallpaper stays vibrant */
+  background:
+    radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.30) 100%),
+    linear-gradient(to bottom, rgba(0,0,0,0.20), transparent 22%, transparent 68%, rgba(0,0,0,0.32));
   pointer-events: none;
 }
 
@@ -43,8 +41,10 @@
   align-items: center;
   justify-content: center;
   opacity: 0;
-  transition: opacity var(--transition-slow);
+  transition: opacity 500ms var(--ease-out);
   pointer-events: none;
+  cursor: pointer;
+  outline: none;
 }
 
 .focus-overlay.focus--active {
@@ -55,76 +55,104 @@
 .focus-overlay__vignette {
   position: absolute;
   inset: 0;
-  /* Fully opaque dark layer — nothing bleeds through from behind */
-  background: rgba(5, 5, 10, 0.82);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background:
+    radial-gradient(ellipse 60% 55% at 50% 48%, rgba(124, 110, 255, 0.10), transparent 70%),
+    rgba(5, 5, 12, 0.86);
+  backdrop-filter: blur(24px) saturate(120%);
+  -webkit-backdrop-filter: blur(24px) saturate(120%);
 }
 
-/* ─── Focus content container ─── */
+.focus-overlay__exit {
+  position: absolute;
+  top: var(--space-6);
+  right: var(--space-6);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.06);
+  color: rgba(255,255,255,0.75);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
+}
+.focus-overlay__exit:hover { background: rgba(255,255,255,0.14); color: #fff; transform: scale(1.05); }
+
 .focus-overlay__content {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-6);
-  max-width: 640px;
+  max-width: 680px;
   padding: var(--space-12) var(--space-8);
   text-align: center;
+  transform: translateY(10px) scale(0.98);
+  transition: transform 700ms var(--ease-out);
 }
+.focus--active .focus-overlay__content { transform: none; }
 
-/* Clock inside focus mode */
 .focus-clock__time {
   font-family: var(--font-display);
-  font-size: clamp(3rem, 8vw, 6rem);
-  font-weight: var(--weight-bold);
-  color: rgba(255,255,255,0.95);
+  font-size: clamp(4rem, min(11vw, 22vh), 8.5rem);
+  font-weight: 300;
+  color: rgba(255,255,255,0.96);
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.04em;
+  text-shadow: 0 6px 60px rgba(124,110,255,0.35);
 }
 
 .focus-clock__ampm {
-  font-size: 0.3em;
-  font-weight: var(--weight-medium);
+  font-size: 0.22em;
+  font-weight: 600;
   color: rgba(255,255,255,0.55);
   vertical-align: super;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.1em;
+  margin-left: 0.2em;
 }
 
 .focus-clock__date {
   font-family: var(--font-heading);
   font-size: var(--text-base);
-  color: rgba(255,255,255,0.45);
-  letter-spacing: var(--tracking-wide);
-  margin-top: var(--space-2);
-  font-weight: var(--weight-medium);
+  color: rgba(255,255,255,0.5);
+  letter-spacing: 0.04em;
+  margin-top: var(--space-3);
+  font-weight: 500;
 }
 
 .focus-overlay__divider {
-  width: 40px;
-  height: 1px;
-  background: rgba(255,255,255,0.2);
+  width: 48px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
   border-radius: var(--radius-full);
 }
 
 .focus-overlay__quote {
-  position: relative;
-  font-family: var(--font-heading);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-medium);
-  color: rgba(255,255,255,0.88);
-  line-height: var(--leading-relaxed);
-  letter-spacing: var(--tracking-normal);
-  font-style: italic;
-  max-width: 500px;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 500;
+  color: rgba(255,255,255,0.9);
+  line-height: 1.45;
+  letter-spacing: -0.015em;
+  max-width: 540px;
+  text-wrap: balance;
 }
 
 .focus-overlay__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   font-size: var(--text-xs);
-  color: rgba(255,255,255,0.28);
-  letter-spacing: var(--tracking-wide);
-  margin-top: var(--space-2);
+  color: rgba(255,255,255,0.4);
+  letter-spacing: 0.02em;
+  margin-top: var(--space-4);
+}
+.focus-overlay__hint kbd {
+  color: rgba(255,255,255,0.7);
+  background: rgba(255,255,255,0.1);
+  border-color: rgba(255,255,255,0.16);
 }
 
 /* ─── App layout ─── */
@@ -133,19 +161,25 @@
   inset: 0;
   z-index: var(--z-base);
   display: grid;
-  grid-template-rows: var(--header-height) 1fr var(--bottom-bar-height);
-  grid-template-columns: 1fr;
+  grid-template-rows: var(--header-height) minmax(0, 1fr) var(--bottom-bar-height);
+  grid-template-columns: minmax(0, 1fr);
   pointer-events: none;
 }
 
 .app-layout > * { pointer-events: all; }
+
+/* Focus mode fades the chrome out via inline opacity */
+#header-bar, #bottom-bar, #clock-mount, #search-mount, #bookmarks-mount,
+#weather-mount, #theme-toggle-mount, #sound-player-mount, #user-avatar-mount {
+  transition: opacity 400ms var(--ease-out);
+}
 
 /* ─── Header bar ─── */
 .header-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--space-6);
+  padding: 0 var(--space-8);
   height: var(--header-height);
 }
 
@@ -161,35 +195,43 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-8);
-  padding: 0 var(--space-8);
+  justify-content: safe center;
+  gap: clamp(var(--space-4), 3.4vh, var(--space-8));
+  padding: 0 var(--space-8) var(--space-2);
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
   text-align: center;
   position: relative;
   z-index: 1;
 }
+.hero-zone::-webkit-scrollbar { display: none; }
 
-/* Soft elliptical blur shadow behind hero content only — no hard edges */
+/* Soft elliptical shade behind hero content only — no hard edges */
 .hero-zone::before {
   content: '';
-  position: absolute;
-  inset: -15% -25%;
+  position: fixed;
+  left: 50%;
+  top: 46%;
+  width: min(1100px, 92vw);
+  height: min(640px, 70vh);
+  transform: translate(-50%, -50%);
   background: radial-gradient(
-    ellipse 50% 60% at 50% 45%,
-    rgba(0, 0, 0, 0.52) 0%,
-    rgba(0, 0, 0, 0.20) 45%,
+    ellipse 50% 50% at 50% 50%,
+    rgba(0, 0, 0, 0.34) 0%,
+    rgba(0, 0, 0, 0.14) 50%,
     transparent 75%
   );
   pointer-events: none;
   z-index: -1;
-  filter: blur(18px);
 }
 
 [data-theme="light"] .hero-zone::before {
   background: radial-gradient(
-    ellipse 50% 60% at 50% 45%,
-    rgba(255, 255, 255, 0.50) 0%,
-    rgba(255, 255, 255, 0.20) 45%,
+    ellipse 50% 50% at 50% 50%,
+    rgba(255, 255, 255, 0.45) 0%,
+    rgba(255, 255, 255, 0.16) 50%,
     transparent 75%
   );
 }
@@ -197,10 +239,11 @@
 /* ─── Bottom bar ─── */
 .bottom-bar {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  padding: 0 var(--space-6);
+  padding: 0 var(--space-8) var(--space-6);
   height: var(--bottom-bar-height);
+  gap: var(--space-4);
 }
 
 .bottom-bar__left,
@@ -208,11 +251,16 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  transition: transform var(--transition-spring);
 }
 
 .bottom-bar__icon-btn {
   position: relative;
 }
+
+/* Keep dock + sound pill reachable when a drawer slides over them */
+.has-drawer-left  .bottom-bar__left  { transform: translateX(var(--drawer-width)); }
+.has-drawer-right .bottom-bar__right { transform: translateX(calc(-1 * var(--drawer-width))); }
 
 /* ─── Drawers ─── */
 .drawer {
@@ -225,7 +273,7 @@
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   border: var(--glass-border);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-float);
   padding: var(--space-8) var(--space-6);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -257,8 +305,8 @@
   position: fixed;
   left: 50%;
   width: min(920px, calc(100vw - var(--space-12)));
-  bottom: var(--bottom-bar-height);
-  max-height: 52vh;
+  bottom: calc(var(--bottom-bar-height) - var(--space-3));
+  max-height: min(52vh, calc(100vh - var(--bottom-bar-height) - var(--header-height)));
   z-index: var(--z-drawer);
   background: var(--glass-bg);
   backdrop-filter: var(--glass-blur);
@@ -266,7 +314,7 @@
   border: var(--glass-border);
   border-bottom: none;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-float), var(--glass-hairline);
   padding: var(--space-5) var(--space-6);
   overflow-y: auto;
   transform: translateX(-50%) translateY(100%);

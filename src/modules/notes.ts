@@ -82,7 +82,7 @@ class NotesModule {
     return [...this.folders].sort((a, b) => a.position - b.position)
   }
 
-  createFolder(name = 'New Folder', icon = '📁'): NoteFolder {
+  createFolder(name = 'New Folder', icon = 'folder'): NoteFolder {
     const folder: NoteFolder = {
       id: crypto.randomUUID(), user_id: localUserId(),
       name, icon, position: this.folders.length, updated_at: now(),

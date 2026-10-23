@@ -3,12 +3,16 @@ import { appSettings } from '@/modules/appSettings'
 import { customEngines } from '@/modules/customEngines'
 import { toastManager } from '@/utils/ToastManager'
 import { supabase } from '@/lib/supabase'
+import { icon } from '@/utils/icons'
+import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
+import { ArrowRight, Check, ChevronDown, Globe, Pin, PinOff, Plus, Search, Trash2, X } from 'lucide'
 
 export interface SearchEngine {
   id:          string
   name:        string
   searchUrl:   string
   suggestUrl:  ((q: string) => string) | null
+  /** Short fallback label used when the favicon cannot load (brand marks use favicons). */
   icon:        string
   isCustom?:   boolean
   dbId?:       string
@@ -25,37 +29,37 @@ export const SEARCH_ENGINES: SearchEngine[] = [
     id: 'gitLab', name: 'GitLab',
     searchUrl:  'https://gitlab.com/search?scope=project&search=',
     suggestUrl: null,
-    icon: '⬢',
+    icon: 'GL',
   },
   {
     id: 'chatgpt', name: 'ChatGPT',
     searchUrl:  'https://chatgpt.com/?prompt=',
     suggestUrl: null,
-    icon: '🤖',
+    icon: 'AI',
   },
   {
     id: 'claude', name: 'Claude',
     searchUrl:  'https://claude.ai/new?q=',
     suggestUrl: null,
-    icon: '👽',
+    icon: 'C',
   },
   {
     id: 'youtube', name: 'YouTube',
     searchUrl:  'https://www.youtube.com/results?search_query=',
     suggestUrl: (q) => `https://suggestqueries.google.com/complete/search?client=youtube&ds=yt&q=${encodeURIComponent(q)}`,
-    icon: '▶',
+    icon: 'YT',
   },
   {
     id: 'github', name: 'GitHub',
     searchUrl:  'https://github.com/search?q=',
     suggestUrl: null,
-    icon: '⌥',
+    icon: 'GH',
   },
   {
     id: 'linkedin', name: 'LinkedIn',
     searchUrl:  'https://www.linkedin.com/search/results/all/?keywords=',
     suggestUrl: null,
-    icon: '�',
+    icon: 'in',
   },
   {
     id: 'bing', name: 'Bing',
@@ -67,7 +71,7 @@ export const SEARCH_ENGINES: SearchEngine[] = [
     id: 'duckduckgo', name: 'DuckDuckGo',
     searchUrl:  'https://duckduckgo.com/?q=',
     suggestUrl: (q) => `https://duckduckgo.com/ac/?q=${encodeURIComponent(q)}&type=list`,
-    icon: '🦆',
+    icon: 'D',
   },
 ]
 
@@ -75,9 +79,16 @@ const KEY_ENGINE         = 'scopiel_search_engine'
 const KEY_NEWTAB         = 'scopiel_search_newtab'
 const KEY_PINNED_ENGINES = 'scopiel_pinned_engines'
 
+/** Brand mark for an engine: real favicon, letter-tile fallback. */
+function engineMark(e: SearchEngine, cls = ''): string {
+  return `<span class="engine-mark ${cls}">${faviconImg(e.searchUrl, e.name, 'engine-mark__img', 64)}</span>`
+}
+
 export class SearchBar {
   private readonly el:    HTMLElement
   private readonly wrap:  HTMLElement
+  private readonly anchor: HTMLElement
+  private readonly pinnedRow: HTMLElement
   private engine:         SearchEngine
   private openNew:        boolean
   private activeIdx       = -1
@@ -89,6 +100,7 @@ export class SearchBar {
   private customList:     SearchEngine[] = []
   private maxPinned       = 10
   private maxCustom       = 10
+  private disposeEngineDropdown: (() => void) | null = null
 
   constructor() {
     this.engine  = SEARCH_ENGINES.find(e => e.id === storageManager.get<string>(KEY_ENGINE)) ?? SEARCH_ENGINES[0]
@@ -97,14 +109,26 @@ export class SearchBar {
     this.wrap = document.createElement('div')
     this.wrap.className = 'search-bar-wrap'
 
+    this.anchor = document.createElement('div')
+    this.anchor.className = 'search-bar-anchor'
+
     this.el = document.createElement('div')
     this.el.className = 'search-bar card'
     this.el.setAttribute('role', 'search')
     this.el.setAttribute('aria-label', 'Web search')
 
-    this.wrap.appendChild(this.el)
+    this.pinnedRow = document.createElement('div')
+    this.pinnedRow.className = 'search-pinned-engines'
+    this.pinnedRow.setAttribute('role', 'group')
+    this.pinnedRow.setAttribute('aria-label', 'Pinned search engines')
+
+    this.anchor.appendChild(this.el)
+    this.wrap.append(this.anchor, this.pinnedRow)
     this.render()
     this.loadRemoteData()
+
+    // Any printable keypress on page → focus search
+    document.addEventListener('keydown', this.globalKeyHandler)
   }
 
   private async loadRemoteData(): Promise<void> {
@@ -120,11 +144,16 @@ export class SearchBar {
     this.maxCustom  = settings.max_custom_engines
     this.customList = engines
 
-    // If saved engine was a custom one that no longer exists, reset
+    // Restore a saved custom engine, or reset if it no longer exists
     const savedId = storageManager.get<string>(KEY_ENGINE)
-    if (savedId?.startsWith('custom_') && !engines.find(e => e.id === savedId)) {
-      this.engine = SEARCH_ENGINES[0]
-      storageManager.set(KEY_ENGINE, this.engine.id)
+    if (savedId?.startsWith('custom_')) {
+      const found = engines.find(e => e.id === savedId)
+      if (found) {
+        this.engine = found
+      } else {
+        this.engine = SEARCH_ENGINES[0]
+        storageManager.set(KEY_ENGINE, this.engine.id)
+      }
     }
 
     this.render()
@@ -163,36 +192,22 @@ export class SearchBar {
   // ─── Render ─────────────────────────────────────────────────────────────────
 
   private render(): void {
-    const pinned = this.getPinnedEngines()
+    // Preserve what the user already typed across re-renders
+    const previous = this.getInput()?.value ?? ''
 
     this.el.innerHTML = `
-      <!-- Left: pinned engine selector pills -->
-      <div class="search-pinned-engines" role="group" aria-label="Search engine">
-        ${pinned.map(e => `
-          <button class="search-pinned-btn ${this.engine.id === e.id ? 'search-pinned-btn--active' : ''}"
-                  data-pinned="${e.id}"
-                  aria-label="Switch to ${e.name}"
-                  aria-pressed="${this.engine.id === e.id}"
-                  data-tooltip="${e.name}">
-            <span>${e.icon}</span>
-          </button>
-        `).join('')}
-      </div>
-
-      <!-- Divider -->
-      <div class="search-divider"></div>
-
-      <!-- Main engine selector (Google dropdown + suggestions) -->
-      <button class="search-engine-btn btn btn--icon" id="engine-btn"
-              aria-label="Search engine: ${this.engine.name}" title="Change engine">
-        <span class="search-engine-icon">${this.engine.icon}</span>
+      <button class="search-engine-btn" id="engine-btn" type="button"
+              aria-label="Search engine: ${escapeHtml(this.engine.name)}. Change engine"
+              aria-haspopup="menu" data-tooltip="Search with ${escapeHtml(this.engine.name)}">
+        ${engineMark(this.engine, 'engine-mark--lg')}
+        ${icon(ChevronDown, 14, { cls: 'search-engine-btn__chevron' })}
       </button>
 
       <input
         class="search-input"
         id="search-input"
         type="search"
-        placeholder="Search ${this.engine.name}…"
+        placeholder="Search ${escapeHtml(this.engine.name)}…"
         autocomplete="off"
         autocorrect="off"
         autocapitalize="off"
@@ -204,21 +219,36 @@ export class SearchBar {
         aria-expanded="false"
       />
 
-      <button class="search-submit btn btn--icon" id="search-submit"
-              aria-label="Search">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-             stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-          <circle cx="11" cy="11" r="8"/>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-        </svg>
+      <button class="search-submit" id="search-submit" type="button"
+              aria-label="Search" data-tooltip="Search  [Enter]">
+        ${icon(Search, 18, { cls: 'search-submit__search' })}
+        ${icon(ArrowRight, 18, { stroke: 2.25, cls: 'search-submit__go' })}
       </button>
     `
+    const input = this.getInput()!
+    input.value = previous
+    this.el.classList.toggle('search-bar--has-text', previous.trim().length > 0)
+
+    this.renderPinned()
+    hydrateFavicons(this.el)
     this.wireInput()
     this.wireEngineBtn()
-    this.wirePinnedEngines()
+  }
 
-    // Any printable keypress on page → focus search
-    document.addEventListener('keydown', this.globalKeyHandler)
+  private renderPinned(): void {
+    const pinned = this.getPinnedEngines()
+    this.pinnedRow.hidden = pinned.length === 0
+    this.pinnedRow.innerHTML = pinned.map(e => `
+      <button class="search-pinned-btn ${this.engine.id === e.id ? 'search-pinned-btn--active' : ''}"
+              type="button" data-pinned="${escapeHtml(e.id)}"
+              aria-label="Switch to ${escapeHtml(e.name)}"
+              aria-pressed="${this.engine.id === e.id}"
+              data-tooltip="${escapeHtml(e.name)}">
+        ${engineMark(e)}
+      </button>
+    `).join('')
+    hydrateFavicons(this.pinnedRow)
+    this.wirePinnedEngines()
   }
 
   // ─── Input wiring ────────────────────────────────────────────────────────────
@@ -229,6 +259,7 @@ export class SearchBar {
     input.addEventListener('input', () => {
       const q = input.value.trim()
       this.activeIdx = -1
+      this.el.classList.toggle('search-bar--has-text', q.length > 0)
       if (!q) { this.closeDropdown(); return }
       this.scheduleSearch(q)
     })
@@ -237,12 +268,14 @@ export class SearchBar {
       const count = this.suggestions.length
 
       if (e.key === 'ArrowDown') {
+        if (!count) return
         e.preventDefault()
-        this.activeIdx = Math.min(this.activeIdx + 1, count - 1)
+        this.activeIdx = this.activeIdx + 1 >= count ? -1 : this.activeIdx + 1
         this.updateActiveItem()
       } else if (e.key === 'ArrowUp') {
+        if (!count) return
         e.preventDefault()
-        this.activeIdx = Math.max(this.activeIdx - 1, -1)
+        this.activeIdx = this.activeIdx - 1 < -1 ? count - 1 : this.activeIdx - 1
         this.updateActiveItem()
       } else if (e.key === 'Enter') {
         e.preventDefault()
@@ -255,6 +288,7 @@ export class SearchBar {
           this.closeDropdown()
         } else {
           input.value = ''
+          this.el.classList.remove('search-bar--has-text')
           this.closeDropdown()
         }
       }
@@ -268,6 +302,7 @@ export class SearchBar {
     this.el.querySelector('#search-submit')?.addEventListener('click', () => {
       const q = input.value.trim()
       if (q) this.navigate(q)
+      else input.focus()
     })
   }
 
@@ -286,7 +321,7 @@ export class SearchBar {
   }
 
   private async fetchSuggestions(q: string): Promise<void> {
-    if (!this.engine.suggestUrl) return
+    if (!this.engine.suggestUrl) { this.closeDropdown(); return }
 
     this.abortCtrl?.abort()
     this.abortCtrl = new AbortController()
@@ -319,24 +354,20 @@ export class SearchBar {
       this.dropdown.className = 'search-suggestions'
       this.dropdown.setAttribute('role', 'listbox')
       this.dropdown.setAttribute('aria-label', 'Search suggestions')
-      this.wrap.appendChild(this.dropdown)
+      this.anchor.appendChild(this.dropdown)
       this.getInput()?.setAttribute('aria-expanded', 'true')
     }
 
+    const safeQ = escapeHtml(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     this.dropdown.innerHTML = this.suggestions.map((s, i) => {
-      const highlighted = s.replace(
-        new RegExp(`^(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'i'),
-        '<mark>$1</mark>',
-      )
+      const highlighted = escapeHtml(s).replace(new RegExp(`^(${safeQ})`, 'i'), '<mark>$1</mark>')
       return `
         <li class="search-suggestion-item ${i === this.activeIdx ? 'search-suggestion-item--active' : ''}"
             role="option" aria-selected="${i === this.activeIdx}"
             data-idx="${i}">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
-               stroke="currentColor" stroke-width="2" aria-hidden="true" style="opacity:.4;flex-shrink:0">
-            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-          </svg>
-          <span>${highlighted}</span>
+          ${icon(Search, 15, { cls: 'search-suggestion-item__icon' })}
+          <span class="search-suggestion-item__text">${highlighted}</span>
+          ${icon(ArrowRight, 14, { cls: 'search-suggestion-item__go' })}
         </li>
       `
     }).join('')
@@ -349,12 +380,12 @@ export class SearchBar {
       })
       item.addEventListener('mouseenter', () => {
         this.activeIdx = parseInt(item.dataset.idx!)
-        this.updateActiveItem()
+        this.updateActiveItem(false)
       })
     })
   }
 
-  private updateActiveItem(): void {
+  private updateActiveItem(syncInput = true): void {
     if (!this.dropdown) return
     const items = this.dropdown.querySelectorAll<HTMLLIElement>('.search-suggestion-item')
     items.forEach((item, i) => {
@@ -362,9 +393,9 @@ export class SearchBar {
       item.classList.toggle('search-suggestion-item--active', active)
       item.setAttribute('aria-selected', String(active))
     })
-    // Update input value to reflect selection
+    // Update input value to reflect selection (keyboard only)
     const input = this.getInput()
-    if (input && this.activeIdx >= 0) {
+    if (syncInput && input && this.activeIdx >= 0) {
       input.value = this.suggestions[this.activeIdx]
     }
   }
@@ -372,7 +403,7 @@ export class SearchBar {
   // ─── Pinned engine shortcuts ────────────────────────────────────────────────
 
   private wirePinnedEngines(): void {
-    this.el.querySelectorAll<HTMLButtonElement>('[data-pinned]').forEach(btn => {
+    this.pinnedRow.querySelectorAll<HTMLButtonElement>('[data-pinned]').forEach(btn => {
       btn.addEventListener('click', () => {
         const engine = this.allEngines().find(e => e.id === btn.dataset.pinned)
         if (!engine) return
@@ -382,17 +413,15 @@ export class SearchBar {
         storageManager.set(KEY_ENGINE, engine.id)
 
         // Update visual state without full re-render (keeps input value + dropdown)
-        this.el.querySelectorAll<HTMLButtonElement>('[data-pinned]').forEach(b => {
+        this.pinnedRow.querySelectorAll<HTMLButtonElement>('[data-pinned]').forEach(b => {
           const active = b.dataset.pinned === engine.id
           b.classList.toggle('search-pinned-btn--active', active)
           b.setAttribute('aria-pressed', String(active))
         })
-
-        // Update placeholder
-        const input = this.getInput()
-        if (input) input.placeholder = `Search ${engine.name}…`
+        this.updateEngineBtn()
 
         // Re-fetch suggestions for new engine if there's already text
+        const input = this.getInput()
         const q = input?.value.trim()
         if (q) this.scheduleSearch(q)
         else this.closeDropdown()
@@ -401,6 +430,22 @@ export class SearchBar {
         input?.focus()
       })
     })
+  }
+
+  /** Refresh engine button icon / placeholder after the engine changed (no full re-render). */
+  private updateEngineBtn(): void {
+    const btn = this.el.querySelector<HTMLElement>('#engine-btn')
+    if (btn) {
+      btn.setAttribute('aria-label', `Search engine: ${this.engine.name}. Change engine`)
+      btn.setAttribute('data-tooltip', `Search with ${this.engine.name}`)
+      const mark = btn.querySelector('.engine-mark')
+      if (mark) {
+        mark.outerHTML = engineMark(this.engine, 'engine-mark--lg')
+        hydrateFavicons(btn)
+      }
+    }
+    const input = this.getInput()
+    if (input) input.placeholder = `Search ${this.engine.name}…`
   }
 
   private closeDropdown(): void {
@@ -418,6 +463,7 @@ export class SearchBar {
 
     const dd = document.createElement('div')
     dd.className = 'search-engine-dropdown card'
+    dd.setAttribute('role', 'menu')
     const pinnedIds  = this.getPinnedIds()
     const allEngines = this.allEngines()
 
@@ -425,32 +471,27 @@ export class SearchBar {
       const isPinned = pinnedIds.includes(e.id)
       const isActive = e.id === this.engine.id
       const canPin   = !isPinned && pinnedIds.length >= this.maxPinned
+      const pinTip   = isPinned ? 'Remove from bar' : canPin ? `Bar is full (max ${this.maxPinned})` : 'Pin to bar'
       return `
         <div class="search-engine-row">
           <button class="search-engine-option ${isActive ? 'search-engine-option--active' : ''}"
-                  data-eid="${e.id}" aria-label="${e.name}">
-            <span class="search-engine-option__icon">${e.icon}</span>
-            <span class="search-engine-option__name">${e.name}</span>
-            ${isActive ? `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
+                  type="button" role="menuitemradio" aria-checked="${isActive}"
+                  data-eid="${escapeHtml(e.id)}" aria-label="${escapeHtml(e.name)}">
+            ${engineMark(e)}
+            <span class="search-engine-option__name">${escapeHtml(e.name)}</span>
+            ${isActive ? icon(Check, 15, { stroke: 2.5, cls: 'search-engine-option__check' }) : ''}
           </button>
           <div class="search-engine-row__actions">
             <button class="search-pin-btn ${isPinned ? 'search-pin-btn--active' : ''}"
-                    data-pin="${e.id}"
-                    title="${isPinned ? 'Remove from bar' : canPin ? `Bar is full (max ${this.maxPinned})` : 'Pin to bar'}"
-                    ${canPin ? 'disabled' : ''} aria-label="${isPinned ? 'Unpin' : 'Pin'}">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="${isPinned ? 'currentColor' : 'none'}"
-                   stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-                <circle cx="12" cy="10" r="3"/>
-              </svg>
+                    type="button" data-pin="${escapeHtml(e.id)}"
+                    data-tooltip="${pinTip}"
+                    ${canPin ? 'disabled' : ''} aria-label="${isPinned ? 'Unpin' : 'Pin'} ${escapeHtml(e.name)}">
+              ${icon(isPinned ? PinOff : Pin, 15)}
             </button>
             ${e.isCustom ? `
-              <button class="search-remove-btn" data-remove="${e.dbId}"
-                      title="Remove engine" aria-label="Remove ${e.name}">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                     stroke-width="2.5" aria-hidden="true">
-                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                </svg>
+              <button class="search-remove-btn" type="button" data-remove="${escapeHtml(e.dbId ?? '')}"
+                      data-tooltip="Remove engine" aria-label="Remove ${escapeHtml(e.name)}">
+                ${icon(Trash2, 15)}
               </button>
             ` : ''}
           </div>
@@ -460,30 +501,35 @@ export class SearchBar {
 
     const canAddMore = this.customList.length < this.maxCustom
     dd.innerHTML = `
-      <div class="search-engine-dropdown__header">Search Engine</div>
-      ${engineRows}
+      <div class="search-engine-dropdown__header">Search engine</div>
+      <div class="search-engine-dropdown__list">${engineRows}</div>
       <div class="search-engine-dropdown__divider"></div>
       <button class="search-add-engine-btn ${!canAddMore ? 'search-add-engine-btn--disabled' : ''}"
-              id="add-engine-btn"
+              id="add-engine-btn" type="button"
               ${!canAddMore ? 'disabled' : ''}
               title="${!canAddMore ? `Limit reached (max ${this.maxCustom})` : 'Add custom search engine'}">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2.5" aria-hidden="true">
-          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-        </svg>
+        ${icon(Plus, 16, { stroke: 2.25 })}
         <span>Add engine${!canAddMore ? ` (${this.customList.length}/${this.maxCustom})` : ''}</span>
       </button>
       <div class="search-engine-dropdown__divider"></div>
-      <label class="search-engine-newtab-toggle" style="padding:var(--space-2) var(--space-4) var(--space-3)">
-        <span>Open in new tab</span>
-        <label class="toggle"><input type="checkbox" ${this.openNew ? 'checked' : ''} /><span class="toggle__track"></span></label>
+      <label class="search-engine-newtab-toggle">
+        <span>Open results in new tab</span>
+        <span class="toggle"><input type="checkbox" ${this.openNew ? 'checked' : ''} /><span class="toggle__track"></span></span>
       </label>
     `
 
     const btnRect = this.el.querySelector('#engine-btn')!.getBoundingClientRect()
-    dd.style.cssText = `position:fixed;left:${btnRect.left}px;top:${btnRect.bottom + 6}px;z-index:500;min-width:210px;`
+    dd.style.cssText = `position:fixed;left:${Math.max(12, btnRect.left)}px;top:${btnRect.bottom + 8}px;z-index:500;`
     document.body.appendChild(dd)
     this.engineDropdown = dd
+    hydrateFavicons(dd)
+    requestAnimationFrame(() => dd.classList.add('search-engine-dropdown--open'))
+
+    // Keep inside viewport
+    const ddRect = dd.getBoundingClientRect()
+    if (ddRect.bottom > window.innerHeight - 12) {
+      dd.style.maxHeight = `${window.innerHeight - ddRect.top - 12}px`
+    }
 
     // Switch engine
     dd.querySelectorAll<HTMLButtonElement>('[data-eid]').forEach(btn => {
@@ -544,13 +590,21 @@ export class SearchBar {
       storageManager.set(KEY_NEWTAB, this.openNew)
     })
 
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { this.closeEngineDropdown(); this.getInput()?.focus() }
+    }
     const dismiss = (e: MouseEvent) => {
       if (!dd.contains(e.target as Node) && !this.el.contains(e.target as Node)) {
         this.closeEngineDropdown()
-        document.removeEventListener('click', dismiss)
       }
     }
-    setTimeout(() => document.addEventListener('click', dismiss), 50)
+    document.addEventListener('keydown', onKey)
+    const dismissTimer = setTimeout(() => document.addEventListener('click', dismiss), 50)
+    this.disposeEngineDropdown = () => {
+      clearTimeout(dismissTimer)
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('click', dismiss)
+    }
   }
 
   // ─── Add Engine Modal ────────────────────────────────────────────────────────
@@ -559,17 +613,19 @@ export class SearchBar {
     const overlay = document.createElement('div')
     overlay.className = 'modal-overlay search-add-engine-overlay'
     overlay.innerHTML = `
-      <div class="card search-add-engine-modal" role="dialog" aria-modal="true" aria-label="Add search engine">
-        <div class="search-add-engine-modal__header">
-          <span>Add Search Engine</span>
-          <button class="btn btn--icon" id="add-engine-close" aria-label="Close">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-            </svg>
+      <div class="modal modal--sm search-add-engine-modal" role="dialog" aria-modal="true" aria-label="Add search engine">
+        <div class="modal__header">
+          <h3 class="modal__title">Add search engine</h3>
+          <button class="btn btn--icon modal__close" id="add-engine-close" type="button" aria-label="Close">
+            ${icon(X, 18)}
           </button>
         </div>
 
         <div class="search-add-engine-modal__body">
+          <div class="search-add-engine-preview" aria-hidden="true">
+            <span class="engine-mark engine-mark--lg" id="ae-preview-mark">${icon(Globe, 18)}</span>
+            <span id="ae-preview-name">Your engine</span>
+          </div>
           <div class="search-add-engine-field">
             <label class="search-add-engine-label" for="ae-name">Name</label>
             <input class="input" id="ae-name" type="text" placeholder="e.g. Wikipedia" maxlength="30" autocomplete="off" />
@@ -583,40 +639,61 @@ export class SearchBar {
                    placeholder="https://en.wikipedia.org/w/index.php?search=%s"
                    autocomplete="off" />
           </div>
-          <div class="search-add-engine-field">
-            <label class="search-add-engine-label" for="ae-icon">Icon (emoji)</label>
-            <input class="input" id="ae-icon" type="text" placeholder="🔍" maxlength="4"
-                   style="width:72px;text-align:center;font-size:1.2em" autocomplete="off" />
-          </div>
-          <div id="ae-error" class="search-add-engine-error" style="display:none"></div>
+          <div id="ae-error" class="search-add-engine-error" role="alert" style="display:none"></div>
         </div>
 
         <div class="search-add-engine-modal__footer">
-          <button class="btn" id="ae-cancel">Cancel</button>
-          <button class="btn btn--primary" id="ae-save">Add engine</button>
+          <button class="btn btn--ghost" id="ae-cancel" type="button">Cancel</button>
+          <button class="btn btn--primary" id="ae-save" type="button">Add engine</button>
         </div>
       </div>
     `
 
     document.body.appendChild(overlay)
+    requestAnimationFrame(() => overlay.classList.add('modal-overlay--visible'))
     const nameInput = overlay.querySelector<HTMLInputElement>('#ae-name')!
     const urlInput  = overlay.querySelector<HTMLInputElement>('#ae-url')!
-    const iconInput = overlay.querySelector<HTMLInputElement>('#ae-icon')!
     const errEl     = overlay.querySelector<HTMLElement>('#ae-error')!
     const saveBtn   = overlay.querySelector<HTMLButtonElement>('#ae-save')!
+    const prevMark  = overlay.querySelector<HTMLElement>('#ae-preview-mark')!
+    const prevName  = overlay.querySelector<HTMLElement>('#ae-preview-name')!
 
     requestAnimationFrame(() => nameInput.focus())
 
-    const close = () => overlay.remove()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.stopPropagation(); close() }
+      else if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); saveBtn.click() }
+    }
+    const close = () => {
+      document.removeEventListener('keydown', onKey, true)
+      overlay.classList.remove('modal-overlay--visible')
+      setTimeout(() => overlay.remove(), 220)
+    }
+    document.addEventListener('keydown', onKey, true)
+
+    // Live preview of name + favicon
+    const updatePreview = () => {
+      prevName.textContent = nameInput.value.trim() || 'Your engine'
+      const url = urlInput.value.trim().replace('%s', 'test')
+      try {
+        new URL(url)
+        prevMark.innerHTML = faviconImg(url, nameInput.value || 'E', 'engine-mark__img', 64)
+        hydrateFavicons(prevMark)
+      } catch {
+        prevMark.innerHTML = icon(Globe, 18)
+      }
+    }
+    nameInput.addEventListener('input', updatePreview)
+    urlInput.addEventListener('change', updatePreview)
+    urlInput.addEventListener('blur', updatePreview)
 
     overlay.querySelector('#add-engine-close')?.addEventListener('click', close)
     overlay.querySelector('#ae-cancel')?.addEventListener('click', close)
-    overlay.addEventListener('click', (e) => { if (e.target === overlay) close() })
+    overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) close() })
 
     saveBtn.addEventListener('click', async () => {
       const name = nameInput.value.trim()
       const rawUrl = urlInput.value.trim()
-      const icon   = iconInput.value.trim() || '🔍'
 
       errEl.style.display = 'none'
 
@@ -637,7 +714,8 @@ export class SearchBar {
       saveBtn.textContent = 'Adding…'
 
       const position = this.customList.length
-      const { engine, error } = await customEngines.add(name, searchUrl, icon, position)
+      // Brand mark comes from the site favicon; the stored icon is only a text fallback
+      const { engine, error } = await customEngines.add(name, searchUrl, name.charAt(0).toUpperCase(), position)
 
       if (error || !engine) {
         saveBtn.disabled    = false
@@ -660,6 +738,8 @@ export class SearchBar {
   }
 
   private closeEngineDropdown(): void {
+    this.disposeEngineDropdown?.()
+    this.disposeEngineDropdown = null
     this.engineDropdown?.remove()
     this.engineDropdown = null
   }

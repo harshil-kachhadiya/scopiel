@@ -1,6 +1,9 @@
 import { appSettings } from '@/modules/appSettings'
 import { toastManager } from '@/utils/ToastManager'
 import type { AppSettings } from '@/modules/appSettings'
+import { icon } from '@/utils/icons'
+import { Info, Save } from 'lucide'
+import { skeletonPanel } from './ui'
 
 export class SearchSettingsPanel {
   private readonly el: HTMLElement
@@ -9,7 +12,7 @@ export class SearchSettingsPanel {
   constructor() {
     this.el = document.createElement('div')
     this.el.className = 'admin-panel card'
-    this.el.innerHTML = `<div class="spinner" style="margin:auto"></div>`
+    this.el.innerHTML = skeletonPanel()
     this.load()
   }
 
@@ -43,9 +46,9 @@ export class SearchSettingsPanel {
               How many custom search engines each user can add (1–20)
             </span>
           </div>
-          <input class="input" type="number" id="max-custom"
+          <input type="number" id="max-custom"
                  value="${max_custom_engines}" min="1" max="20"
-                 style="width:72px;text-align:center" aria-label="Max custom engines" />
+                 class="input admin-number-input" aria-label="Max custom engines" />
         </div>
 
         <div class="admin-toggle-row">
@@ -55,26 +58,21 @@ export class SearchSettingsPanel {
               How many engines can be pinned to the search bar at once (1–10)
             </span>
           </div>
-          <input class="input" type="number" id="max-pinned"
+          <input type="number" id="max-pinned"
                  value="${max_pinned_engines}" min="1" max="10"
-                 style="width:72px;text-align:center" aria-label="Max pinned engines" />
+                 class="input admin-number-input" aria-label="Max pinned engines" />
         </div>
 
       </div>
 
       <div class="admin-panel__note">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2" aria-hidden="true">
-          <circle cx="12" cy="12" r="10"/>
-          <line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
-        </svg>
+        ${icon(Info, 14)}
         Changes take effect immediately for all users on their next page load.
         Reducing limits does not remove engines users have already added.
       </div>
 
-      <button class="btn btn--primary admin-panel__save-btn" id="save-search-settings"
-              style="width:100%;justify-content:center;margin-top:var(--space-6)">
-        Save changes
+      <button class="btn btn--primary admin-panel__save-btn" id="save-search-settings" type="button">
+        ${icon(Save, 16)}<span>Save changes</span>
       </button>
     `
 
@@ -96,7 +94,7 @@ export class SearchSettingsPanel {
       }
 
       saveBtn.disabled    = true
-      saveBtn.textContent = 'Saving…'
+      saveBtn.querySelector('span')!.textContent = 'Saving\u2026'
 
       const { error } = await appSettings.update({
         max_custom_engines: maxCustom,
@@ -111,7 +109,7 @@ export class SearchSettingsPanel {
       }
 
       saveBtn.disabled    = false
-      saveBtn.textContent = 'Save changes'
+      saveBtn.querySelector('span')!.textContent = 'Save changes'
     })
   }
 }

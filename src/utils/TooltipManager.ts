@@ -9,7 +9,8 @@ class TooltipManager {
     document.addEventListener('mouseover', (e) => {
       const target = this.getTooltipTarget(e.target as HTMLElement)
       if (target) {
-        this.showTimer = setTimeout(() => this.show(target), 300)
+        if (this.showTimer) clearTimeout(this.showTimer)
+        this.showTimer = setTimeout(() => this.show(target), 350)
       } else {
         this.cancelAndHide()
       }
@@ -21,6 +22,15 @@ class TooltipManager {
         this.cancelAndHide()
       }
     })
+
+    // Keyboard users get the same hints
+    document.addEventListener('focusin', (e) => {
+      const target = this.getTooltipTarget(e.target as HTMLElement)
+      if (target && (e.target as HTMLElement).matches?.(':focus-visible')) {
+        this.showTimer = setTimeout(() => this.show(target), 200)
+      }
+    })
+    document.addEventListener('focusout', () => this.cancelAndHide())
 
     document.addEventListener('mousedown', () => this.cancelAndHide())
     document.addEventListener('scroll', () => this.cancelAndHide(), { passive: true })
@@ -45,7 +55,18 @@ class TooltipManager {
     this.el.className = 'scopiel-tooltip'
     this.el.setAttribute('role', 'tooltip')
     this.el.setAttribute('aria-hidden', 'true')
-    this.el.innerHTML = `<span class="scopiel-tooltip__text">${text}</span>`
+    // Trailing "[X]" becomes a keycap
+    const m = text.match(/^(.*?)\s*\[([^\]]+)\]\s*$/)
+    const textEl = document.createElement('span')
+    textEl.className = 'scopiel-tooltip__text'
+    textEl.append(document.createTextNode(m ? m[1] : text))
+    if (m) {
+      const kbd = document.createElement('kbd')
+      kbd.className = 'scopiel-tooltip__kbd'
+      kbd.textContent = m[2]
+      textEl.append(kbd)
+    }
+    this.el.appendChild(textEl)
     document.body.appendChild(this.el)
 
     // Position after append so we can measure

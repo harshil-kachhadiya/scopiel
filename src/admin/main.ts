@@ -1,3 +1,5 @@
+import '@fontsource-variable/inter'
+import '@fontsource-variable/manrope'
 import '@/styles/design-tokens.css'
 import '@/styles/base.css'
 import '@/styles/components.css'
@@ -8,6 +10,13 @@ import { logger, registerSupabaseSink } from '@/utils/Logger'
 import { toastManager } from '@/utils/ToastManager'
 import { errorHandler, registerToastFn } from '@/utils/ErrorHandler'
 import { AdminApp } from './AdminApp'
+import { icon } from '@/utils/icons'
+import { ShieldAlert, TriangleAlert } from 'lucide'
+
+try {
+  const saved = localStorage.getItem('scopiel-admin-theme')
+  if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved
+} catch { /* storage unavailable */ }
 
 const ADMIN_EMAIL = import.meta.env.VITE_ADMIN_EMAIL as string
 
@@ -105,13 +114,13 @@ async function bootstrap(): Promise<void> {
 function accessDenied(reason: string, showSignIn = false): string {
   return `
     <div class="admin-denied">
-      <div class="admin-denied__icon">🔐</div>
+      <div class="admin-denied__icon">${icon(ShieldAlert, 28)}</div>
       <h2>Access Denied</h2>
       <p>${reason}</p>
-      ${showSignIn ? `<p style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:var(--space-2)">
-        Open a new tab → sign in to SCOPIEL → then try Admin Panel again.
+      ${showSignIn ? `<p class="admin-denied__hint">
+        Open a new tab, sign in to SCOPIEL, then try the Admin Panel again.
       </p>` : ''}
-      <div style="display:flex;gap:var(--space-3);margin-top:var(--space-4)">
+      <div class="admin-denied__actions">
         <button onclick="window.close()" class="btn btn--ghost">Close</button>
         <button onclick="location.reload()" class="btn btn--primary">Retry</button>
       </div>
@@ -123,10 +132,10 @@ bootstrap().catch(err => {
   console.error('[SCOPIEL Admin] Fatal:', err)
   document.getElementById('admin-root')!.innerHTML = `
     <div class="admin-denied">
-      <div class="admin-denied__icon">⚠️</div>
+      <div class="admin-denied__icon admin-denied__icon--warn">${icon(TriangleAlert, 28)}</div>
       <h2>Error</h2>
-      <p>${err.message}</p>
-      <button onclick="location.reload()" class="btn btn--primary" style="margin-top:var(--space-4)">Retry</button>
+      <p>${String(err.message).replace(/</g, '&lt;')}</p>
+      <button onclick="location.reload()" class="btn btn--primary">Retry</button>
     </div>
   `
 })

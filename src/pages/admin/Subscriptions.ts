@@ -1,19 +1,27 @@
 import { supabase } from '@/lib/supabase'
 import { toastManager } from '@/utils/ToastManager'
 import { logger } from '@/utils/Logger'
+import { icon } from '@/utils/icons'
+import { CalendarPlus, Ban, CreditCard } from 'lucide'
+import { esc, fmtDate, skeletonTable, errorState, bindRetry, emptyRow, badge } from './ui'
 
 export class Subscriptions {
   private readonly el: HTMLElement
 
   constructor() {
     this.el = document.createElement('div')
-    this.el.innerHTML = `<div class="spinner" style="margin:var(--space-8) auto;display:block"></div>`
     this.load()
   }
 
   mount(target: HTMLElement): void { target.appendChild(this.el) }
 
   private async load(): Promise<void> {
+    this.el.innerHTML = `
+      <div class="admin-section-header">
+        <h2 class="admin-section-title">Subscriptions</h2>
+        <p class="admin-section-sub">Loading…</p>
+      </div>
+      ${skeletonTable(8, 6)}`
     try {
       const { data, error } = await (supabase as any)
         .from('subscriptions')
@@ -25,7 +33,8 @@ export class Subscriptions {
       this.render(data ?? [])
     } catch (err) {
       logger.error('Admin:Subscriptions', 'Load failed', err)
-      this.el.innerHTML = `<div class="admin-empty">Failed to load subscriptions.</div>`
+      this.el.innerHTML = errorState('Failed to load subscriptions.')
+      bindRetry(this.el, () => this.load())
     }
   }
 
@@ -37,10 +46,11 @@ export class Subscriptions {
     this.el.innerHTML = `
       <div class="admin-section-header">
         <h2 class="admin-section-title">Subscriptions</h2>
-        <p class="admin-section-sub">${active} active · ${paid} paid · ${trials} trial</p>
+        <p class="admin-section-sub">${active} active &middot; ${paid} paid &middot; ${trials} trial</p>
       </div>
 
       <div class="admin-table-wrap">
+        <div class="admin-table-scroll">
         <table class="admin-table" aria-label="Subscriptions">
           <thead>
             <tr>
@@ -54,10 +64,11 @@ export class Subscriptions {
           </thead>
           <tbody>
             ${subs.length === 0
-              ? `<tr><td colspan="6" class="admin-empty">No subscriptions yet.</td></tr>`
+              ? emptyRow(6, 'No subscriptions yet', 'Subscriptions appear here when users start a trial or pay.', CreditCard)
               : subs.map(s => this.subRow(s)).join('')}
           </tbody>
         </table>
+        </div>
       </div>
     `
     this.wireActions()
@@ -66,37 +77,35 @@ export class Subscriptions {
   private subRow(s: any): string {
     const email   = s.users?.email ?? '—'
     const endDate = s.trial_end ?? s.current_period_end
-    const endStr  = endDate ? new Date(endDate).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) : '—'
+    const endStr  = endDate ? fmtDate(endDate) : '—'
     const isExpired = endDate && new Date(endDate) < new Date()
 
     const planBadge: Record<string, string> = {
-      free_trial: `<span class="badge badge--warning">Trial</span>`,
-      monthly:    `<span class="badge badge--accent">Monthly</span>`,
-      annual:     `<span class="badge badge--success">Annual</span>`,
-      lifetime:   `<span class="badge badge--success">Lifetime</span>`,
+      free_trial: badge('Trial', 'warning'),
+      monthly:    badge('Monthly', 'accent'),
+      annual:     badge('Annual', 'success'),
+      lifetime:   badge('Lifetime', 'success'),
     }
 
     const statusBadge = s.status === 'active' && !isExpired
-      ? `<span class="badge badge--success">Active</span>`
+      ? badge('Active', 'success')
       : s.status === 'cancelled'
-      ? `<span class="badge badge--error">Cancelled</span>`
+      ? badge('Cancelled', 'error')
       : isExpired
-      ? `<span class="badge badge--error">Expired</span>`
-      : `<span class="badge">${s.status}</span>`
+      ? badge('Expired', 'error')
+      : badge(s.status)
 
     return `
       <tr>
-        <td><span style="font-family:var(--font-mono);font-size:var(--text-xs)">${email}</span></td>
-        <td>${planBadge[s.plan] ?? `<span class="badge">${s.plan}</span>`}</td>
+        <td><span class="admin-mono">${esc(email)}</span></td>
+        <td>${planBadge[s.plan] ?? badge(s.plan)}</td>
         <td>${statusBadge}</td>
-        <td style="${isExpired ? 'color:var(--color-error)' : ''}">${endStr}</td>
-        <td><span class="badge badge--info">${s.gateway ?? 'system'}</span></td>
+        <td class="${isExpired ? 'admin-text-error' : ''}">${endStr}</td>
+        <td>${badge(s.gateway ?? 'system', 'info')}</td>
         <td>
-          <div style="display:flex;gap:var(--space-2)">
-            <button class="btn btn--ghost extend-btn" data-id="${s.id}" data-uid="${s.user_id}"
-                    style="font-size:10px;padding:2px var(--space-2)">+30 days</button>
-            <button class="btn btn--ghost" data-id="${s.id}" data-action="cancel"
-                    style="font-size:10px;padding:2px var(--space-2);color:var(--color-error)">Cancel</button>
+          <div class="admin-row-actions">
+            <button class="btn btn--ghost admin-btn admin-btn--sm extend-btn" data-id="${esc(s.id)}" data-uid="${esc(s.user_id)}">${icon(CalendarPlus, 13)}<span>+30 days</span></button>
+            <button class="btn btn--ghost admin-btn admin-btn--sm admin-btn--danger" data-id="${esc(s.id)}" data-action="cancel">${icon(Ban, 13)}<span>Cancel</span></button>
           </div>
         </td>
       </tr>

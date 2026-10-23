@@ -1,16 +1,27 @@
 import { wallpaperModule, PRESETS } from '@/modules/wallpaper'
 import { themeEngine } from '@/modules/themeEngine'
 import { toastManager } from '@/utils/ToastManager'
+import { icon } from '@/utils/icons'
+import {
+  X, Check, Upload, Sparkles, Moon, Sun, Layers, Mountain, Orbit, Building, Palette, Image as ImageIcon, LayoutGrid,
+} from 'lucide'
+import type { IconNode } from 'lucide'
 import type { WallpaperTheme, WallpaperCategory, WallpaperEntry } from '@/modules/wallpaper'
 
-const CATEGORY_LABELS: Record<WallpaperCategory, string> = {
-  nature:   '🌿 Nature',
-  space:    '🌌 Space',
-  city:     '🌃 City',
-  abstract: '🎨 Abstract',
-  art:      '🖼 Art',
-  gradient: '✦ Gradients',
+const CATEGORY_META: Record<WallpaperCategory, { label: string; node: IconNode }> = {
+  nature:   { label: 'Nature',    node: Mountain  },
+  space:    { label: 'Space',     node: Orbit     },
+  city:     { label: 'City',      node: Building  },
+  abstract: { label: 'Abstract',  node: Palette   },
+  art:      { label: 'Art',       node: ImageIcon },
+  gradient: { label: 'Gradients', node: Layers    },
 }
+
+const THEME_TABS: { key: WallpaperTheme | 'all'; label: string; node: IconNode }[] = [
+  { key: 'all',   label: 'All',   node: LayoutGrid },
+  { key: 'dark',  label: 'Dark',  node: Moon       },
+  { key: 'light', label: 'Light', node: Sun        },
+]
 
 export class WallpaperPicker {
   private readonly overlay: HTMLElement
@@ -36,12 +47,16 @@ export class WallpaperPicker {
     this.render()
     document.body.appendChild(this.overlay)
     requestAnimationFrame(() => this.overlay.classList.add('modal-overlay--visible'))
+    document.addEventListener('keydown', this.escHandler)
   }
 
   close(): void {
+    document.removeEventListener('keydown', this.escHandler)
     this.overlay.classList.remove('modal-overlay--visible')
     this.overlay.addEventListener('transitionend', () => this.overlay.remove(), { once: true })
   }
+
+  private escHandler = (e: KeyboardEvent) => { if (e.key === 'Escape') this.close() }
 
   private render(): void {
     const filtered = PRESETS.filter(p =>
@@ -57,19 +72,15 @@ export class WallpaperPicker {
     this.panel.innerHTML = `
       <div class="modal__header">
         <h3 class="modal__title">Wallpaper</h3>
-        <button class="btn btn--icon modal__close" aria-label="Close">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
+        <button class="btn btn--icon modal__close" aria-label="Close" data-tooltip="Close">${icon(X, 20)}</button>
       </div>
 
-      <!-- Dark / Light filter -->
-      <div class="wp-theme-tabs">
-        ${['all','dark','light'].map(t => `
-          <button class="wp-theme-tab ${this.themeFilter === t ? 'wp-theme-tab--active' : ''}"
-                  data-theme="${t}">
-            ${t === 'all' ? '✦ All' : t === 'dark' ? '🌙 Dark' : '☀️ Light'}
+      <!-- Dark / Light segmented control -->
+      <div class="wp-theme-tabs" role="tablist" aria-label="Wallpaper brightness">
+        ${THEME_TABS.map(t => `
+          <button class="wp-theme-tab ${this.themeFilter === t.key ? 'wp-theme-tab--active' : ''}"
+                  role="tab" aria-selected="${this.themeFilter === t.key}" data-theme="${t.key}">
+            ${icon(t.node, 15)}<span>${t.label}</span>
           </button>
         `).join('')}
       </div>
@@ -77,17 +88,17 @@ export class WallpaperPicker {
       <!-- Category pills -->
       <div class="wp-category-pills">
         <button class="wp-cat-pill ${this.categoryFilter === 'all' ? 'wp-cat-pill--active' : ''}"
-                data-cat="all">All</button>
+                data-cat="all">${icon(Sparkles, 13)}<span>All</span></button>
         ${categories.map(c => `
           <button class="wp-cat-pill ${this.categoryFilter === c ? 'wp-cat-pill--active' : ''}"
-                  data-cat="${c}">${CATEGORY_LABELS[c]}</button>
+                  data-cat="${c}">${icon(CATEGORY_META[c].node, 13)}<span>${CATEGORY_META[c].label}</span></button>
         `).join('')}
       </div>
 
       <!-- Wallpaper grid -->
       <div class="wp-grid">
         ${filtered.length === 0
-          ? `<p style="grid-column:1/-1;text-align:center;color:var(--color-text-muted);padding:var(--space-8)">No wallpapers found.</p>`
+          ? `<div class="empty-state wp-grid__empty"><div class="empty-state__icon">${icon(ImageIcon, 24)}</div><p>No wallpapers match these filters.</p></div>`
           : filtered.map(w => this.wallpaperCard(w)).join('')
         }
       </div>
@@ -95,11 +106,8 @@ export class WallpaperPicker {
       <!-- Upload -->
       <div class="wp-upload-row">
         <label class="btn btn--ghost wp-upload-label" aria-label="Upload custom wallpaper">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-            <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
-          </svg>
-          Upload your photo
+          ${icon(Upload, 16)}
+          <span>Upload your photo</span>
           <input type="file" accept="image/*" id="wp-upload-input" style="display:none" aria-hidden="true"/>
         </label>
         <span class="wp-hint">JPG, PNG, WebP · max 10MB</span>
@@ -113,18 +121,17 @@ export class WallpaperPicker {
     const isActive = wallpaperModule.getCurrent().id === w.id
 
     const content = w.thumb
-      ? `<img class="wp-card__img" src="${w.thumb}" alt="${w.name}" loading="lazy"
-               onerror="this.style.display='none';this.nextSibling.style.display='block'" />
+      ? `<img class="wp-card__img" src="${w.thumb}" alt="" loading="lazy" />
          <div class="wp-card__grad-fallback" style="display:none;background:${w.background}"></div>`
       : `<div class="wp-card__grad-fallback" style="background:${w.background}"></div>`
 
     return `
       <button class="wp-card ${isActive ? 'wp-card--active' : ''}"
-              data-id="${w.id}" aria-label="${w.name}">
+              data-id="${w.id}" aria-label="${w.name}" aria-pressed="${isActive}">
         ${content}
         <span class="wp-card__label">${w.name}</span>
         <span class="wp-card__theme-dot wp-card__theme-dot--${w.theme}"></span>
-        ${isActive ? `<span class="wp-card__check">✓</span>` : ''}
+        <span class="wp-card__check">${icon(Check, 14, { stroke: 3 })}</span>
       </button>
     `
   }
@@ -132,6 +139,15 @@ export class WallpaperPicker {
   private wire(): void {
     // Close button
     this.panel.querySelector('.modal__close')?.addEventListener('click', () => this.close())
+
+    // Thumbnail load failures fall back to the gradient layer
+    this.panel.querySelectorAll<HTMLImageElement>('.wp-card__img').forEach(img => {
+      img.addEventListener('error', () => {
+        img.style.display = 'none'
+        const fb = img.nextElementSibling as HTMLElement | null
+        if (fb) fb.style.display = 'block'
+      }, { once: true })
+    })
 
     // Theme filter tabs
     this.panel.querySelectorAll<HTMLButtonElement>('[data-theme]').forEach(btn => {
@@ -151,21 +167,22 @@ export class WallpaperPicker {
     })
 
     // Wallpaper cards
-    this.panel.querySelectorAll<HTMLButtonElement>('[data-id]').forEach(btn => {
+    this.panel.querySelectorAll<HTMLButtonElement>('.wp-card[data-id]').forEach(btn => {
       btn.addEventListener('click', async () => {
         const preset = PRESETS.find(p => p.id === btn.dataset.id)
         if (!preset) return
 
-        // Loading state
-        btn.style.opacity = '0.6'
+        btn.classList.add('wp-card--loading')
         await wallpaperModule.setPreset(preset)
         themeEngine.applyForWallpaper(preset)
 
         // Update active state without full re-render (avoids scroll jump)
-        this.panel.querySelectorAll('.wp-card').forEach(c => {
-          c.classList.toggle('wp-card--active', (c as HTMLElement).dataset.id === preset.id)
+        this.panel.querySelectorAll<HTMLElement>('.wp-card').forEach(c => {
+          const on = c.dataset.id === preset.id
+          c.classList.toggle('wp-card--active', on)
+          c.setAttribute('aria-pressed', String(on))
         })
-        btn.style.opacity = ''
+        btn.classList.remove('wp-card--loading')
       })
     })
 

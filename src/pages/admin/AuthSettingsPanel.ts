@@ -1,6 +1,9 @@
 import { authConfig } from '@/modules/authConfig'
 import { toastManager } from '@/utils/ToastManager'
 import type { AuthSettings } from '@/modules/authConfig'
+import { icon } from '@/utils/icons'
+import { Eye, EyeOff, TriangleAlert, Info, Save } from 'lucide'
+import { skeletonPanel } from './ui'
 
 export class AuthSettingsPanel {
   private readonly el: HTMLElement
@@ -9,7 +12,7 @@ export class AuthSettingsPanel {
   constructor() {
     this.el = document.createElement('div')
     this.el.className = 'admin-panel card'
-    this.el.innerHTML = `<div class="spinner" style="margin:auto"></div>`
+    this.el.innerHTML = skeletonPanel()
     this.load()
   }
 
@@ -63,7 +66,7 @@ export class AuthSettingsPanel {
       </div>
 
       <!-- ── Default / Bypass OTP ── -->
-      <p class="admin-panel__section-label" style="margin-top:var(--space-6)">
+      <p class="admin-panel__section-label admin-panel__section-label--spaced">
         Default Bypass OTP
       </p>
       <div class="admin-toggle-list">
@@ -89,49 +92,34 @@ export class AuthSettingsPanel {
           </div>
           <div class="admin-otp-code-input">
             <input
-              class="input"
               type="password"
               id="default-otp-input"
               value="${default_otp_code}"
               maxlength="20"
-              style="width:140px;text-align:center;letter-spacing:0.2em;font-family:var(--font-mono)"
+              class="input admin-otp-input"
               aria-label="Default OTP code"
             />
-            <button class="btn btn--icon" id="toggle-otp-visibility" aria-label="Show/hide code"
-              style="flex-shrink:0">
-              <svg id="eye-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                   stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                <circle cx="12" cy="12" r="3"/>
-              </svg>
+            <button class="btn btn--icon admin-icon-btn" id="toggle-otp-visibility" type="button" aria-label="Show code">
+              ${icon(Eye, 16)}
             </button>
           </div>
         </div>
 
       </div>
 
-      <div class="admin-panel__note" id="default-otp-warning"
+      <div class="admin-panel__note admin-panel__note--warn" id="default-otp-warning"
            style="${default_otp_enabled ? '' : 'display:none'}">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2" aria-hidden="true">
-          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-          <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-        </svg>
+        ${icon(TriangleAlert, 14)}
         Bypass OTP is ON. Anyone who knows this code can sign in. Use only for testing.
       </div>
 
       <div class="admin-panel__note">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2" aria-hidden="true">
-          <circle cx="12" cy="12" r="10"/>
-          <line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
-        </svg>
+        ${icon(Info, 14)}
         Same email works for both Email OTP and Google — accounts are auto-linked.
       </div>
 
-      <button class="btn btn--primary admin-panel__save-btn" id="save-auth-settings"
-              style="width:100%;justify-content:center;margin-top:var(--space-6)">
-        Save changes
+      <button class="btn btn--primary admin-panel__save-btn" id="save-auth-settings" type="button">
+        ${icon(Save, 16)}<span>Save changes</span>
       </button>
     `
 
@@ -155,6 +143,7 @@ export class AuthSettingsPanel {
       const isHidden = otpInput.type === 'password'
       otpInput.type  = isHidden ? 'text' : 'password'
       eyeBtn.setAttribute('aria-label', isHidden ? 'Hide code' : 'Show code')
+      eyeBtn.innerHTML = icon(isHidden ? EyeOff : Eye, 16)
     })
 
     // ── Save ──────────────────────────────────────────────────────────────────
@@ -170,7 +159,7 @@ export class AuthSettingsPanel {
       }
 
       saveBtn.disabled    = true
-      saveBtn.textContent = 'Saving…'
+      saveBtn.querySelector('span')!.textContent = 'Saving\u2026'
 
       const { error } = await authConfig.update({
         email_otp_enabled:   emailToggle.checked,
@@ -193,7 +182,7 @@ export class AuthSettingsPanel {
       }
 
       saveBtn.disabled    = false
-      saveBtn.textContent = 'Save changes'
+      saveBtn.querySelector('span')!.textContent = 'Save changes'
     })
   }
 }

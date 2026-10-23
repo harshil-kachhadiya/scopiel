@@ -2,6 +2,17 @@ import { authModule } from '@/modules/auth'
 import { authConfig } from '@/modules/authConfig'
 import { eventBus } from '@/utils/EventBus'
 import type { AuthSettings } from '@/modules/authConfig'
+import { icon } from '@/utils/icons'
+import { trapFocus } from './focusTrap'
+import { ArrowRight, ArrowLeft, Mail, KeyRound, Check, Sparkles, ShieldCheck, ShieldOff } from 'lucide'
+
+const BRAND_MARK = `<span class="auth-brand__mark" aria-hidden="true">${icon(Sparkles, 20, { stroke: 2 })}</span>`
+const GOOGLE_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>`
+const escapeHtml = (v: string): string =>
+  v.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
+const errorMarkup = (id: string): string =>
+  `<p class="auth-modal__field-error" id="${id}" role="alert" aria-live="polite" hidden></p>`
+const RESEND_SECONDS = 30
 
 type Step = 'email' | 'otp' | 'profile'
 
@@ -9,6 +20,8 @@ export class AuthModal {
   private readonly overlay: HTMLElement
   private readonly panel:   HTMLElement
   private step: Step = 'email'
+  private releaseTrap: (() => void) | null = null
+  private resendTimer: number | null = null
   private pendingEmail = ''
   private settings: AuthSettings = {
     email_otp_enabled:   true,
@@ -24,6 +37,7 @@ export class AuthModal {
     this.overlay.setAttribute('role', 'dialog')
     this.overlay.setAttribute('aria-modal', 'true')
     this.overlay.setAttribute('aria-label', 'Sign in to SCOPIEL')
+    this.overlay.classList.add('modal-overlay--auth')
 
     this.panel = document.createElement('div')
     this.panel.className = 'modal auth-modal'
@@ -47,12 +61,20 @@ export class AuthModal {
     this.settings = await authConfig.get()
     this.renderEmail()
     document.body.appendChild(this.overlay)
+    this.releaseTrap = trapFocus(this.panel, () => this.skipAndHide())
     requestAnimationFrame(() => this.overlay.classList.add('modal-overlay--visible'))
   }
 
   hide(): void {
+    this.releaseTrap?.()
+    this.releaseTrap = null
+    this.clearResendTimer()
     this.overlay.classList.remove('modal-overlay--visible')
     this.overlay.addEventListener('transitionend', () => this.overlay.remove(), { once: true })
+  }
+
+  private clearResendTimer(): void {
+    if (this.resendTimer !== null) { window.clearInterval(this.resendTimer); this.resendTimer = null }
   }
 
   private skipAndHide(): void {
@@ -69,10 +91,10 @@ export class AuthModal {
     if (!email_otp_enabled && !google_enabled) {
       this.panel.innerHTML = `
         <div class="auth-modal__body">
-          <span class="auth-modal__logo-text">SCOPIEL</span>
+          <div class="auth-modal__step-icon auth-modal__step-icon--muted">${icon(ShieldOff, 26)}</div>
           <h2 class="auth-modal__title">Sign-in unavailable</h2>
           <p class="auth-modal__subtitle">Authentication is currently disabled by the admin.</p>
-          <button class="auth-modal__skip" id="skip-btn">Continue without signing in →</button>
+          <button class="auth-modal__skip" id="skip-btn">Continue without signing in ${icon(ArrowRight, 14)}</button>
         </div>
       `
       this.panel.querySelector('#skip-btn')!.addEventListener('click', () => this.skipAndHide())
@@ -82,24 +104,22 @@ export class AuthModal {
     this.panel.innerHTML = `
       <div class="auth-modal__body">
         <div class="auth-modal__brand-wrap">
-          <svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true">
-            <rect width="44" height="44" rx="12" fill="var(--color-accent-primary)"/>
-            <path d="M22 10 L30 18 H14 Z M22 34 L14 26 H30 Z M10 22 L18 14 V30 Z M34 22 L26 30 V14 Z"
-                  fill="white" opacity="0.9"/>
-          </svg>
+          ${BRAND_MARK}
           <span class="auth-modal__brand-name">SCOPIEL</span>
         </div>
 
         <h2 class="auth-modal__title">Welcome back</h2>
-        <p class="auth-modal__subtitle">Sign in to sync your workspace across devices.<br>Free 30-day trial · No credit card.</p>
+        <p class="auth-modal__subtitle">Sign in to sync your workspace across devices.</p>
+        <p class="auth-modal__perk">${icon(ShieldCheck, 14)}<span>Free 30-day trial &middot; No credit card</span></p>
 
         ${email_otp_enabled ? `
           <form class="auth-modal__form" id="otp-form" novalidate>
             <input class="input auth-modal__email-input" type="email" id="email-input"
-                   placeholder="your@email.com" autocomplete="email" required aria-label="Email address" />
-            <p class="auth-modal__field-error" id="email-error" hidden></p>
+                   placeholder="you@example.com" autocomplete="email" required aria-label="Email address"
+                   aria-describedby="email-error" />
+            ${errorMarkup('email-error')}
             <button type="submit" class="btn btn--primary auth-modal__submit-btn" id="send-otp-btn">
-              Continue with Email →
+              <span class="auth-modal__btn-label">Continue with Email</span>${icon(ArrowRight, 16, { stroke: 2 })}
             </button>
           </form>
         ` : ''}
@@ -110,18 +130,13 @@ export class AuthModal {
 
         ${google_enabled ? `
           <button class="btn btn--google auth-modal__google-btn" id="google-btn" aria-label="Sign in with Google">
-            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-            </svg>
-            Continue with Google
+            ${GOOGLE_SVG}
+            <span>Continue with Google</span>
           </button>
-          <p class="auth-modal__field-error" id="google-error" hidden></p>
+          ${errorMarkup('google-error')}
         ` : ''}
 
-        <button class="auth-modal__skip" id="skip-btn">Continue without signing in →</button>
+        <button class="auth-modal__skip" id="skip-btn">Continue without signing in ${icon(ArrowRight, 14)}</button>
       </div>
     `
 
@@ -134,9 +149,10 @@ export class AuthModal {
       form.addEventListener('submit', async (e) => {
         e.preventDefault()
         const email = emailInput.value.trim()
-        if (!email || !email.includes('@')) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
           errorEl.textContent = 'Enter a valid email address.'
           errorEl.hidden = false
+          emailInput.setAttribute('aria-invalid', 'true')
           emailInput.focus()
           return
         }
@@ -149,18 +165,24 @@ export class AuthModal {
         }
 
         sendBtn.disabled = true
-        sendBtn.textContent = 'Sending…'
+        sendBtn.classList.add('is-loading')
+        sendBtn.querySelector('.auth-modal__btn-label')!.textContent = 'Sending…'
         const { error } = await authModule.sendOtp(email)
         if (error) {
           errorEl.textContent = error
           errorEl.hidden = false
           sendBtn.disabled = false
-          sendBtn.textContent = 'Continue with Email →'
+          sendBtn.classList.remove('is-loading')
+          sendBtn.querySelector('.auth-modal__btn-label')!.textContent = 'Continue with Email'
           return
         }
         this.renderOtp()
       })
 
+      emailInput.addEventListener('input', () => {
+        errorEl.hidden = true
+        emailInput.removeAttribute('aria-invalid')
+      })
       requestAnimationFrame(() => emailInput.focus())
     }
 
@@ -171,12 +193,12 @@ export class AuthModal {
       googleBtn.addEventListener('click', async () => {
         googleErr.hidden = true
         googleBtn.disabled = true
-        googleBtn.innerHTML = `<span class="spinner" style="width:16px;height:16px;border-width:2px;margin-right:8px"></span>Opening Google…`
+        googleBtn.innerHTML = `<span class="spinner auth-modal__spinner"></span><span>Opening Google…</span>`
 
         const { error } = await authModule.signInWithGoogle()
 
         googleBtn.disabled = false
-        googleBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>Continue with Google`
+        googleBtn.innerHTML = `${GOOGLE_SVG}<span>Continue with Google</span>`
 
         if (error) {
           googleErr.textContent = error
@@ -193,28 +215,24 @@ export class AuthModal {
 
   private renderOtp(): void {
     this.step = 'otp'
+    this.clearResendTimer()
     const isBypass = this.settings.default_otp_enabled
 
     this.panel.innerHTML = `
       <div class="auth-modal__body">
-        <button class="auth-modal__back btn btn--icon" id="back-btn" aria-label="Go back">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <polyline points="15 18 9 12 15 6"/>
-          </svg>
+        <button class="auth-modal__back btn btn--icon" id="back-btn" type="button" aria-label="Go back">
+          ${icon(ArrowLeft, 18, { stroke: 2 })}
         </button>
 
         <div class="auth-modal__step-icon">
-          ${isBypass
-            ? `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent-primary)" stroke-width="1.5" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`
-            : `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent-primary)" stroke-width="1.5" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>`
-          }
+          ${isBypass ? icon(KeyRound, 26) : icon(Mail, 26)}
         </div>
 
         <h2 class="auth-modal__title">${isBypass ? 'Enter access code' : 'Check your inbox'}</h2>
         <p class="auth-modal__subtitle">
           ${isBypass
             ? `Enter the bypass code to sign in.`
-            : `We sent a 6-digit code to<br><strong>${this.pendingEmail}</strong>`
+            : `We sent a 6-digit code to<br><strong>${escapeHtml(this.pendingEmail)}</strong>`
           }
         </p>
 
@@ -222,7 +240,7 @@ export class AuthModal {
           ${isBypass
             ? `<input class="input auth-modal__otp-input" type="text" id="otp-input"
                       placeholder="bypass code" maxlength="20"
-                      autocomplete="one-time-code" aria-label="Access code" />`
+                      autocomplete="one-time-code" aria-label="Access code" aria-describedby="otp-error" />`
             : `<div class="auth-otp-grid" id="otp-grid" role="group" aria-label="6-digit verification code">
                 ${Array.from({ length: 6 }, (_, i) => `
                   <input class="auth-otp-cell" type="text" inputmode="numeric" maxlength="1"
@@ -231,14 +249,14 @@ export class AuthModal {
                 `).join('')}
                </div>`
           }
-          <p class="auth-modal__field-error" id="otp-error" hidden></p>
+          ${errorMarkup('otp-error')}
           <button type="submit" class="btn btn--primary auth-modal__submit-btn" id="verify-btn">
-            Sign in →
+            <span class="auth-modal__btn-label">Sign in</span>${icon(ArrowRight, 16, { stroke: 2 })}
           </button>
         </form>
 
         ${!isBypass ? `
-          <button class="auth-modal__resend" id="resend-btn">Didn't receive it? Resend code</button>
+          <button class="auth-modal__resend" id="resend-btn" type="button">Resend code</button>
         ` : ''}
       </div>
     `
@@ -246,36 +264,56 @@ export class AuthModal {
     const form      = this.panel.querySelector('#verify-form') as HTMLFormElement
     const errorEl   = this.panel.querySelector('#otp-error') as HTMLElement
     const verifyBtn = this.panel.querySelector('#verify-btn') as HTMLButtonElement
+    const verifyLbl = verifyBtn.querySelector('.auth-modal__btn-label') as HTMLElement
+    const grid      = this.panel.querySelector('#otp-grid') as HTMLElement | null
+
+    const setError = (msg: string): void => {
+      errorEl.textContent = msg
+      errorEl.hidden = false
+      grid?.classList.add('auth-otp-grid--error')
+    }
+    const clearError = (): void => {
+      errorEl.hidden = true
+      grid?.classList.remove('auth-otp-grid--error')
+    }
 
     let getToken: () => string
 
     if (isBypass) {
       const input = this.panel.querySelector('#otp-input') as HTMLInputElement
       getToken = () => input.value.trim()
+      input.addEventListener('input', clearError)
       requestAnimationFrame(() => input.focus())
     } else {
       const cells = Array.from(this.panel.querySelectorAll<HTMLInputElement>('.auth-otp-cell'))
+      const sync = (): void => cells.forEach(c => c.classList.toggle('is-filled', !!c.value))
 
       cells.forEach((cell, i) => {
         cell.addEventListener('input', () => {
+          clearError()
           cell.value = cell.value.replace(/\D/g, '').slice(-1)
+          sync()
           if (cell.value && i < cells.length - 1) cells[i + 1].focus()
-          if (cells.every(c => c.value)) form.dispatchEvent(new Event('submit'))
+          if (cells.every(c => c.value)) form.requestSubmit()
         })
+        cell.addEventListener('focus', () => cell.select())
         cell.addEventListener('keydown', (e: KeyboardEvent) => {
           if (e.key === 'Backspace' && !cell.value && i > 0) {
             cells[i - 1].value = ''
+            sync()
             cells[i - 1].focus()
           }
-          if (e.key === 'ArrowLeft'  && i > 0)              cells[i - 1].focus()
+          if (e.key === 'ArrowLeft'  && i > 0)                cells[i - 1].focus()
           if (e.key === 'ArrowRight' && i < cells.length - 1) cells[i + 1].focus()
         })
         cell.addEventListener('paste', (e: ClipboardEvent) => {
           e.preventDefault()
+          clearError()
           const digits = e.clipboardData?.getData('text')?.replace(/\D/g, '').slice(0, 6) ?? ''
           digits.split('').forEach((ch, j) => { if (cells[j]) cells[j].value = ch })
+          sync()
           cells[Math.min(digits.length, cells.length - 1)]?.focus()
-          if (digits.length === 6) form.dispatchEvent(new Event('submit'))
+          if (digits.length === 6) form.requestSubmit()
         })
       })
 
@@ -283,98 +321,132 @@ export class AuthModal {
       requestAnimationFrame(() => cells[0].focus())
     }
 
+    let verifying = false
     form.addEventListener('submit', async (e) => {
       e.preventDefault()
+      if (verifying) return
       const token = getToken()
       if (!token || (!isBypass && token.length < 6)) {
-        errorEl.textContent = 'Enter the complete sign-in code.'
-        errorEl.hidden = false
+        setError('Enter the complete sign-in code.')
         return
       }
-      errorEl.hidden = true
+      clearError()
+      verifying = true
       verifyBtn.disabled = true
-      verifyBtn.textContent = 'Verifying…'
+      verifyBtn.classList.add('is-loading')
+      verifyLbl.textContent = 'Verifying…'
 
       const { error } = await authModule.verifyOtp(this.pendingEmail, token)
+      verifying = false
       if (error) {
-        errorEl.textContent = 'Invalid or expired code. Try again.'
-        errorEl.hidden = false
+        setError('Invalid or expired code. Try again.')
         verifyBtn.disabled = false
-        verifyBtn.textContent = 'Sign in →'
+        verifyBtn.classList.remove('is-loading')
+        verifyLbl.textContent = 'Sign in'
         if (!isBypass) {
           const cells = Array.from(this.panel.querySelectorAll<HTMLInputElement>('.auth-otp-cell'))
-          cells.forEach(c => c.value = '')
+          cells.forEach(c => { c.value = ''; c.classList.remove('is-filled') })
           cells[0]?.focus()
         }
       }
       // On success → auth:signed-in fires → renderProfile or hide
     })
 
-    this.panel.querySelector('#back-btn')?.addEventListener('click', () => this.renderEmail())
-
-    this.panel.querySelector('#resend-btn')?.addEventListener('click', async () => {
-      const btn = this.panel.querySelector('#resend-btn') as HTMLButtonElement
-      btn.disabled = true
-      btn.textContent = 'Sending…'
-      await authModule.sendOtp(this.pendingEmail)
-      btn.textContent = 'Code resent!'
-      setTimeout(() => { btn.disabled = false; btn.textContent = "Didn't receive it? Resend code" }, 6000)
+    this.panel.querySelector('#back-btn')?.addEventListener('click', () => {
+      this.clearResendTimer()
+      this.renderEmail()
     })
+
+    const resendBtn = this.panel.querySelector('#resend-btn') as HTMLButtonElement | null
+    if (resendBtn) {
+      const startCountdown = (): void => {
+        this.clearResendTimer()
+        let left = RESEND_SECONDS
+        resendBtn.disabled = true
+        resendBtn.textContent = `Resend code in ${left}s`
+        this.resendTimer = window.setInterval(() => {
+          left -= 1
+          if (left <= 0) {
+            this.clearResendTimer()
+            resendBtn.disabled = false
+            resendBtn.textContent = 'Resend code'
+          } else {
+            resendBtn.textContent = `Resend code in ${left}s`
+          }
+        }, 1000)
+      }
+      startCountdown()
+
+      resendBtn.addEventListener('click', async () => {
+        resendBtn.disabled = true
+        resendBtn.textContent = 'Sending…'
+        const { error } = await authModule.sendOtp(this.pendingEmail)
+        if (error) {
+          setError(error)
+          resendBtn.disabled = false
+          resendBtn.textContent = 'Resend code'
+          return
+        }
+        clearError()
+        startCountdown()
+      })
+    }
   }
 
   // ─── Step 3: Profile completion ───────────────────────────────────────────
 
   private renderProfile(): void {
     this.step = 'profile'
+    this.clearResendTimer()
     const user         = authModule.getUser()
     const emailPrefix  = user?.email?.split('@')[0] ?? ''
     const suggested    = emailPrefix.replace(/[._\-]/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
 
     this.panel.innerHTML = `
       <div class="auth-modal__body">
-        <div class="auth-modal__success-icon">
-          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-            <circle cx="24" cy="24" r="24" fill="rgba(74,222,128,0.12)"/>
-            <polyline points="14,25 21,32 34,18" stroke="#4ade80" stroke-width="3"
-                      stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
+        <div class="auth-modal__success-icon">${icon(Check, 28, { stroke: 2.5 })}</div>
 
-        <h2 class="auth-modal__title">You're in!</h2>
+        <h2 class="auth-modal__title">You're in</h2>
         <p class="auth-modal__subtitle">What should we call you?</p>
 
         <form class="auth-modal__form" id="profile-form" novalidate>
           <input class="input auth-modal__email-input" type="text" id="name-input"
                  placeholder="Your name" maxlength="40" aria-label="Display name"
-                 value="${suggested}" autocomplete="name" />
-          <p class="auth-modal__field-error" id="name-error" hidden></p>
+                 aria-describedby="name-error"
+                 value="${escapeHtml(suggested)}" autocomplete="name" />
+          ${errorMarkup('name-error')}
           <button type="submit" class="btn btn--primary auth-modal__submit-btn" id="save-btn">
-            Save &amp; continue →
+            <span class="auth-modal__btn-label">Save &amp; continue</span>${icon(ArrowRight, 16, { stroke: 2 })}
           </button>
         </form>
 
-        <button class="auth-modal__skip" id="skip-profile">Skip for now →</button>
+        <button class="auth-modal__skip" id="skip-profile" type="button">Skip for now ${icon(ArrowRight, 14)}</button>
       </div>
     `
 
     const form      = this.panel.querySelector('#profile-form') as HTMLFormElement
     const nameInput = this.panel.querySelector('#name-input') as HTMLInputElement
     const saveBtn   = this.panel.querySelector('#save-btn') as HTMLButtonElement
+    const saveLbl   = saveBtn.querySelector('.auth-modal__btn-label') as HTMLElement
     const errorEl   = this.panel.querySelector('#name-error') as HTMLElement
+
+    nameInput.addEventListener('input', () => { errorEl.hidden = true })
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault()
       const name = nameInput.value.trim()
-      if (!name) { errorEl.textContent = 'Enter a name.'; errorEl.hidden = false; return }
+      if (!name) { errorEl.textContent = 'Enter a name.'; errorEl.hidden = false; nameInput.focus(); return }
       errorEl.hidden = true
       saveBtn.disabled = true
-      saveBtn.textContent = 'Saving…'
+      saveBtn.classList.add('is-loading')
+      saveLbl.textContent = 'Saving…'
       const { error } = await authModule.updateProfile(name)
       if (error) {
         errorEl.textContent = error
         errorEl.hidden = false
         saveBtn.disabled = false
-        saveBtn.textContent = 'Save & continue →'
+        saveBtn.classList.remove('is-loading')
+        saveLbl.textContent = 'Save & continue'
         return
       }
       this.hide()

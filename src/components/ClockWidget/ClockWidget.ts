@@ -1,4 +1,5 @@
 import { clockModule } from '@/modules/clock'
+import { escapeHtml } from '@/utils/domHelpers'
 
 export class ClockWidget {
   private readonly el: HTMLElement
@@ -6,9 +7,9 @@ export class ClockWidget {
   constructor() {
     this.el = document.createElement('div')
     this.el.className = 'clock-widget'
+    this.el.setAttribute('role', 'timer')
     this.el.setAttribute('aria-label', 'Current time')
-    this.el.setAttribute('aria-live', 'polite')
-    this.el.setAttribute('aria-atomic', 'true')
+    this.el.setAttribute('aria-live', 'off')
     this.render(clockModule.getState())
     clockModule.onChange((state) => this.render(state))
   }
@@ -28,11 +29,10 @@ export class ClockWidget {
         <span class="clock-widget__minutes">${minutes}</span>
         ${ampm ? `<span class="clock-widget__ampm">${ampm}</span>` : ''}
       </div>
-      <div class="clock-widget__date">${date}</div>
-      <div class="clock-widget__greeting">
-        ${greeting}${name ? `, ${name}` : ''} <span class="clock-widget__spark">✦</span>
-      </div>
+      <div class="clock-widget__greeting">${escapeHtml(greeting)}${name ? `, <span class="clock-widget__name">${escapeHtml(name)}</span>` : ''}</div>
+      <div class="clock-widget__date">${escapeHtml(date)}</div>
     `
+    this.el.setAttribute('aria-label', `${hours}:${minutes}${ampm ? ' ' + ampm : ''}, ${date}`)
   }
 
   getElement(): HTMLElement { return this.el }

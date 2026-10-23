@@ -1,5 +1,8 @@
 import { logger } from './Logger'
+import { CircleCheck, CircleX, Info, TriangleAlert, X } from 'lucide'
+import type { IconNode } from 'lucide'
 import type { ToastType } from '@/types'
+import { icon } from './icons'
 
 interface ToastOptions {
   duration?: number
@@ -11,11 +14,11 @@ interface ActiveToast {
   timer: ReturnType<typeof setTimeout>
 }
 
-const ICONS: Record<ToastType, string> = {
-  success: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`,
-  error:   `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`,
-  warning: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
-  info:    `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`,
+const ICONS: Record<ToastType, IconNode> = {
+  success: CircleCheck,
+  error:   CircleX,
+  warning: TriangleAlert,
+  info:    Info,
 }
 
 class ToastManager {
@@ -42,6 +45,7 @@ class ToastManager {
 
     const { duration = 4000, action } = options
     const el = this.build(message, type, action)
+    el.style.setProperty('--toast-duration', `${duration}ms`)
 
     this.container.appendChild(el)
     requestAnimationFrame(() => el.classList.add('toast--visible'))
@@ -64,15 +68,14 @@ class ToastManager {
     el.className = `toast toast--${type}`
     el.setAttribute('role', 'alert')
     el.innerHTML = `
-      <span class="toast__icon">${ICONS[type]}</span>
-      <span class="toast__message">${message}</span>
-      ${action ? `<button class="toast__action btn btn--ghost">${action.label}</button>` : ''}
-      <button class="toast__close btn btn--icon" aria-label="Dismiss">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-        </svg>
-      </button>
+      <span class="toast__icon">${icon(ICONS[type], 18)}</span>
+      <span class="toast__message"></span>
+      ${action ? '<button class="toast__action" type="button"></button>' : ''}
+      <button class="toast__close" type="button" aria-label="Dismiss">${icon(X, 14)}</button>
+      <span class="toast__progress" aria-hidden="true"></span>
     `
+    el.querySelector('.toast__message')!.textContent = message
+    if (action) el.querySelector('.toast__action')!.textContent = action.label
 
     el.querySelector('.toast__close')?.addEventListener('click', () => {
       const entry = this.queue.find((t) => t.el === el)
@@ -93,14 +96,11 @@ class ToastManager {
   private dismiss(entry: ActiveToast): void {
     clearTimeout(entry.timer)
     entry.el.classList.remove('toast--visible')
-    entry.el.addEventListener(
-      'transitionend',
-      () => {
-        entry.el.remove()
-        this.queue = this.queue.filter((t) => t !== entry)
-      },
-      { once: true },
-    )
+    this.queue = this.queue.filter((t) => t !== entry)
+    let removed = false
+    const finish = () => { if (removed) return; removed = true; entry.el.remove() }
+    entry.el.addEventListener('transitionend', finish, { once: true })
+    setTimeout(finish, 450) // fallback: reduced-motion / interrupted transitions
   }
 }
 

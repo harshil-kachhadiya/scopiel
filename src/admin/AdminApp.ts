@@ -5,18 +5,26 @@ import { Payments }            from '@/pages/admin/Payments'
 import { ErrorLogs }           from '@/pages/admin/ErrorLogs'
 import { AuthSettingsPanel }   from '@/pages/admin/AuthSettingsPanel'
 import { SearchSettingsPanel } from '@/pages/admin/SearchSettingsPanel'
+import { icon } from '@/utils/icons'
+import {
+  LayoutDashboard, Users as UsersIcon, Gem, CreditCard, Bug, ShieldCheck, Search,
+  LogOut, Crown, Menu, Sparkles, Sun, Moon,
+} from 'lucide'
+import type { IconNode } from 'lucide'
 
 type NavId = 'dashboard' | 'users' | 'subs' | 'payments' | 'errors' | 'auth' | 'search'
 
-const NAV_ITEMS: { id: NavId; label: string; icon: string }[] = [
-  { id: 'dashboard', label: 'Dashboard',      icon: '📊' },
-  { id: 'users',     label: 'Users',          icon: '👥' },
-  { id: 'subs',      label: 'Subscriptions',  icon: '💎' },
-  { id: 'payments',  label: 'Payments',       icon: '💳' },
-  { id: 'errors',    label: 'Error Logs',     icon: '🚨' },
-  { id: 'auth',      label: 'Auth Settings',  icon: '🔐' },
-  { id: 'search',    label: 'Search Settings', icon: '🔍' },
+const NAV_ITEMS: { id: NavId; label: string; icon: IconNode; group: 'main' | 'system' }[] = [
+  { id: 'dashboard', label: 'Dashboard',       icon: LayoutDashboard, group: 'main' },
+  { id: 'users',     label: 'Users',           icon: UsersIcon,       group: 'main' },
+  { id: 'subs',      label: 'Subscriptions',   icon: Gem,             group: 'main' },
+  { id: 'payments',  label: 'Payments',        icon: CreditCard,      group: 'main' },
+  { id: 'errors',    label: 'Error Logs',      icon: Bug,             group: 'system' },
+  { id: 'auth',      label: 'Auth Settings',   icon: ShieldCheck,     group: 'system' },
+  { id: 'search',    label: 'Search Settings', icon: Search,          group: 'system' },
 ]
+
+const THEME_KEY = 'scopiel-admin-theme'
 
 export class AdminApp {
   private readonly root: HTMLElement
@@ -44,28 +52,37 @@ export class AdminApp {
     const initials = (this.user.display_name ?? this.user.email ?? '?')
       .split(' ').slice(0, 2).map(w => w[0]?.toUpperCase()).join('')
 
+    const navButton = (n: typeof NAV_ITEMS[number]): string => `
+      <button class="admin-nav__item ${n.id === this.active ? 'admin-nav__item--active' : ''}"
+              data-nav="${n.id}" type="button" aria-current="${n.id === this.active ? 'page' : 'false'}">
+        ${icon(n.icon, 18)}
+        <span>${n.label}</span>
+      </button>`
+    const esc = (v: string): string => v.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
+
     this.root.innerHTML = `
       <div class="admin-shell">
 
-        <aside class="admin-sidebar">
+        <div class="admin-scrim" id="admin-scrim"></div>
+        <aside class="admin-sidebar" id="admin-sidebar">
           <div class="admin-sidebar__logo">
-            SCOPIEL
-            <span>Admin Panel</span>
+            <span class="admin-sidebar__mark">${icon(Sparkles, 18, { stroke: 2 })}</span>
+            <div>
+              <div class="admin-sidebar__brand">SCOPIEL</div>
+              <span>Admin Panel</span>
+            </div>
           </div>
 
           <nav class="admin-nav" role="navigation" aria-label="Admin navigation">
-            ${NAV_ITEMS.map(n => `
-              <button class="admin-nav__item ${n.id === this.active ? 'admin-nav__item--active' : ''}"
-                      data-nav="${n.id}" aria-current="${n.id === this.active ? 'page' : 'false'}">
-                <span>${n.icon}</span>
-                <span>${n.label}</span>
-              </button>
-            `).join('')}
+            <p class="admin-nav__label">Manage</p>
+            ${NAV_ITEMS.filter(n => n.group === 'main').map(navButton).join('')}
+            <p class="admin-nav__label">System</p>
+            ${NAV_ITEMS.filter(n => n.group === 'system').map(navButton).join('')}
 
             <div class="admin-nav__divider"></div>
 
-            <button class="admin-nav__item" id="admin-back-ext" aria-label="Back to extension">
-              <span>↩</span>
+            <button class="admin-nav__item" id="admin-back-ext" type="button" aria-label="Back to extension">
+              ${icon(LogOut, 18)}
               <span>Back to extension</span>
             </button>
           </nav>
@@ -73,26 +90,32 @@ export class AdminApp {
           <div class="admin-sidebar__user">
             <div class="admin-sidebar__user-avatar">
               ${this.user.avatar_url
-                ? `<img src="${this.user.avatar_url}" alt="${this.user.display_name ?? ''}">`
-                : initials
+                ? `<img src="${esc(this.user.avatar_url)}" alt="${esc(this.user.display_name ?? '')}">`
+                : esc(initials)
               }
             </div>
             <div class="admin-sidebar__user-info">
               <div class="admin-sidebar__user-name">
-                ${this.user.display_name ?? this.user.email}
+                ${esc(this.user.display_name ?? this.user.email)}
               </div>
-              <div class="admin-sidebar__user-role">👑 Administrator</div>
+              <div class="admin-sidebar__user-role">${icon(Crown, 11, { stroke: 2 })}Administrator</div>
             </div>
           </div>
         </aside>
 
         <div class="admin-main">
           <header class="admin-header">
-            <h1 class="admin-header__title" id="admin-page-title">Dashboard</h1>
+            <div class="admin-header__left">
+              <button class="admin-icon-btn admin-menu-btn" id="admin-menu" type="button" aria-label="Open navigation">
+                ${icon(Menu, 20)}
+              </button>
+              <h1 class="admin-header__title" id="admin-page-title">Dashboard</h1>
+            </div>
             <div class="admin-header__actions">
-              <span style="font-size:var(--text-xs);color:var(--color-text-muted)">
+              <span class="admin-header__date">
                 ${new Date().toLocaleDateString('en-IN', { weekday:'long', year:'numeric', month:'long', day:'numeric' })}
               </span>
+              <button class="admin-icon-btn" id="admin-theme" type="button" aria-label="Toggle light or dark theme"></button>
             </div>
           </header>
           <main class="admin-content" id="admin-content" role="main"></main>
@@ -116,6 +139,29 @@ export class AdminApp {
     this.root.querySelector('#admin-back-ext')?.addEventListener('click', () => {
       window.close()
     })
+
+    // ── Mobile drawer ──
+    const shell = this.root.querySelector('.admin-shell') as HTMLElement
+    const setDrawer = (open: boolean): void => { shell.classList.toggle('admin-shell--nav-open', open) }
+    this.root.querySelector('#admin-menu')?.addEventListener('click', () => setDrawer(true))
+    this.root.querySelector('#admin-scrim')?.addEventListener('click', () => setDrawer(false))
+    this.root.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => setDrawer(false)))
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setDrawer(false) })
+
+    // ── Theme toggle (dark default) ──
+    const themeBtn = this.root.querySelector('#admin-theme') as HTMLButtonElement
+    const paint = (): void => {
+      const light = document.documentElement.dataset.theme === 'light'
+      themeBtn.innerHTML = icon(light ? Moon : Sun, 18)
+      themeBtn.title = light ? 'Switch to dark theme' : 'Switch to light theme'
+    }
+    paint()
+    themeBtn.addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'
+      document.documentElement.dataset.theme = next
+      try { localStorage.setItem(THEME_KEY, next) } catch { /* ignore */ }
+      paint()
+    })
   }
 
   private updateNav(): void {
@@ -131,6 +177,7 @@ export class AdminApp {
   private loadPage(id: NavId): void {
     this.contentEl.innerHTML = ''
     this.updateNav()
+    this.contentEl.scrollTop = 0
 
     const title = this.root.querySelector('#admin-page-title')
     if (title) title.textContent = NAV_ITEMS.find(n => n.id === id)?.label ?? ''

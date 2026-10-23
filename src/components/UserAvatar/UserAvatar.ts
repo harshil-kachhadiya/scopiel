@@ -1,10 +1,15 @@
+import { Crown, ExternalLink, Gift, Lock, LogIn, LogOut, ShieldCheck, Sparkles, Star } from 'lucide'
+import type { IconNode } from 'lucide'
 import { authModule } from '@/modules/auth'
 import { subscriptionModule } from '@/modules/subscription'
 import { eventBus } from '@/utils/EventBus'
 import { toastManager } from '@/utils/ToastManager'
+import { icon } from '@/utils/icons'
+import { escapeHtml } from '@/utils/domHelpers'
 
 export class UserAvatar {
   private readonly el: HTMLElement
+  private closeMenu: (() => void) | null = null
 
   constructor() {
     this.el = document.createElement('div')
@@ -19,13 +24,14 @@ export class UserAvatar {
   getElement(): HTMLElement        { return this.el }
 
   private render(): void {
+    this.closeMenu?.()
     const user = authModule.getUser()
 
     if (!user) {
       this.el.innerHTML = `
-        <button class="btn btn--ghost user-avatar__signin" id="ua-signin"
-                aria-label="Sign in" style="font-size:var(--text-xs);padding:var(--space-2) var(--space-3)">
-          Sign in
+        <button class="user-avatar__signin" id="ua-signin" type="button" aria-label="Sign in">
+          ${icon(LogIn, 18)}
+          <span>Sign in</span>
         </button>
       `
       this.el.querySelector('#ua-signin')?.addEventListener('click', async () => {
@@ -39,100 +45,114 @@ export class UserAvatar {
       .split(' ').slice(0, 2).map(w => w[0]?.toUpperCase()).join('')
 
     this.el.innerHTML = `
-      <button class="user-avatar__btn" id="ua-btn"
-              aria-label="Account menu" aria-haspopup="true" aria-expanded="false">
+      <button class="user-avatar__btn" id="ua-btn" type="button"
+              aria-label="Account menu" aria-haspopup="menu" aria-expanded="false"
+              data-tooltip="Account">
         ${user.avatar_url
-          ? `<img class="user-avatar__img" src="${user.avatar_url}" alt="${user.display_name ?? ''}"
-                  onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
-             <span class="user-avatar__initials" style="display:none">${initials}</span>`
-          : `<span class="user-avatar__initials">${initials}</span>`
+          ? `<img class="user-avatar__img" src="${escapeHtml(user.avatar_url)}" alt="" referrerpolicy="no-referrer" />
+             <span class="user-avatar__initials" style="display:none">${escapeHtml(initials)}</span>`
+          : `<span class="user-avatar__initials">${escapeHtml(initials)}</span>`
         }
       </button>
     `
 
-    this.el.querySelector('#ua-btn')?.addEventListener('click', async (e) => {
-      e.stopPropagation()
-      document.querySelector('.ua-dropdown')?.remove()
+    const avatarImg = this.el.querySelector<HTMLImageElement>('.user-avatar__img')
+    avatarImg?.addEventListener('error', () => {
+      avatarImg.style.display = 'none'
+      const fb = avatarImg.nextElementSibling as HTMLElement | null
+      if (fb) fb.style.display = 'flex'
+    }, { once: true })
 
-      const sub    = await subscriptionModule.check()
-      const badge  = sub.isAdmin   ? '👑 Admin'
-                   : sub.isPremium && !sub.isTrialActive ? '⭐ Premium'
-                   : sub.isTrialActive ? `🎁 Trial — ${sub.daysLeft}d left`
-                   : '🔒 Free'
+    const triggerBtn = this.el.querySelector<HTMLButtonElement>('#ua-btn')!
+    triggerBtn.addEventListener('click', async (e) => {
+      e.stopPropagation()
+      if (document.querySelector('.ua-dropdown')) { this.closeMenu?.(); return }
+
+      const sub = await subscriptionModule.check()
+      let badgeIcon: IconNode = Lock
+      let badge = 'Free plan'
+      let tier = 'free'
+      if (sub.isAdmin)                                   { badgeIcon = Crown; badge = 'Admin';   tier = 'admin' }
+      else if (sub.isPremium && !sub.isTrialActive)      { badgeIcon = Star;  badge = 'Premium'; tier = 'premium' }
+      else if (sub.isTrialActive)                        { badgeIcon = Gift;  badge = `Trial \u2014 ${sub.daysLeft}d left`; tier = 'trial' }
 
       const showUpgrade = !sub.isAdmin && !sub.isPremium
       const showTrial   = !sub.isAdmin && sub.isTrialActive
+      const isAdmin     = authModule.isAdmin()
 
       const dropdown = document.createElement('div')
       dropdown.className = 'ua-dropdown card'
+      dropdown.setAttribute('role', 'menu')
       dropdown.innerHTML = `
         <div class="ua-dropdown__header">
-          <p class="ua-dropdown__name">${user.display_name ?? 'User'}</p>
-          <p class="ua-dropdown__email">${user.email}</p>
-          <span class="ua-dropdown__badge">${badge}</span>
+          <span class="ua-dropdown__avatar" aria-hidden="true">${escapeHtml(initials)}</span>
+          <div class="ua-dropdown__who">
+            <p class="ua-dropdown__name">${escapeHtml(user.display_name ?? 'User')}</p>
+            <p class="ua-dropdown__email">${escapeHtml(user.email)}</p>
+          </div>
         </div>
-        ${(showUpgrade || showTrial) ? `
-          <button class="ua-dropdown__item ua-dropdown__item--upgrade" id="ua-upgrade">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <polyline points="18 15 12 9 6 15"/>
-            </svg>
-            ${showTrial ? `Upgrade — ${sub.daysLeft}d left` : 'Upgrade to Premium'}
+        <span class="ua-dropdown__badge ua-dropdown__badge--${tier}">${icon(badgeIcon, 12)}${escapeHtml(badge)}</span>
+        <div class="ua-dropdown__menu">
+          ${(showUpgrade || showTrial) ? `
+            <button class="ua-dropdown__item ua-dropdown__item--upgrade" id="ua-upgrade" role="menuitem">
+              ${icon(Sparkles, 16)}
+              <span>${showTrial ? `Upgrade \u2014 ${sub.daysLeft}d left` : 'Upgrade to Premium'}</span>
+            </button>` : ''}
+          ${isAdmin ? `
+            <button class="ua-dropdown__item" id="ua-admin" role="menuitem">
+              ${icon(ShieldCheck, 16)}
+              <span>Admin panel</span>
+              ${icon(ExternalLink, 14, { cls: 'ua-dropdown__trail' })}
+            </button>` : ''}
+          <button class="ua-dropdown__item ua-dropdown__item--danger" id="ua-signout" role="menuitem">
+            ${icon(LogOut, 16)}
+            <span>Sign out</span>
           </button>
-          <div class="divider"></div>` : ''}
-        ${authModule.isAdmin() ? `
-          <button class="ua-dropdown__item" id="ua-admin">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            Admin Panel ↗
-          </button>` : ''}
-        <div class="divider"></div>
-        <button class="ua-dropdown__item" id="ua-signout">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
-               stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-            <polyline points="16 17 21 12 16 7"/>
-            <line x1="21" y1="12" x2="9" y2="12"/>
-          </svg>
-          Sign out
-        </button>
+        </div>
       `
 
-      const btn  = this.el.querySelector('#ua-btn')!
-      const rect = btn.getBoundingClientRect()
-      dropdown.style.cssText = `
-        position:fixed;
-        right:${window.innerWidth - rect.right}px;
-        bottom:${window.innerHeight - rect.top + 8}px;
-        min-width:200px;
-        z-index:400;
-      `
       document.body.appendChild(dropdown)
+      triggerBtn.setAttribute('aria-expanded', 'true')
+
+      const rect = triggerBtn.getBoundingClientRect()
+      const width = dropdown.offsetWidth
+      const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12))
+      dropdown.style.cssText = `position:fixed;left:${left}px;bottom:${window.innerHeight - rect.top + 12}px;z-index:400;`
+      requestAnimationFrame(() => dropdown.classList.add('ua-dropdown--open'))
+      dropdown.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
+
+      const close = () => {
+        dropdown.remove()
+        triggerBtn.setAttribute('aria-expanded', 'false')
+        document.removeEventListener('click', dismiss)
+        document.removeEventListener('keydown', onKey)
+        this.closeMenu = null
+      }
+      const dismiss = (ev: MouseEvent) => {
+        if (!dropdown.contains(ev.target as Node)) close()
+      }
+      const onKey = (ev: KeyboardEvent) => {
+        if (ev.key === 'Escape') { close(); triggerBtn.focus() }
+      }
+      this.closeMenu = close
+      setTimeout(() => document.addEventListener('click', dismiss), 0)
+      document.addEventListener('keydown', onKey)
 
       dropdown.querySelector('#ua-upgrade')?.addEventListener('click', () => {
-        dropdown.remove()
+        close()
         chrome.tabs.create({ url: chrome.runtime.getURL('src/payment/index.html') })
       })
 
-      if (authModule.isAdmin()) {
-        const adminBtn = dropdown.querySelector('#ua-admin') as HTMLButtonElement | null
-        adminBtn?.addEventListener('click', () => {
-          dropdown.remove()
-          chrome.runtime.openOptionsPage()
-        })
-      }
+      dropdown.querySelector('#ua-admin')?.addEventListener('click', () => {
+        close()
+        chrome.runtime.openOptionsPage()
+      })
 
       dropdown.querySelector('#ua-signout')?.addEventListener('click', async () => {
-        dropdown.remove()
+        close()
         await authModule.signOut()
         toastManager.info('Signed out.')
       })
-
-      const dismiss = (ev: MouseEvent) => {
-        if (!dropdown.contains(ev.target as Node)) {
-          dropdown.remove()
-          document.removeEventListener('click', dismiss)
-        }
-      }
-      setTimeout(() => document.addEventListener('click', dismiss), 50)
     })
   }
 }
