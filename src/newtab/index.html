@@ -53,10 +53,11 @@
       <div id="bookmarks-mount"></div>
     </main>
 
-    <!-- Bottom bar: sound pill (left) + dock (right) -->
+    <!-- Bottom bar: wallpaper (left) + dock (right) -->
     <div class="bottom-bar" id="bottom-bar" role="toolbar" aria-label="Controls">
       <div class="bottom-bar__left">
-        <div id="sound-player-mount"></div>
+        <button class="wallpaper-fab" id="wallpaper-btn" type="button"
+          aria-label="Change wallpaper" data-tooltip="Change wallpaper"><span class="wallpaper-fab__icon" id="wallpaper-btn-icon"></span><span class="wallpaper-fab__label">Wallpaper</span></button>
       </div>
       <div class="bottom-bar__right dock">
         <button class="btn btn--icon dock__btn bottom-bar__icon-btn" id="history-btn" type="button"

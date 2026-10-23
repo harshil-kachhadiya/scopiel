@@ -1,6 +1,7 @@
 import { authModule } from '@/modules/auth'
 import { wallpaperModule } from '@/modules/wallpaper'
 import { themeEngine } from '@/modules/themeEngine'
+import { wallpaperAdaptive } from '@/modules/wallpaperAdaptive'
 import { bookmarksModule } from '@/modules/bookmarks'
 import { todoModule } from '@/modules/todo'
 import { pomodoroModule } from '@/modules/pomodoro'
@@ -23,7 +24,7 @@ import { soundModule } from '@/modules/sound'
 import { syncManager } from '@/modules/syncManager'
 import { subscriptionModule } from '@/modules/subscription'
 import { UserAvatar } from '@/components/UserAvatar/UserAvatar'
-import { Focus, History, ListChecks, Settings2, StickyNote, X } from 'lucide'
+import { Focus, History, Image as ImageIcon, ListChecks, Settings2, StickyNote, X } from 'lucide'
 import type { IconNode } from 'lucide'
 import { icon } from '@/utils/icons'
 
@@ -35,6 +36,7 @@ const STATIC_ICONS: Array<[id: string, node: IconNode, size: number]> = [
   ['notes-btn',    StickyNote, 20],
   ['todo-btn',     ListChecks, 20],
   ['settings-btn', Settings2,  20],
+  ['wallpaper-btn-icon', ImageIcon, 18],
 ]
 
 const ZONE_HINTS = {
@@ -61,13 +63,13 @@ export class App {
     wallpaperModule.init()
     themeEngine.init()
     themeEngine.applyForWallpaper(wallpaperModule.getCurrent())
+    wallpaperAdaptive.init(wallpaperModule.getCurrent())
 
     // 2. Init data modules (non-blocking)
     notesModule.init()
     bookmarksModule.init().then(() => this.mountBookmarks()).catch(() => {})
     todoModule.init().then(() => this.mountProductivity()).catch(() => {})
     this.mountNotes()
-    this.mountSoundPlayer()
     this.mountHistoryPanel()
 
     // 3. Mount visual components
@@ -175,10 +177,12 @@ export class App {
   }
 
   private wireSettingsButton(): void {
-    document.getElementById('settings-btn')?.addEventListener('click', async () => {
+    const open = async () => {
       const { WallpaperPicker } = await import('@/components/WallpaperPicker/WallpaperPicker')
       new WallpaperPicker().open()
-    })
+    }
+    document.getElementById('settings-btn')?.addEventListener('click', open)
+    document.getElementById('wallpaper-btn')?.addEventListener('click', open)
   }
 
   // ─── Theme (stored) ─────────────────────────────────────────────────────────

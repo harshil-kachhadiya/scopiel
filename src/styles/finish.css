@@ -14,18 +14,6 @@
   --glass-blur: blur(30px) saturate(120%);
 }
 
-/* A soft scrim guarantees contrast on bright photos */
-.wallpaper-vignette {
-  background:
-    radial-gradient(ellipse 70% 60% at 50% 46%, rgba(0,0,0,0.38) 0%, rgba(0,0,0,0.12) 60%, transparent 85%),
-    radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.34) 100%),
-    linear-gradient(to bottom, rgba(0,0,0,0.30), transparent 20%, transparent 68%, rgba(0,0,0,0.38));
-}
-[data-theme="light"] .wallpaper-vignette {
-  background:
-    radial-gradient(ellipse 70% 60% at 50% 46%, rgba(255,255,255,0.30) 0%, transparent 80%),
-    linear-gradient(to bottom, rgba(255,255,255,0.18), transparent 20%);
-}
 .hero-zone::before { display: none; }
 
 /* Clock: sturdier, tighter, always legible */
@@ -72,3 +60,111 @@
 }
 
 .quick-links__add { background: var(--glass-bg); border: 1px dashed var(--color-border-hover); }
+
+/* ═══════════════════════════════════════════════════
+   Adaptive shadow system (driven by wallpaperAdaptive.ts)
+   --wp-scrim, --text-shadow, --wp-shadow-rgb, --shadow-depth
+   ═══════════════════════════════════════════════════ */
+:root {
+  --wp-scrim: 0.34;
+  --wp-scrim-soft: 0.19;
+  --wp-shadow-rgb: 8, 8, 20;
+  --shadow-depth: 0.6;
+  --text-shadow: 0 1px 1px rgba(0,0,0,.3), 0 3px 14px rgba(0,0,0,.35), 0 10px 44px rgba(0,0,0,.4);
+
+  /* Layered elevation: contact + key + ambient, tinted by the wallpaper */
+  --shadow-sm:    0 1px 2px rgba(var(--wp-shadow-rgb), .45), 0 2px 8px rgba(var(--wp-shadow-rgb), .25);
+  --shadow-md:    0 1px 2px rgba(var(--wp-shadow-rgb), .40), 0 6px 18px rgba(var(--wp-shadow-rgb), .32), 0 14px 36px -8px rgba(var(--wp-shadow-rgb), .28);
+  --shadow-float: 0 1px 2px rgba(var(--wp-shadow-rgb), .50),
+                  0 8px 20px -4px rgba(var(--wp-shadow-rgb), calc(.30 + var(--shadow-depth) * .12)),
+                  0 24px 56px -12px rgba(var(--wp-shadow-rgb), calc(.34 + var(--shadow-depth) * .18)),
+                  0 0 0 .5px rgba(255,255,255,.06);
+  --shadow-lg:    0 2px 4px rgba(var(--wp-shadow-rgb), .45), 0 18px 44px -8px rgba(var(--wp-shadow-rgb), .50), 0 40px 90px -20px rgba(var(--wp-shadow-rgb), .55);
+}
+
+/* Veil behind the hero + edges, strength follows the wallpaper */
+.wallpaper-vignette {
+  background:
+    radial-gradient(ellipse 62% 52% at 50% 46%, rgba(0,0,0,var(--wp-scrim)) 0%, rgba(0,0,0,calc(var(--wp-scrim) * .45)) 55%, transparent 82%),
+    radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,calc(var(--wp-scrim-soft) + .10)) 100%),
+    linear-gradient(to bottom, rgba(0,0,0,calc(var(--wp-scrim-soft) + .06)), transparent 18%, transparent 66%, rgba(0,0,0,calc(var(--wp-scrim-soft) + .14)));
+}
+[data-theme="light"] .wallpaper-vignette {
+  background:
+    radial-gradient(ellipse 62% 52% at 50% 46%, rgba(255,255,255,var(--wp-scrim)) 0%, rgba(255,255,255,calc(var(--wp-scrim) * .45)) 55%, transparent 82%),
+    linear-gradient(to bottom, rgba(255,255,255,calc(var(--wp-scrim-soft))), transparent 18%, transparent 70%, rgba(255,255,255,calc(var(--wp-scrim-soft))));
+}
+
+/* Every piece of text that floats directly on the wallpaper gets the layered shadow */
+.clock-widget__time, .clock-widget__greeting, .clock-widget__date,
+.header-bar__wordmark, .focus-overlay__quote { text-shadow: var(--text-shadow); }
+.ql-card__label, .bookmark-card__label { text-shadow: none; }
+
+/* Glass surfaces: elevation + a 1px lit top edge, so they read as objects on any background */
+.search-bar, .ql-card, .ql-card-btn, .quick-links__add, .bookmark-card, .bookmark-strip__search-btn,
+.weather-widget, .sound-pill, .bottom-bar__right, .header-bar .btn--icon, .clock-widget__ampm {
+  box-shadow: var(--shadow-float), var(--glass-hairline);
+}
+.ql-card:hover, .ql-card-btn:hover, .bookmark-card:hover { box-shadow: var(--shadow-lg), var(--glass-hairline); }
+.search-bar:focus-within {
+  box-shadow: var(--shadow-lg), 0 0 0 4px var(--color-accent-glow), var(--glass-hairline);
+}
+
+/* Floating layers get the deepest shadow */
+.drawer, .modal, .history-panel, .ua-dropdown, .search-engine-dropdown, .toast, .ctx-menu {
+  box-shadow: var(--shadow-lg), var(--glass-hairline);
+}
+
+/* Icons sitting directly on the wallpaper (no glass) keep a soft drop shadow */
+.header-bar .icon, .bottom-bar .icon { filter: drop-shadow(0 1px 2px rgba(var(--wp-shadow-rgb), .55)); }
+
+/* ─── History panel: exact 50/50 columns, never scrolls sideways ─── */
+.history-panel { overflow-x: hidden; overflow-y: auto; }
+.history-panel-content { width: 100%; min-width: 0; }
+.history-stats, .history-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+  width: 100%;
+}
+.history-stats > *, .history-grid > .history-section { min-width: 0; }
+.history-section { width: 100%; }
+.history-site-row { min-width: 0; max-width: 100%; }
+.history-site-row__info { min-width: 0; }
+.history-site-row__title, .history-site-row__domain {
+  display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .history-stats, .history-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ─── Wallpaper button (replaces the sound pill) ─── */
+.wallpaper-fab {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  height: 48px; padding: 0 var(--space-5) 0 var(--space-4);
+  border-radius: var(--radius-full); cursor: pointer;
+  color: var(--color-text-primary); font: 600 13px var(--font-body); letter-spacing: 0;
+  background: var(--glass-bg); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-float), var(--glass-hairline);
+  transition: transform var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast);
+}
+.wallpaper-fab:hover { transform: translateY(-2px); border-color: var(--color-border-hover); background: var(--color-bg-surface-hover); }
+.wallpaper-fab:active { transform: translateY(0) scale(0.98); }
+.wallpaper-fab:focus-visible { outline: 2px solid var(--color-accent-primary); outline-offset: 3px; }
+.wallpaper-fab__icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--color-accent-glow); color: var(--color-accent-secondary); }
+.wallpaper-fab__label { white-space: nowrap; }
+@media (max-width: 640px) { .wallpaper-fab__label { display: none; } .wallpaper-fab { padding: 0 var(--space-3); } }
+
+/* ─── Bottom-right: no panel box, buttons float on the wallpaper ─── */
+.bottom-bar__right, .bottom-bar__right.dock {
+  background: none !important; border: 0 !important; box-shadow: none !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  padding: 0; gap: var(--space-1);
+}
+.bottom-bar__right .btn--icon {
+  color: var(--color-text-primary); opacity: 0.88;
+  filter: drop-shadow(0 1px 2px rgba(var(--wp-shadow-rgb), .65)) drop-shadow(0 4px 14px rgba(var(--wp-shadow-rgb), .45));
+}
+.bottom-bar__right .btn--icon:hover:not(:disabled) { opacity: 1; background: var(--glass-bg); backdrop-filter: var(--glass-blur); }
+.bottom-bar__right .dock__sep, .bottom-bar__right [class*="divider"], .bottom-bar__right [class*="sep"] { display: none; }

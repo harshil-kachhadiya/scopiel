@@ -12,6 +12,8 @@ type ThemeMode = 'dark' | 'light' | 'auto'
 
 class ThemeEngine {
   private mode: ThemeMode = 'auto'
+  /** Result of measuring the live wallpaper (true = dark wallpaper → light text). null = not measured yet. */
+  private measuredDark: boolean | null = null
 
   init(): void {
     this.mode = storageManager.get<ThemeMode>(KEY_THEME) ?? 'auto'
@@ -44,12 +46,21 @@ class ThemeEngine {
   }
 
   applyPaletteWithMode(palette: ColorPalette): void {
-    const effectiveDark = this.mode === 'auto' ? palette.isDark : this.mode === 'dark'
+    const effectiveDark = this.mode === 'auto' ? (this.measuredDark ?? palette.isDark) : this.mode === 'dark'
     const finalPalette  = { ...palette, isDark: effectiveDark }
     applyPalette(finalPalette)
     storageManager.set(KEY_PALETTE, finalPalette)
     eventBus.emit('theme:changed', { palette: finalPalette })
     logger.debug('ThemeEngine', `Applied palette`, finalPalette)
+  }
+
+  /** Called by wallpaperAdaptive: in Auto mode the UI follows the wallpaper's real brightness. */
+  setMeasuredDark(isDark: boolean): void {
+    if (this.measuredDark === isDark) return
+    this.measuredDark = isDark
+    if (this.mode !== 'auto') return
+    const current = storageManager.get<ColorPalette>(KEY_PALETTE)
+    if (current) this.applyPaletteWithMode(current)
   }
 
   setMode(mode: ThemeMode): void {

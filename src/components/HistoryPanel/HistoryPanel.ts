@@ -42,24 +42,10 @@ export class HistoryPanel {
   private render(data: Awaited<ReturnType<typeof historyModule.analyze>>): void {
     const top    = data.topSites as Site[]
     const recent = data.recentSites as Site[]
-    const visits = top.reduce((n, s) => n + s.visitCount, 0)
     const max    = Math.max(1, ...top.map(s => s.visitCount))
 
     this.el.innerHTML = `
       ${this.header('Last 7 days')}
-
-      <div class="history-stats">
-        <div class="stat-card">
-          <span class="stat-card__icon">${icon(Flame, 16)}</span>
-          <span class="stat-card__value">${visits.toLocaleString()}</span>
-          <span class="stat-card__label">Top-site visits</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-card__icon">${icon(Globe, 16)}</span>
-          <span class="stat-card__value">${top.length}</span>
-          <span class="stat-card__label">Favourite sites</span>
-        </div>
-      </div>
 
       <div class="history-grid">
         <div class="history-section">
