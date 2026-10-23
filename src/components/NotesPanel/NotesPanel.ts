@@ -4,8 +4,11 @@ import { icon } from '@/utils/icons'
 import {
   ChevronLeft, ChevronDown, ChevronsDownUp, ChevronsUpDown, Plus, FolderPlus, Folder, FileText, Trash, Copy, Download, X, Check, Loader,
   Bold, Italic, Underline, List, ListOrdered, NotebookPen,
+  Maximize2, Minimize2, Strikethrough, Highlighter, Palette, Link as LinkIcon, Eraser,
+  AlignLeft, AlignCenter, AlignRight, FileCode,
 } from 'lucide'
 import type { Note, NoteFolder } from '@/modules/notes'
+import { linkify, openLinksInNewTab } from '@/utils/autolink'
 
 // ─── Collapse state ───────────────────────────────────────────────────────────
 const KEY_COLLAPSED = 'scopiel_collapsed_folders'
@@ -320,8 +323,10 @@ class NoteCard {
                  placeholder="Untitled" aria-label="Note title" />
         </div>
         <div class="note-card__actions">
+          <button class="btn btn--icon" id="nc-expand" data-tooltip="Full screen" aria-label="Toggle full screen">${icon(Maximize2, 16)}</button>
           <button class="btn btn--icon" id="nc-copy"   data-tooltip="Copy text"   aria-label="Copy">${icon(Copy, 16)}</button>
-          <button class="btn btn--icon" id="nc-export" data-tooltip="Export .txt" aria-label="Export">${icon(Download, 16)}</button>
+          <button class="btn btn--icon" id="nc-export-html" data-tooltip="Export .html" aria-label="Export as HTML">${icon(FileCode, 16)}</button>
+          <button class="btn btn--icon" id="nc-export" data-tooltip="Export .txt" aria-label="Export as text">${icon(Download, 16)}</button>
           <button class="btn btn--icon note-card__delete" id="nc-delete" data-tooltip="Delete note" aria-label="Delete note">${icon(Trash, 16)}</button>
           <span class="note-card__divider" aria-hidden="true"></span>
           <button class="btn btn--icon note-card__close-btn" id="nc-close" aria-label="Close note" data-tooltip="Close">${icon(X, 18)}</button>
@@ -329,12 +334,40 @@ class NoteCard {
       </div>
 
       <div class="note-toolbar" role="toolbar" aria-label="Formatting">
-        <button type="button" class="note-tool" data-cmd="bold"                aria-label="Bold" data-tooltip="Bold">${icon(Bold, 16)}</button>
-        <button type="button" class="note-tool" data-cmd="italic"              aria-label="Italic" data-tooltip="Italic">${icon(Italic, 16)}</button>
-        <button type="button" class="note-tool" data-cmd="underline"           aria-label="Underline" data-tooltip="Underline">${icon(Underline, 16)}</button>
+        <select class="note-select" id="nc-block" aria-label="Text style" data-tooltip="Text style">
+          <option value="P">Paragraph</option>
+          <option value="H1">Heading 1</option>
+          <option value="H2">Heading 2</option>
+          <option value="H3">Heading 3</option>
+          <option value="BLOCKQUOTE">Quote</option>
+          <option value="PRE">Code</option>
+        </select>
+        <select class="note-select note-select--sm" id="nc-size" aria-label="Font size" data-tooltip="Font size">
+          <option value="3">Normal</option>
+          <option value="2">Small</option>
+          <option value="4">Large</option>
+          <option value="5">X-Large</option>
+          <option value="6">Huge</option>
+        </select>
+        <span class="note-card__divider" aria-hidden="true"></span>
+        <button type="button" class="note-tool" data-cmd="bold"          aria-label="Bold" data-tooltip="Bold">${icon(Bold, 16)}</button>
+        <button type="button" class="note-tool" data-cmd="italic"        aria-label="Italic" data-tooltip="Italic">${icon(Italic, 16)}</button>
+        <button type="button" class="note-tool" data-cmd="underline"     aria-label="Underline" data-tooltip="Underline">${icon(Underline, 16)}</button>
+        <button type="button" class="note-tool" data-cmd="strikeThrough" aria-label="Strikethrough" data-tooltip="Strikethrough">${icon(Strikethrough, 16)}</button>
+        <span class="note-card__divider" aria-hidden="true"></span>
+        <button type="button" class="note-tool note-tool--color" id="nc-color" aria-label="Text colour" aria-haspopup="true" data-tooltip="Text colour">${icon(Palette, 16)}<i class="note-tool__bar" id="nc-color-bar"></i></button>
+        <button type="button" class="note-tool note-tool--color" id="nc-hilite" aria-label="Highlight" aria-haspopup="true" data-tooltip="Highlight">${icon(Highlighter, 16)}<i class="note-tool__bar" id="nc-hilite-bar"></i></button>
         <span class="note-card__divider" aria-hidden="true"></span>
         <button type="button" class="note-tool" data-cmd="insertUnorderedList" aria-label="Bulleted list" data-tooltip="Bulleted list">${icon(List, 16)}</button>
         <button type="button" class="note-tool" data-cmd="insertOrderedList"   aria-label="Numbered list" data-tooltip="Numbered list">${icon(ListOrdered, 16)}</button>
+        <span class="note-card__divider" aria-hidden="true"></span>
+        <button type="button" class="note-tool" data-cmd="justifyLeft"   aria-label="Align left" data-tooltip="Align left">${icon(AlignLeft, 16)}</button>
+        <button type="button" class="note-tool" data-cmd="justifyCenter" aria-label="Align centre" data-tooltip="Align centre">${icon(AlignCenter, 16)}</button>
+        <button type="button" class="note-tool" data-cmd="justifyRight"  aria-label="Align right" data-tooltip="Align right">${icon(AlignRight, 16)}</button>
+        <span class="note-card__divider" aria-hidden="true"></span>
+        <button type="button" class="note-tool" id="nc-link" aria-label="Insert link" aria-haspopup="true" data-tooltip="Link">${icon(LinkIcon, 16)}</button>
+        <button type="button" class="note-tool" data-cmd="removeFormat" aria-label="Clear formatting" data-tooltip="Clear formatting">${icon(Eraser, 16)}</button>
+        <div class="note-pop" id="nc-pop" hidden></div>
       </div>
 
       <div
@@ -361,7 +394,8 @@ class NoteCard {
     // Position overlay to the right of the notes drawer
     const drawer = document.getElementById('notes-drawer')
     const left   = drawer ? drawer.getBoundingClientRect().right : 360
-    this.overlay.style.left = `${left}px`
+    this.overlay.style.setProperty('--note-left', `${left}px`)
+    this.overlay.style.left = ''
 
     document.body.appendChild(this.overlay)
     requestAnimationFrame(() => {
@@ -396,27 +430,206 @@ class NoteCard {
   }
 
   private escHandler = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') this.close()
+    if (e.key !== 'Escape') return
+    if (this.overlay.classList.contains('note-card-overlay--full')) {
+      this.card.querySelector<HTMLButtonElement>('#nc-expand')?.click()   // small screen first
+      return
+    }
+    this.close()
   }
 
   private wireCard(): void {
     const editor = this.card.querySelector<HTMLDivElement>('#nc-editor')!
     const title  = this.card.querySelector<HTMLInputElement>('#nc-title')!
 
-    editor.addEventListener('input', () => {
+    // Links: existing URLs become real links, and every link opens in a new tab
+    linkify(editor, false)
+    openLinksInNewTab(editor)
+
+    editor.addEventListener('input', (e) => {
+      // Turn a finished URL into a link once the user types a space / Enter, or pastes
+      const ie = e as InputEvent
+      if (ie.inputType === 'insertFromPaste' || ie.inputType === 'insertParagraph' ||
+          ie.inputType === 'insertLineBreak' || (ie.inputType === 'insertText' && /\s/.test(ie.data ?? ''))) {
+        linkify(editor)
+      }
       this.scheduleSave(); this.updateWordCount(); this.setStatus('Saving…')
     })
+    editor.addEventListener('blur', () => { if (linkify(editor, false)) this.scheduleSave() })
 
     title.addEventListener('input', () => {
       notesModule.updateNote(this.note.id, { title: title.value })
+    })
+
+    // ── Rich formatting ──────────────────────────────────────────────────────
+    const changed = () => { this.scheduleSave(); this.updateWordCount(); this.setStatus('Saving…') }
+    // Emit CSS-styled spans (colour, size, highlight) so the saved note is clean, editable HTML
+    editor.addEventListener('focus', () => document.execCommand('styleWithCSS', false, 'true'))
+
+    let saved: Range | null = null
+    const saveSel = () => {
+      const sel = window.getSelection()
+      if (sel && sel.rangeCount && editor.contains(sel.anchorNode)) saved = sel.getRangeAt(0).cloneRange()
+    }
+    const restoreSel = () => {
+      editor.focus()
+      if (!saved) return
+      const sel = window.getSelection()!
+      sel.removeAllRanges(); sel.addRange(saved)
+    }
+    const run = (cmd: string, value?: string) => {
+      restoreSel()
+      document.execCommand('styleWithCSS', false, 'true')
+      document.execCommand(cmd, false, value)
+      changed()
+    }
+
+    const pop = this.card.querySelector<HTMLElement>('#nc-pop')!
+    const closePop = () => { pop.hidden = true; pop.innerHTML = ''; pop.dataset.kind = '' }
+    const placePop = (anchor: HTMLElement) => {
+      const tb = this.card.querySelector<HTMLElement>('.note-toolbar')!
+      const a = anchor.getBoundingClientRect(), t = tb.getBoundingClientRect()
+      pop.style.left = `${Math.max(8, Math.min(a.left - t.left, t.width - pop.offsetWidth - 8))}px`
+      pop.style.top  = `${a.bottom - t.top + 6}px`
+    }
+    const SWATCHES = ['#111827', '#6b7280', '#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899', '#ffffff']
+    const HILITES  = ['#fef08a', '#bbf7d0', '#bae6fd', '#e9d5ff', '#fbcfe8', '#fed7aa', '#fecaca', '#d1d5db']
+
+    const openColorPop = (kind: 'color' | 'hilite', anchor: HTMLElement) => {
+      if (pop.dataset.kind === kind && !pop.hidden) { closePop(); return }
+      saveSel()
+      const list = kind === 'color' ? SWATCHES : HILITES
+      pop.innerHTML = `
+        <div class="note-pop__title">${kind === 'color' ? 'Text colour' : 'Highlight'}</div>
+        <div class="note-pop__grid">
+          ${list.map(c => `<button type="button" class="note-swatch" data-c="${c}" style="--sw:${c}" aria-label="${c}"></button>`).join('')}
+        </div>
+        <div class="note-pop__row">
+          <button type="button" class="note-pop__btn" data-c="${kind === 'color' ? 'default' : 'none'}">${kind === 'color' ? 'Default colour' : 'No highlight'}</button>
+          <label class="note-pop__custom" data-tooltip="Pick any colour">
+            <input type="color" value="${kind === 'color' ? '#3b82f6' : '#fef08a'}" aria-label="Custom colour" />
+            <span>Custom</span>
+          </label>
+        </div>`
+      pop.dataset.kind = kind; pop.hidden = false
+      placePop(anchor)
+      const apply = (c: string) => {
+        if (kind === 'color') {
+          if (c === 'default') {                       // back to the theme text colour, keep other formatting
+            restoreSel()
+            const sel = window.getSelection()
+            if (sel && !sel.isCollapsed) {
+              const box = document.createElement('div')
+              box.appendChild(sel.getRangeAt(0).cloneContents())
+              document.execCommand('insertHTML', false, `<span style="color:var(--color-text-primary)">${box.innerHTML}</span>`)
+              changed()
+            }
+          }
+          else if (c !== 'default') { run('foreColor', c); this.card.querySelector<HTMLElement>('#nc-color-bar')!.style.background = c }
+        } else {
+          if (c === 'none') run('hiliteColor', 'transparent')
+          else { run('hiliteColor', c); this.card.querySelector<HTMLElement>('#nc-hilite-bar')!.style.background = c }
+        }
+      }
+      pop.querySelectorAll<HTMLButtonElement>('[data-c]').forEach(b => {
+        b.addEventListener('mousedown', e => e.preventDefault())
+        b.addEventListener('click', () => { apply(b.dataset.c!); closePop() })
+      })
+      const custom = pop.querySelector<HTMLInputElement>('input[type="color"]')!
+      custom.addEventListener('change', () => { apply(custom.value); closePop() })
+    }
+    const colorBtn = this.card.querySelector<HTMLElement>('#nc-color')!
+    const hiliteBtn = this.card.querySelector<HTMLElement>('#nc-hilite')!
+    ;[colorBtn, hiliteBtn].forEach(b => {
+      b.addEventListener('mousedown', e => e.preventDefault())
+      b.addEventListener('click', () => openColorPop(b === colorBtn ? 'color' : 'hilite', b))
+    })
+
+    // Link popover
+    const linkBtn = this.card.querySelector<HTMLElement>('#nc-link')!
+    linkBtn.addEventListener('mousedown', e => e.preventDefault())
+    linkBtn.addEventListener('click', () => {
+      if (pop.dataset.kind === 'link' && !pop.hidden) { closePop(); return }
+      saveSel()
+      pop.innerHTML = `
+        <div class="note-pop__title">Link</div>
+        <form class="note-pop__form" id="nc-link-form">
+          <input class="input" id="nc-link-url" type="url" placeholder="https://example.com" autocomplete="off" />
+          <button class="btn btn--primary" type="submit">Add</button>
+        </form>`
+      pop.dataset.kind = 'link'; pop.hidden = false
+      placePop(linkBtn)
+      const url = pop.querySelector<HTMLInputElement>('#nc-link-url')!
+      url.focus()
+      pop.querySelector('#nc-link-form')!.addEventListener('submit', (e) => {
+        e.preventDefault()
+        const v = url.value.trim()
+        if (!/^https?:\/\//i.test(v)) { url.setCustomValidity('Enter a full http(s) address'); url.reportValidity(); return }
+        restoreSel()
+        const sel = window.getSelection()
+        if (sel && sel.isCollapsed) document.execCommand('insertHTML', false, `<a href="${v.replace(/"/g, '&quot;')}">${v.replace(/</g, '&lt;')}</a>&nbsp;`)
+        else document.execCommand('createLink', false, v)
+        linkify(editor)
+        closePop(); changed()
+      })
+    })
+
+    // Block style + size
+    const blockSel = this.card.querySelector<HTMLSelectElement>('#nc-block')!
+    blockSel.addEventListener('mousedown', saveSel)
+    blockSel.addEventListener('change', () => { run('formatBlock', `<${blockSel.value.toLowerCase()}>`); })
+    const sizeSel = this.card.querySelector<HTMLSelectElement>('#nc-size')!
+    sizeSel.addEventListener('mousedown', saveSel)
+    sizeSel.addEventListener('change', () => run('fontSize', sizeSel.value))
+
+    // Close popovers on outside click / Esc
+    document.addEventListener('mousedown', (e) => {
+      if (!pop.hidden && !pop.contains(e.target as Node) && !(e.target as HTMLElement).closest('#nc-color, #nc-hilite, #nc-link')) closePop()
+    })
+    pop.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closePop(); editor.focus() } })
+
+    // Reflect the style under the caret in the dropdown
+    document.addEventListener('selectionchange', () => {
+      const sel = window.getSelection()
+      if (!sel || !editor.contains(sel.anchorNode)) return
+      let n: Node | null = sel.anchorNode
+      let tag = 'P'
+      while (n && n !== editor) {
+        if (n instanceof HTMLElement && /^(H1|H2|H3|BLOCKQUOTE|PRE)$/.test(n.tagName)) { tag = n.tagName; break }
+        n = n.parentNode
+      }
+      if (blockSel.value !== tag) blockSel.value = tag
+    })
+
+    // Full screen / small screen
+    const expandBtn = this.card.querySelector<HTMLButtonElement>('#nc-expand')!
+    const applyFull = (full: boolean) => {
+      this.overlay.classList.toggle('note-card-overlay--full', full)
+      expandBtn.innerHTML = icon(full ? Minimize2 : Maximize2, 16)
+      expandBtn.dataset.tooltip = full ? 'Small screen' : 'Full screen'
+      expandBtn.setAttribute('aria-pressed', String(full))
+      closePop()
+    }
+    applyFull(localStorage.getItem('scopiel_note_full') === '1')
+    expandBtn.addEventListener('click', () => {
+      const full = !this.overlay.classList.contains('note-card-overlay--full')
+      localStorage.setItem('scopiel_note_full', full ? '1' : '0')
+      applyFull(full)
+    })
+    this.card.querySelector('#nc-export-html')?.addEventListener('click', () => {
+      this.saveNow()
+      notesModule.exportNoteHtml(this.note.id)
+      toastManager.success('Downloaded as .html')
     })
 
     this.card.querySelectorAll<HTMLButtonElement>('.note-tool').forEach(btn => {
       // mousedown + preventDefault keeps the editor selection intact
       btn.addEventListener('mousedown', (e) => e.preventDefault())
       btn.addEventListener('click', () => {
+        if (!btn.dataset.cmd) return
         editor.focus()
-        document.execCommand(btn.dataset.cmd!)
+        document.execCommand('styleWithCSS', false, 'true')
+        document.execCommand(btn.dataset.cmd)
         this.scheduleSave(); this.updateWordCount(); this.setStatus('Saving…')
       })
     })

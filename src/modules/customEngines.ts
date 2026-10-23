@@ -20,7 +20,14 @@ export interface CustomEngineRow {
   created_at?: string
 }
 
-const KEY_LOCAL = 'scopiel_custom_engines'
+const KEY_LOCAL  = 'scopiel_custom_engines'
+const KEY_SEEDED = 'scopiel_engines_seeded'
+
+/** First-run starter engines. They are ordinary engines: the user can delete either one. */
+const STARTERS: Array<Pick<CustomEngineRow, 'name' | 'search_url' | 'icon'>> = [
+  { name: 'Google',  search_url: 'https://www.google.com/search?q=', icon: 'G' },
+  { name: 'ChatGPT', search_url: 'https://chatgpt.com/?q=',          icon: 'C' },
+]
 const NET_TIMEOUT = 6000
 
 function rowToEngine(row: CustomEngineRow): SearchEngine {
@@ -44,7 +51,19 @@ function withTimeout<T>(p: PromiseLike<T>, ms = NET_TIMEOUT): Promise<T> {
 
 class CustomEnginesModule {
   private readLocal(): CustomEngineRow[] {
+    this.seedStarters()
     return storageManager.get<CustomEngineRow[]>(KEY_LOCAL) ?? []
+  }
+
+  /** Runs once per device. Deleting the starters later never brings them back. */
+  private seedStarters(): void {
+    if (storageManager.get<boolean>(KEY_SEEDED)) return
+    storageManager.set(KEY_SEEDED, true)
+    const existing = storageManager.get<CustomEngineRow[]>(KEY_LOCAL) ?? []
+    const seeds: CustomEngineRow[] = STARTERS.map((st, i) => ({
+      id: crypto.randomUUID(), ...st, position: i - STARTERS.length, created_at: new Date().toISOString(),
+    }))
+    storageManager.set(KEY_LOCAL, [...seeds, ...existing])
   }
   private writeLocal(rows: CustomEngineRow[]): void {
     storageManager.set(KEY_LOCAL, rows)

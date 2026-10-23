@@ -19,8 +19,8 @@ export interface SearchEngine {
 }
 
 /**
- * There are no built-in engines: the user adds their own.
- * This single Google entry is only a silent fallback so search still works while the list is empty.
+ * Google and ChatGPT are only first-run starters (see customEngines.ts) and can be deleted.
+ * This Google entry is a silent fallback so search still works if the user deletes every engine.
  */
 export const FALLBACK_ENGINE: SearchEngine = {
   id: 'google', name: 'Google',
@@ -458,7 +458,7 @@ export class SearchBar {
     dd.innerHTML = `
       <div class="search-engine-dropdown__header">Search engine</div>
       <div class="search-engine-dropdown__list">${engineRows}</div>
-      ${this.customList.length === 0 ? `<p class="search-engine-empty">No engines of your own yet. Searching with Google until you add one.</p>` : ''}
+      ${this.customList.length === 0 ? `<p class="search-engine-empty">You have no engines. Searching with Google until you add one.</p>` : ''}
       <div class="search-engine-dropdown__divider"></div>
       <button class="search-add-engine-btn ${!canAddMore ? 'search-add-engine-btn--disabled' : ''}"
               id="add-engine-btn" type="button"

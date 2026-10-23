@@ -260,3 +260,73 @@
 /* Remove button is always visible so engines are easy to delete */
 .search-remove-btn { color: var(--color-text-secondary); }
 .search-remove-btn:hover { color: var(--color-error); background: rgba(248,113,113,.14); }
+
+/* ─── Links inside notes ─── */
+.notes-rich-editor a, .notes-preview a {
+  color: var(--color-accent-secondary); text-decoration: underline; text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--color-accent-secondary) 55%, transparent);
+  cursor: pointer; word-break: break-all; border-radius: 3px;
+  transition: color var(--transition-fast), text-decoration-color var(--transition-fast), background var(--transition-fast);
+}
+.notes-rich-editor a:hover { color: var(--color-text-primary); text-decoration-color: currentColor;
+  background: color-mix(in srgb, var(--color-accent-primary) 18%, transparent); }
+
+
+/* ═══ Notes editor: full toolbar, popovers, full screen ═══ */
+.note-card-overlay { left: var(--note-left, 360px); }
+.note-card-overlay--full { left: 0; padding: 0; background: rgba(5, 6, 12, 0.72); }
+.note-card-overlay--full .note-card { width: 100%; height: 100%; max-width: none; border-radius: 0; border: 0; }
+.note-card-overlay--full .note-card__editor { padding-left: max(var(--space-8), calc((100% - 820px) / 2)); padding-right: max(var(--space-8), calc((100% - 820px) / 2)); font-size: 1.0625rem !important; }
+.note-card-overlay, .note-card { transition: width var(--transition-normal), height var(--transition-normal), border-radius var(--transition-normal), transform var(--transition-spring), opacity var(--transition-normal); }
+
+.note-toolbar { position: relative; flex-wrap: wrap; row-gap: 2px; padding: var(--space-2) var(--space-3); }
+.note-select {
+  height: 34px; padding: 0 28px 0 12px; border: 1px solid var(--color-border); border-radius: 10px;
+  background: var(--color-bg-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center;
+  color: var(--color-text-primary); font: 550 12.5px var(--font-body); appearance: none; -webkit-appearance: none; cursor: pointer;
+}
+.note-select:hover { border-color: var(--color-border-hover); }
+.note-select:focus-visible { outline: 2px solid var(--color-accent-primary); outline-offset: 1px; }
+.note-select option { background: #181a26; color: #eef; }
+.note-select--sm { width: 92px; }
+.note-tool { position: relative; }
+.note-tool[aria-pressed="true"], .note-tool.is-on { background: var(--color-accent-glow); color: var(--color-accent-secondary); }
+.note-tool__bar { position: absolute; left: 9px; right: 9px; bottom: 5px; height: 3px; border-radius: 3px; background: var(--color-text-muted); }
+#nc-hilite-bar { background: #fef08a; }
+#nc-color-bar { background: var(--color-accent-secondary); }
+
+.note-pop {
+  position: absolute; z-index: 20; width: 248px; padding: var(--space-3);
+  background: var(--popover-bg, var(--color-bg-elevated)); border: 1px solid var(--color-border-hover); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  animation: rise-in 160ms var(--ease-out) both;
+}
+.note-pop[hidden] { display: none; }
+.note-pop__title { font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); margin-bottom: var(--space-2); }
+.note-pop__grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.note-swatch {
+  aspect-ratio: 1; border-radius: 50%; border: 2px solid transparent; cursor: pointer; background: var(--sw);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), 0 1px 3px rgba(0,0,0,.35);
+  transition: transform var(--transition-fast), border-color var(--transition-fast);
+}
+.note-swatch:hover { transform: scale(1.18); border-color: var(--color-text-primary); }
+.note-pop__row { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
+.note-pop__btn, .note-pop__custom {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 34px; padding: 0 10px;
+  border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-bg-surface);
+  color: var(--color-text-primary); font: 550 12.5px var(--font-body); cursor: pointer;
+}
+.note-pop__btn:hover, .note-pop__custom:hover { background: var(--color-bg-surface-hover); border-color: var(--color-border-hover); }
+.note-pop__custom input { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer; }
+.note-pop__form { display: flex; gap: var(--space-2); }
+.note-pop__form .input { flex: 1; height: 38px; min-width: 0; }
+.note-pop__form .btn { height: 38px; padding: 0 var(--space-4); }
+
+/* Content produced by the editor */
+.notes-rich-editor h1 { font-size: 1.75em; line-height: 1.25; margin: .6em 0 .3em; font-family: var(--font-display); letter-spacing: -.02em; }
+.notes-rich-editor h2 { font-size: 1.4em;  line-height: 1.3;  margin: .6em 0 .3em; font-family: var(--font-display); letter-spacing: -.015em; }
+.notes-rich-editor h3 { font-size: 1.15em; line-height: 1.35; margin: .6em 0 .25em; font-family: var(--font-display); }
+.notes-rich-editor blockquote { margin: .8em 0; padding: .25em 1em; border-left: 3px solid var(--color-accent-primary); color: var(--color-text-secondary); background: color-mix(in srgb, var(--color-accent-primary) 8%, transparent); border-radius: 0 8px 8px 0; }
+.notes-rich-editor pre { margin: .8em 0; padding: 12px 14px; border-radius: 10px; background: rgba(0,0,0,.28); font: 13px/1.6 var(--font-mono); overflow: auto; white-space: pre-wrap; }
+.notes-rich-editor mark, .notes-rich-editor [style*="background-color"] { border-radius: 3px; padding: 0 2px; }
+.note-card-overlay--full { z-index: 150; }

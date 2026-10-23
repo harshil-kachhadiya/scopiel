@@ -183,6 +183,39 @@ class NotesModule {
     URL.revokeObjectURL(url)
   }
 
+  /** Download the note as a standalone, editable .html file (keeps colours, highlights, lists, links). */
+  exportNoteHtml(id: string): void {
+    const note = this.getNoteById(id)
+    if (!note) return
+    const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    const title = esc(note.title || 'Untitled')
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<style>
+  body { max-width: 780px; margin: 48px auto; padding: 0 24px; font: 16px/1.7 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #1a1a22; }
+  h1,h2,h3 { line-height: 1.25; } a { color: #5b4bff; }
+  blockquote { margin: 1em 0; padding: .2em 1em; border-left: 4px solid #c9c4ff; color: #55556a; }
+  pre { padding: 12px 14px; background: #f3f2fb; border-radius: 8px; overflow: auto; }
+</style>
+</head>
+<body>
+<h1>${title}</h1>
+<div contenteditable="true">${note.content_html}</div>
+</body>
+</html>`
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
+    const url  = URL.createObjectURL(blob)
+    const a    = Object.assign(document.createElement('a'), {
+      href: url, download: `${(note.title || 'note').replace(/[^a-z0-9]/gi, '-').toLowerCase()}.html`,
+    })
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   async copyNote(id: string): Promise<void> {
     const note = this.getNoteById(id)
     if (!note) return
