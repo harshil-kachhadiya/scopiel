@@ -1,3 +1,4 @@
+import { faviconUrl } from '@/utils/domHelpers'
 import { storageManager } from '@/utils/StorageManager'
 import { logger } from '@/utils/Logger'
 
@@ -53,7 +54,7 @@ class HistoryModule {
               url:        item.url,
               domain,
               title:      item.title || domain,
-              favicon:    `https://www.google.com/s2/favicons?domain=${domain}&sz=32`,
+              favicon:    faviconUrl(domain, 32),
               visitCount: (existing?.visits.visitCount ?? 0) + (item.visitCount ?? 1),
               lastVisit:  item.lastVisitTime,
             },

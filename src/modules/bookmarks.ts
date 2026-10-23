@@ -1,3 +1,4 @@
+import { faviconUrl } from '@/utils/domHelpers'
 import Fuse from 'fuse.js'
 import { storageManager } from '@/utils/StorageManager'
 import { logger } from '@/utils/Logger'
@@ -62,7 +63,7 @@ class BookmarksModule {
     try {
       const domain = new URL(url).hostname
       // Use Google's favicon service — works reliably for all domains
-      return `https://www.google.com/s2/favicons?domain=${domain}&sz=32`
+      return faviconUrl(domain, 32)
     } catch {
       return ''
     }

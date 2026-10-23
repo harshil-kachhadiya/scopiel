@@ -53,8 +53,22 @@ export function relativeLuminance(r: number, g: number, b: number): number {
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
 }
 
+/** Pick the text colour (dark or white) with the best contrast on an accent background. */
+export function onAccentColor(hex: string): string {
+  const m = hex.replace('#', '').match(/.{2}/g)
+  if (!m) return '#fff'
+  const [r, g, b] = m.map(v => {
+    const c = parseInt(v, 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  const L = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  // contrast vs white = 1.05/(L+.05); vs near-black = (L+.05)/.05 → switch where they are equal (~0.18)
+  return L > 0.18 ? '#0b1020' : '#ffffff'
+}
+
 export function applyPalette(palette: ColorPalette): void {
   const root = document.documentElement
+  root.style.setProperty('--color-on-accent', onAccentColor(palette.primary))
   root.style.setProperty('--color-accent-primary',   palette.primary)
   root.style.setProperty('--color-accent-secondary', palette.secondary)
   root.style.setProperty('--color-accent-glow',      palette.glow)

@@ -1,5 +1,6 @@
 import { historyModule } from '@/modules/history'
 import { icon } from '@/utils/icons'
+import { faviconImg, hydrateFavicons } from '@/utils/domHelpers'
 import { ChevronLeft, Globe, Clock, Flame, Inbox } from 'lucide'
 
 type Site = { url: string; title: string; domain: string; favicon: string; visitCount: number; lastVisit: number }
@@ -64,9 +65,7 @@ export class HistoryPanel {
       </div>
     `
     this.wireBack()
-    this.el.querySelectorAll<HTMLImageElement>('.history-site-row__icon').forEach(img => {
-      img.addEventListener('error', () => { img.style.visibility = 'hidden' }, { once: true })
-    })
+    hydrateFavicons(this.el)
   }
 
   private empty(msg: string): string {
@@ -87,7 +86,7 @@ export class HistoryPanel {
     return `
       <a class="history-site-row" href="${site.url}" target="_blank"
          rel="noopener noreferrer" aria-label="${site.title}">
-        <img class="history-site-row__icon" src="${site.favicon}" alt="" aria-hidden="true" />
+        ${faviconImg(site.domain, site.title, 'history-site-row__icon', 64)}
         <div class="history-site-row__info">
           <span class="history-site-row__title">${site.title}</span>
           <span class="history-site-row__domain">${site.domain}</span>

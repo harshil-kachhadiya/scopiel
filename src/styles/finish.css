@@ -194,3 +194,72 @@
 .user-avatar__signin:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .user-avatar__signin .icon { flex-shrink: 0; }
 @media (prefers-reduced-motion: reduce) { .user-avatar__signin::before { display: none; } }
+
+/* ─── Default site icon (no favicon available) ─── */
+.fav-fallback--default {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--color-accent-primary) 88%, #fff) 0%, var(--color-accent-primary) 55%, color-mix(in srgb, var(--color-accent-primary) 60%, #000) 100%) !important;
+  color: rgba(255,255,255,.96);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -6px 12px rgba(0,0,0,.14);
+}
+.fav-fallback--default svg { width: 58%; height: 58%; filter: drop-shadow(0 1px 1px rgba(0,0,0,.25)); }
+
+/* ─── "Add" shortcut tile ─── */
+.quick-links__add {
+  width: var(--ql-tile); height: auto; min-width: 0;
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-2);
+  padding: var(--space-3) var(--space-2);
+  background: color-mix(in srgb, var(--glass-bg) 55%, transparent);
+  border: 1.5px dashed var(--color-border-hover); border-radius: var(--radius-lg);
+  color: var(--color-text-secondary); cursor: pointer;
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  transition: transform var(--transition-normal), border-color var(--transition-fast), background var(--transition-fast), color var(--transition-fast);
+}
+.quick-links__add-icon {
+  width: var(--ql-icon); height: var(--ql-icon); flex: none; border-radius: var(--radius-md);
+  display: grid; place-items: center;
+  background: var(--color-bg-surface); border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+  transition: background var(--transition-fast), color var(--transition-fast), transform var(--transition-normal), border-color var(--transition-fast);
+}
+.quick-links__add-icon svg { width: 22px; height: 22px; padding: 0; background: none; }
+.quick-links__add-label { font-size: 12px; font-weight: 550; line-height: 1.2; }
+.quick-links__add::after { content: none; }
+.quick-links__add:hover {
+  transform: translateY(-4px); color: var(--color-text-primary);
+  border-color: color-mix(in srgb, var(--color-accent-primary) 70%, transparent); border-style: dashed;
+  background: var(--color-bg-surface);
+}
+.quick-links__add:hover .quick-links__add-icon {
+  background: color-mix(in srgb, var(--color-accent-primary) 22%, var(--color-bg-surface));
+  border-color: color-mix(in srgb, var(--color-accent-primary) 55%, transparent);
+  color: var(--color-accent-secondary); transform: rotate(90deg);
+}
+.quick-links__add:active { transform: translateY(-1px) scale(.97); }
+.quick-links__add:focus-visible { outline: 2px solid var(--color-accent-primary); outline-offset: 3px; }
+
+/* ─── Text on accent-coloured controls: auto dark/white for readable contrast ─── */
+:root { --color-on-accent: #fff; }
+.btn--primary, .btn--primary .icon,
+.user-avatar__signin, .user-avatar__signin .icon,
+.todo-add__submit, .todo-add__submit .icon,
+.todo-check--done,
+.wp-theme-tab--active, .wp-cat-pill--active,
+.pricing-card--selected .pricing-card__radio,
+.search-bar--has-text .search-submit, .search-bar:focus-within .search-submit,
+.auth-brand__mark, .paywall-logo__mark,
+.quick-links__add:hover .quick-links__add-icon {
+  color: var(--color-on-accent) !important;
+}
+.user-avatar__signin { text-shadow: none; }
+.btn--primary { font-weight: 650; }
+.btn--primary:hover:not(:disabled) { filter: brightness(1.05); }
+
+/* ─── Notes drawer: readable names, clear icons ─── */
+.note-row, .folder-row { color: var(--color-text-primary); }
+.note-row__title, .folder-row__name { color: var(--color-text-primary); font-weight: 560; }
+.note-row__icon { color: var(--color-text-secondary); }
+.folder-row__icon { color: var(--color-accent-secondary); }
+.folder-empty { color: var(--color-text-secondary); }
+.note-row:hover, .folder-row:hover { background: var(--color-bg-surface-hover); }
+.folder-row__actions .btn--icon, .note-row__del, .folder-chevron { color: var(--color-text-secondary); }
+.folder-row__actions .btn--icon:hover { color: var(--color-text-primary); }

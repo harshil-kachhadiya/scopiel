@@ -408,6 +408,10 @@ export class App {
   private registerClickOutside(): void {
     document.addEventListener('click', (e) => {
       const target = e.target as HTMLElement
+      // Panels re-render on click (Pause, Add task…), detaching the clicked node before this
+      // handler runs. The event path is captured at dispatch, so it still includes the panel.
+      const path = e.composedPath()
+      const within = (el: Element | null | undefined): boolean => !!el && path.includes(el)
 
       // Close drawers if click is outside them and not on their trigger buttons
       const drawerMap: Record<string, string> = {
@@ -415,14 +419,15 @@ export class App {
         'productivity-drawer': 'todo-btn',
       }
       // If click is inside a floating note card OR any modal, never close any drawer
-      const insideNoteCard = !!target.closest('.note-card-overlay, .modal-overlay, .ql-modal-overlay, .ua-dropdown, .search-engine-dropdown, .ctx-menu, .bookmark-ctx-menu, .ql-ctx')
+      const OVERLAY_SEL = '.note-card-overlay, .modal-overlay, .ql-modal-overlay, .ua-dropdown, .search-engine-dropdown, .ctx-menu, .bookmark-ctx-menu, .ql-ctx'
+      const insideNoteCard = path.some(n => n instanceof Element && n.matches(OVERLAY_SEL))
 
       for (const [drawerId, btnId] of Object.entries(drawerMap)) {
         if (insideNoteCard) continue                              // ← fix
         const drawer = document.getElementById(drawerId)
         if (!drawer?.classList.contains('drawer--open')) continue
         const btn = document.getElementById(btnId)
-        if (!drawer.contains(target) && !btn?.contains(target)) {
+        if (!within(drawer) && !within(btn)) {
           this.closeDrawer(drawerId)
         }
       }
@@ -431,7 +436,7 @@ export class App {
       const hist = document.getElementById('history-panel')
       if (hist?.classList.contains('history-panel--open')) {
         const histBtn = document.getElementById('history-btn')
-        if (!hist.contains(target) && !histBtn?.contains(target)) {
+        if (!within(hist) && !within(histBtn)) {
           hist.classList.remove('history-panel--open')
           hist.hidden = true
         }
@@ -440,7 +445,8 @@ export class App {
       // ── Edge zones — left 20% opens notes, right 20% opens tasks ──────────
       // Only trigger when clicking on background (not on any interactive element)
       const isInteractive = target.closest(INTERACTIVE_SELECTOR) || !!document.querySelector('.modal-overlay')
-      if (!isInteractive) {
+      const inPanel = path.some(n => n instanceof Element && n.matches('.drawer, .history-panel'))
+      if (!isInteractive && !inPanel) {
         const xRatio = e.clientX / window.innerWidth
         const yRatio = e.clientY / window.innerHeight
 
