@@ -92,7 +92,8 @@ class WallpaperAdaptive {
       return
     }
 
-    const cached = storageManager.get<Record<string, Profile>>(CACHE_KEY) ?? {}
+    const cacheable = !url.startsWith('data:')
+    const cached = cacheable ? (storageManager.get<Record<string, Profile>>(CACHE_KEY) ?? {}) : {}
     if (cached[url]) { this.last = cached[url]; this.decide(this.last, entry.palette.isDark); this.publish(this.last) }
     else {
       // Provisional values from the palette so there is no flash of unreadable UI
@@ -109,11 +110,13 @@ class WallpaperAdaptive {
         this.last = p
         this.decide(p, entry.palette.isDark)
         this.publish(p)
-        const store = storageManager.get<Record<string, Profile>>(CACHE_KEY) ?? {}
-        const keys = Object.keys(store)
-        if (keys.length > 30) delete store[keys[0]]
-        store[url] = p
-        storageManager.set(CACHE_KEY, store)
+        if (cacheable) {
+          const store = storageManager.get<Record<string, Profile>>(CACHE_KEY) ?? {}
+          const keys = Object.keys(store)
+          if (keys.length > 30) delete store[keys[0]]
+          store[url] = p
+          storageManager.set(CACHE_KEY, store)
+        }
       } catch (e) {
         logger.debug('WallpaperAdaptive', 'canvas tainted — keeping palette estimate', e)
       }

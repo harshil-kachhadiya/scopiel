@@ -2,9 +2,10 @@ import { storageManager } from '@/utils/StorageManager'
 import { logger } from '@/utils/Logger'
 import { eventBus } from '@/utils/EventBus'
 import type { ColorPalette } from '@/types'
+import { userWallpapers } from '@/modules/userWallpapers'
 
 export type WallpaperTheme    = 'dark' | 'light'
-export type WallpaperCategory = 'gradient' | 'nature' | 'space' | 'city' | 'abstract' | 'art' | 'sky' | 'japan'
+export type WallpaperCategory = 'gradient' | 'nature' | 'space' | 'city' | 'abstract' | 'art' | 'sky' | 'japan' | 'anime' | 'samurai' | 'cars' | 'ethereal'
 
 export interface WallpaperEntry {
   id:         string
@@ -76,6 +77,9 @@ export const PRESETS: WallpaperEntry[] = [
   { id:'grad-sunlit', name:'Sunlit',      background:'radial-gradient(60% 55% at 85% 15%,rgba(253,224,71,0.50) 0%,transparent 70%),radial-gradient(60% 55% at 15% 85%,rgba(251,146,60,0.30) 0%,transparent 70%),linear-gradient(160deg,#fffbeb 0%,#fff7ed 100%)', thumb:'', palette:LIGHT('#b45309','#d97706','rgba(180,83,9,0.22)'), type:'preset', theme:'light', category:'gradient' },
 ]
 
+let themeApplyHook: ((e: WallpaperEntry) => void) | null = null
+export function onUserWallpaperRestored(fn: (e: WallpaperEntry) => void): void { themeApplyHook = fn }
+
 // ─── Module ───────────────────────────────────────────────────────────────────
 const KEY_WALLPAPER = 'scopiel_wallpaper'
 const IDB_STORE     = 'wallpapers' as const
@@ -90,7 +94,7 @@ class WallpaperModule {
     this.layerA = document.getElementById('wallpaper-a')!
     this.layerB = document.getElementById('wallpaper-b')!
     const saved = storageManager.get<{ id: string; type: string }>(KEY_WALLPAPER)
-    if (saved?.type === 'custom') this.loadCustomFromIDB()
+    if (saved?.type === 'custom') this.loadUserFromIDB(saved.id)
     else {
       const preset = saved ? (PRESETS.find(p => p.id === saved.id) ?? PRESETS[0]) : PRESETS[0]
       this.applyDirect(preset)
@@ -166,6 +170,19 @@ class WallpaperModule {
 
   private emit(entry: WallpaperEntry): void {
     eventBus.emit('wallpaper:changed', { id: entry.id, url: entry.background })
+  }
+
+  /** Apply any entry (used for the user's own uploads) and remember it. */
+  applyEntry(entry: WallpaperEntry): void {
+    this.crossfade(entry)
+    storageManager.set(KEY_WALLPAPER, { id: entry.id, type: entry.type })
+    this.emit(entry)
+  }
+
+  private async loadUserFromIDB(id: string): Promise<void> {
+    const entry = await userWallpapers.get(id)
+    if (entry) { this.applyDirect(entry); themeApplyHook?.(entry); return }
+    this.applyDirect(PRESETS[0])
   }
 
   /** The user's uploaded image, if one is stored on this device. */

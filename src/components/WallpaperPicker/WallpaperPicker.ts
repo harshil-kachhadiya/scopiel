@@ -2,10 +2,11 @@ import { wallpaperModule, PRESETS } from '@/modules/wallpaper'
 import { themeEngine } from '@/modules/themeEngine'
 import { storageManager } from '@/utils/StorageManager'
 import { savedWallpapers } from '@/modules/savedWallpapers'
+import { userWallpapers, UPLOAD_CATEGORIES } from '@/modules/userWallpapers'
 import { toastManager } from '@/utils/ToastManager'
 import { escapeHtml } from '@/utils/domHelpers'
 import { icon } from '@/utils/icons'
-import { X, Check, Upload, Search, Eye, ChevronDown, Image as ImageIcon } from 'lucide'
+import { X, Check, Upload, Search, Eye, ChevronDown, Image as ImageIcon, Trash2 } from 'lucide'
 import type { WallpaperTheme, WallpaperCategory, WallpaperEntry } from '@/modules/wallpaper'
 
 type CatFilter   = 'all' | 'featured' | WallpaperCategory
@@ -18,8 +19,11 @@ const MAX_RECENT = 16
 const CATEGORY_LABEL: Record<WallpaperCategory, string> = {
   space: 'Space', sky: 'Sky', nature: 'Nature', city: 'City', japan: 'Japan',
   abstract: 'Abstract', gradient: 'Gradients', art: 'Art',
+  anime: 'Anime', samurai: 'Samurai', cars: 'Cars', ethereal: 'Ethereal',
 }
-const CATEGORY_ORDER: WallpaperCategory[] = ['space', 'sky', 'nature', 'city', 'japan', 'abstract', 'gradient', 'art']
+const CATEGORY_ORDER: WallpaperCategory[] = ['anime', 'samurai', 'cars', 'ethereal', 'space', 'sky', 'nature', 'city', 'japan', 'abstract', 'art', 'gradient']
+/** Always shown, even before the first upload, so there is somewhere to add your own. */
+const ALWAYS_CHIPS: WallpaperCategory[] = ['anime']
 
 /** Hand-picked best-looking wallpapers, shown under "Featured". */
 const FEATURED = new Set([
@@ -37,8 +41,8 @@ function previewSrc(w: WallpaperEntry): string | null {
   return w.background.match(/url\("(.+?)"\)/)?.[1] ?? null
 }
 
-/** The library lists photos only — the offline gradients live in the Style panel as Starter wallpapers. */
-const LIBRARY = PRESETS.filter(p => p.category !== 'gradient')
+/** Built-in photos only — the offline gradients live in the Style panel as Starter wallpapers. */
+const BUILTIN = PRESETS.filter(p => p.category !== 'gradient')
 
 export class WallpaperPicker {
   private readonly overlay: HTMLElement
@@ -48,6 +52,8 @@ export class WallpaperPicker {
   private theme: ThemeFilter = 'all'
   private sort:  SortMode    = 'recent'
   private preview: HTMLElement | null = null
+  private library: WallpaperEntry[] = BUILTIN
+  private uploadCat: WallpaperCategory = 'anime'
 
   constructor() {
     this.overlay = document.createElement('div')
@@ -65,10 +71,17 @@ export class WallpaperPicker {
 
   open(): void {
     if (document.querySelector('.modal.wallpaper-picker')) return   // already open — never stack pickers
-    this.renderShell()
     document.body.appendChild(this.overlay)
-    requestAnimationFrame(() => this.overlay.classList.add('modal-overlay--visible'))
     document.addEventListener('keydown', this.escHandler, true)
+    void this.refreshLibrary().then(() => {
+      this.renderShell()
+      requestAnimationFrame(() => this.overlay.classList.add('modal-overlay--visible'))
+    })
+  }
+
+  /** Built-in photos + the user's own uploads. */
+  private async refreshLibrary(): Promise<void> {
+    this.library = [...(await userWallpapers.list()), ...BUILTIN]
   }
 
   close(): void {
@@ -122,11 +135,18 @@ export class WallpaperPicker {
       <div class="wpx__scroll"><div class="wpx__grid" id="wpx-grid"></div></div>
 
       <div class="wpx__foot">
-        <label class="btn btn--ghost wpx__upload" aria-label="Upload your own wallpaper">
-          ${icon(Upload, 16)}<span>Upload your own</span>
-          <input type="file" accept="image/*" id="wpx-upload" hidden />
+        <label class="wpx__upcat" data-tooltip="Where should new images go?">
+          <span>Add to</span>
+          <select id="wpx-upcat" aria-label="Category for uploaded images">
+            ${UPLOAD_CATEGORIES.map(c => `<option value="${c}" ${c === this.uploadCat ? 'selected' : ''}>${CATEGORY_LABEL[c]}</option>`).join('')}
+          </select>
+          ${icon(ChevronDown, 14)}
         </label>
-        <span class="wpx__hint">JPG, PNG or WebP · up to 10 MB · your images stay on this device</span>
+        <label class="btn btn--ghost wpx__upload" aria-label="Upload your own wallpapers">
+          ${icon(Upload, 16)}<span>Upload images</span>
+          <input type="file" accept="image/*" id="wpx-upload" multiple hidden />
+        </label>
+        <span class="wpx__hint">JPG, PNG or WebP · select several at once · stays on this device</span>
       </div>
     `
 
@@ -141,15 +161,26 @@ export class WallpaperPicker {
     const sort = this.panel.querySelector<HTMLSelectElement>('#wpx-sort')!
     sort.addEventListener('change', () => { this.sort = sort.value as SortMode; this.renderGrid() })
 
+    const upcat = this.panel.querySelector<HTMLSelectElement>('#wpx-upcat')!
+    upcat.addEventListener('change', () => { this.uploadCat = upcat.value as WallpaperCategory })
+
     this.panel.querySelector<HTMLInputElement>('#wpx-upload')!.addEventListener('change', async (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0]
-      if (!file) return
-      if (file.size > 10 * 1024 * 1024) { toastManager.warning('Image too large — max 10MB.'); return }
-      try {
-        await wallpaperModule.setCustom(file)
-        toastManager.success('Wallpaper updated.')
-        this.close()
-      } catch { toastManager.error('Failed to set wallpaper.') }
+      const input = e.target as HTMLInputElement
+      const files = [...(input.files ?? [])]
+      input.value = ''
+      if (!files.length) return
+      let added = 0
+      for (const file of files) {
+        if (file.size > 10 * 1024 * 1024) { toastManager.warning(`${file.name} is over 10MB — skipped.`); continue }
+        try { await userWallpapers.add(file, this.uploadCat); added++ }
+        catch (err) { toastManager.error(err instanceof Error ? err.message : 'Could not add that image.') }
+      }
+      if (!added) return
+      await this.refreshLibrary()
+      this.cat = this.uploadCat
+      this.theme = 'all'
+      this.syncControls(); this.renderGrid()
+      toastManager.success(added === 1 ? 'Added to your wallpapers.' : `${added} wallpapers added.`)
     })
 
     this.syncControls()
@@ -159,8 +190,8 @@ export class WallpaperPicker {
 
   /** Category chips + segmented control reflect the current filters. */
   private syncControls(): void {
-    const themed = LIBRARY.filter(p => this.theme === 'all' || p.theme === this.theme)
-    const present = new Set(themed.map(p => p.category))
+    const themed = this.library.filter(p => this.theme === 'all' || p.theme === this.theme)
+    const present = new Set<WallpaperCategory>([...themed.map(p => p.category), ...ALWAYS_CHIPS])
     const chips: { key: CatFilter; label: string }[] = [
       { key: 'all', label: 'All' },
       { key: 'featured', label: 'Featured' },
@@ -186,7 +217,7 @@ export class WallpaperPicker {
   // ─── Grid ────────────────────────────────────────────────────────────────────
 
   private filtered(): WallpaperEntry[] {
-    let list = LIBRARY.filter(p =>
+    let list = this.library.filter(p =>
       (this.theme === 'all' || p.theme === this.theme) &&
       (this.cat === 'all' || (this.cat === 'featured' ? FEATURED.has(p.id) : p.category === this.cat)) &&
       (!this.query || p.name.toLowerCase().includes(this.query) || CATEGORY_LABEL[p.category].toLowerCase().includes(this.query) || p.theme.includes(this.query)),
@@ -204,7 +235,7 @@ export class WallpaperPicker {
     const grid = this.panel.querySelector<HTMLElement>('#wpx-grid')!
     const list = this.filtered()
     grid.innerHTML = list.length === 0
-      ? `<div class="empty-state wpx__empty"><div class="empty-state__icon">${icon(ImageIcon, 26)}</div><p>No wallpapers match “${escapeHtml(this.query || this.cat)}”.</p></div>`
+      ? this.emptyState()
       : list.map(w => this.tile(w)).join('')
 
     grid.querySelectorAll<HTMLImageElement>('.wpx__img').forEach(img => {
@@ -217,7 +248,31 @@ export class WallpaperPicker {
       tile.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.wpx__eye')) return; void apply() })
       tile.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === tile) { e.preventDefault(); void apply() } })
       tile.querySelector('.wpx__eye')?.addEventListener('click', (e) => { e.stopPropagation(); this.openPreview(id) })
+      tile.querySelector('.wpx__del')?.addEventListener('click', async (e) => {
+        e.stopPropagation()
+        await userWallpapers.remove(id)
+        savedWallpapers.remove(id)
+        if (wallpaperModule.getCurrent().id === id) { await wallpaperModule.setPreset(PRESETS[0]); themeEngine.applyForWallpaper(PRESETS[0]) }
+        await this.refreshLibrary()
+        this.syncControls(); this.renderGrid()
+        toastManager.info('Wallpaper deleted')
+      })
     })
+    grid.querySelector('#wpx-empty-upload')?.addEventListener('click', () => {
+      const sel = this.panel.querySelector<HTMLSelectElement>('#wpx-upcat')
+      if (sel && UPLOAD_CATEGORIES.includes(this.cat as WallpaperCategory)) { sel.value = this.cat; this.uploadCat = this.cat as WallpaperCategory }
+      this.panel.querySelector<HTMLInputElement>('#wpx-upload')?.click()
+    })
+  }
+
+  private emptyState(): string {
+    const label = this.cat !== 'all' && this.cat !== 'featured' ? CATEGORY_LABEL[this.cat] : ''
+    const own = !this.query && label && UPLOAD_CATEGORIES.includes(this.cat as WallpaperCategory)
+    return own
+      ? `<div class="empty-state wpx__empty"><div class="empty-state__icon">${icon(ImageIcon, 26)}</div>
+           <p><b>No ${escapeHtml(label)} wallpapers yet.</b><br/>Upload your own images — pick several at once. They stay on this device.</p>
+           <button type="button" class="btn btn--primary" id="wpx-empty-upload">${icon(Upload, 16)} Upload ${escapeHtml(label)} images</button></div>`
+      : `<div class="empty-state wpx__empty"><div class="empty-state__icon">${icon(ImageIcon, 26)}</div><p>No wallpapers match “${escapeHtml(this.query || this.cat)}”.</p></div>`
   }
 
   private tile(w: WallpaperEntry): string {
@@ -231,18 +286,20 @@ export class WallpaperPicker {
         ${media}
         <span class="wpx__shade"></span>
         <span class="wpx__name">${escapeHtml(w.name)}</span>
+        ${w.type === 'custom' ? `<button type="button" class="wpx__del" aria-label="Delete ${escapeHtml(w.name)}" data-tooltip="Delete">${icon(Trash2, 16)}</button>` : ''}
         <button type="button" class="wpx__eye" aria-label="Preview ${escapeHtml(w.name)}" data-tooltip="Preview">${icon(Eye, 17)}</button>
         <span class="wpx__check">${icon(Check, 14, { stroke: 3 })}</span>
       </div>`
   }
 
   private async apply(id: string): Promise<void> {
-    const preset = PRESETS.find(p => p.id === id)
+    const preset = this.library.find(p => p.id === id)
     if (!preset) return
-    await wallpaperModule.setPreset(preset)
+    if (preset.type === 'custom') wallpaperModule.applyEntry(preset)
+    else await wallpaperModule.setPreset(preset)
     themeEngine.applyForWallpaper(preset)
     pushRecent(id)
-    if (preset.category !== 'gradient') savedWallpapers.add(id)
+    if (preset.type !== 'custom' && preset.category !== 'gradient') savedWallpapers.add(id)
     this.panel.querySelectorAll<HTMLElement>('.wpx__tile').forEach(t => {
       const on = t.dataset.id === id
       t.classList.toggle('is-active', on)
@@ -253,7 +310,7 @@ export class WallpaperPicker {
   // ─── Full-size preview ───────────────────────────────────────────────────────
 
   private openPreview(id: string): void {
-    const w = PRESETS.find(p => p.id === id)
+    const w = this.library.find(p => p.id === id)
     if (!w) return
     this.closePreview()
     const src = previewSrc(w)

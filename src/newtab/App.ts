@@ -1,5 +1,5 @@
 import { authModule } from '@/modules/auth'
-import { wallpaperModule } from '@/modules/wallpaper'
+import { wallpaperModule, onUserWallpaperRestored } from '@/modules/wallpaper'
 import { themeEngine } from '@/modules/themeEngine'
 import { wallpaperAdaptive } from '@/modules/wallpaperAdaptive'
 import { bookmarksModule } from '@/modules/bookmarks'
@@ -62,6 +62,7 @@ export class App {
     this.hydrateStaticIcons()
 
     // 1. Wallpaper + theme first — prevents FOUC
+    onUserWallpaperRestored((e) => { themeEngine.applyForWallpaper(e); wallpaperAdaptive.apply(e) })
     wallpaperModule.init()
     themeEngine.init()
     themeEngine.applyForWallpaper(wallpaperModule.getCurrent())

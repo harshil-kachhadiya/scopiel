@@ -1,6 +1,7 @@
 import { wallpaperModule, PRESETS } from '@/modules/wallpaper'
 import { themeEngine } from '@/modules/themeEngine'
 import { savedWallpapers } from '@/modules/savedWallpapers'
+import { userWallpapers } from '@/modules/userWallpapers'
 import { toastManager } from '@/utils/ToastManager'
 import { escapeHtml } from '@/utils/domHelpers'
 import { icon } from '@/utils/icons'
@@ -27,7 +28,7 @@ class StylePanel {
   private readonly el: HTMLElement
   private variant: WallpaperTheme
   private collapsed = new Set<string>()
-  private custom: WallpaperEntry | null = null
+  private uploads: WallpaperEntry[] = []
 
   constructor(private readonly anchor: HTMLElement) {
     this.variant = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
@@ -38,7 +39,7 @@ class StylePanel {
   }
 
   async open(): Promise<void> {
-    this.custom = await wallpaperModule.getCustom()
+    this.uploads = await userWallpapers.list()
     this.render()
     document.body.appendChild(this.el)
     this.position()
@@ -80,7 +81,7 @@ class StylePanel {
     const saved = savedWallpapers.ids()
       .map(id => PRESETS.find(p => p.id === id))
       .filter((p): p is WallpaperEntry => !!p && p.theme === this.variant)
-    return this.custom && this.variant === 'dark' ? [this.custom, ...saved] : saved
+    return [...this.uploads.filter(u => u.theme === this.variant), ...saved]
   }
   private starters(): WallpaperEntry[] {
     return PRESETS.filter(p => p.category === 'gradient' && p.theme === this.variant)
@@ -131,7 +132,7 @@ class StylePanel {
       <div class="sp-foot">
         <label class="btn btn--ghost sp-foot__btn" aria-label="Upload a wallpaper">
           ${icon(Upload, 16)}<span>Upload Wallpaper</span>
-          <input type="file" accept="image/*" id="sp-upload" hidden />
+          <input type="file" accept="image/*" id="sp-upload" multiple hidden />
         </label>
         <button type="button" class="btn btn--ghost sp-foot__btn" id="sp-more">${icon(Images, 16)}<span>More Wallpapers</span></button>
       </div>`
@@ -162,8 +163,11 @@ class StylePanel {
       b.addEventListener('click', async (e) => {
         e.stopPropagation()
         const id = b.dataset.del!
-        if (id === 'custom') { await wallpaperModule.removeCustom(); this.custom = null }
-        else savedWallpapers.remove(id)
+        if (this.uploads.some(u => u.id === id)) {
+          await userWallpapers.remove(id)
+          this.uploads = await userWallpapers.list()
+          if (wallpaperModule.getCurrent().id === id) { await wallpaperModule.setPreset(PRESETS[0]); themeEngine.applyForWallpaper(PRESETS[0]) }
+        } else savedWallpapers.remove(id)
         toastManager.info('Removed from your wallpapers')
         this.render()
       })
@@ -174,15 +178,22 @@ class StylePanel {
     })
 
     this.el.querySelector<HTMLInputElement>('#sp-upload')!.addEventListener('change', async (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0]
-      if (!file) return
-      if (file.size > 10 * 1024 * 1024) { toastManager.warning('Image too large — max 10MB.'); return }
-      try {
-        await wallpaperModule.setCustom(file)
-        this.custom = await wallpaperModule.getCustom()
-        toastManager.success('Wallpaper updated.')
-        this.render()
-      } catch { toastManager.error('Failed to set wallpaper.') }
+      const input = e.target as HTMLInputElement
+      const files = [...(input.files ?? [])]
+      input.value = ''
+      let last: WallpaperEntry | null = null
+      for (const file of files) {
+        if (file.size > 10 * 1024 * 1024) { toastManager.warning(`${file.name} is over 10MB — skipped.`); continue }
+        try { last = await userWallpapers.add(file, 'art') }
+        catch (err) { toastManager.error(err instanceof Error ? err.message : 'Could not add that image.') }
+      }
+      if (!last) return
+      this.uploads = await userWallpapers.list()
+      this.variant = last.theme
+      wallpaperModule.applyEntry(last)
+      themeEngine.applyForWallpaper(last)
+      toastManager.success(files.length > 1 ? `${files.length} wallpapers added.` : 'Wallpaper updated.')
+      this.render()
     })
 
     this.el.querySelector('#sp-more')!.addEventListener('click', async () => {
@@ -193,9 +204,10 @@ class StylePanel {
   }
 
   private async choose(id: string): Promise<void> {
-    if (id === 'custom') {
-      const entry = await wallpaperModule.useCustom()
-      if (entry) themeEngine.applyForWallpaper(entry)
+    const own = this.uploads.find(u => u.id === id)
+    if (own) {
+      wallpaperModule.applyEntry(own)
+      themeEngine.applyForWallpaper(own)
     } else {
       const preset = PRESETS.find(p => p.id === id)
       if (!preset) return

@@ -110,3 +110,17 @@
 .wpx-preview__bar span { font-size: 13px; opacity: .8; }
 .wpx-preview__btns { display: flex; gap: 10px; }
 .wpx-preview__btns .btn--ghost { background: rgba(10,12,20,.55); color: #fff; border-color: rgba(255,255,255,.28); }
+
+/* ─── User uploads: delete button, category picker ─── */
+.wpx__del { position: absolute; right: 52px; bottom: 10px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); background: rgba(10,12,20,.55); color: #fff; cursor: pointer; backdrop-filter: blur(8px); opacity: 0; transform: scale(.9); transition: opacity var(--transition-normal), transform var(--transition-normal), background var(--transition-fast); }
+.wpx__tile:hover .wpx__del, .wpx__tile:focus-within .wpx__del { opacity: 1; transform: none; }
+.wpx__del:hover { background: rgba(220,38,38,.85); }
+.wpx__upcat { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px 0 14px; border-radius: 13px; border: 1px solid var(--color-border); background: var(--color-bg-surface); color: var(--color-text-secondary); font: 600 13px var(--font-body); cursor: pointer; }
+.wpx__upcat select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: var(--color-text-primary); font: 650 13.5px var(--font-body); padding-right: 16px; cursor: pointer; outline: 0; }
+.wpx__upcat select option { background: #181a26; color: #eef; }
+.wpx__upcat .icon { position: absolute; right: 10px; pointer-events: none; }
+.wpx__upcat:hover { border-color: var(--color-border-hover); }
+.wpx__foot { flex-wrap: wrap; }
+.wpx__empty { display: grid; justify-items: center; gap: 12px; text-align: center; color: var(--color-text-secondary); line-height: 1.55; }
+.wpx__empty p { margin: 0; max-width: 360px; }
+.wpx__empty b { color: var(--color-text-primary); }
