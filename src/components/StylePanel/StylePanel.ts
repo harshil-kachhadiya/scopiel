@@ -186,6 +186,7 @@ class StylePanel {
     })
 
     this.el.querySelector('#sp-more')!.addEventListener('click', async () => {
+      this.close()                                   // the big library replaces this small panel
       const { WallpaperPicker } = await import('@/components/WallpaperPicker/WallpaperPicker')
       new WallpaperPicker().open()
     })

@@ -105,9 +105,9 @@ export class WallpaperPicker {
         <div class="wpx__chips" id="wpx-chips" role="tablist" aria-label="Categories"></div>
         <div class="wpx__tools">
           <div class="wpx__seg" role="group" aria-label="Brightness">
-            <button type="button" data-theme="all">Both</button>
-            <button type="button" data-theme="dark">Dark</button>
-            <button type="button" data-theme="light">Light</button>
+            <button type="button" data-bright="all">Both</button>
+            <button type="button" data-bright="dark">Dark</button>
+            <button type="button" data-bright="light">Light</button>
           </div>
           <label class="wpx__sort">
             <select id="wpx-sort" aria-label="Sort">
@@ -135,8 +135,8 @@ export class WallpaperPicker {
 
     this.panel.querySelector('.wpx__close')!.addEventListener('click', () => this.close())
 
-    this.panel.querySelectorAll<HTMLButtonElement>('.wpx__seg [data-theme]').forEach(b => {
-      b.addEventListener('click', () => { this.theme = b.dataset.theme as ThemeFilter; this.syncControls(); this.renderGrid() })
+    this.panel.querySelectorAll<HTMLButtonElement>('.wpx__seg [data-bright]').forEach(b => {
+      b.addEventListener('click', () => { this.theme = b.dataset.bright as ThemeFilter; this.syncControls(); this.renderGrid() })
     })
     const sort = this.panel.querySelector<HTMLSelectElement>('#wpx-sort')!
     sort.addEventListener('change', () => { this.sort = sort.value as SortMode; this.renderGrid() })
@@ -176,8 +176,8 @@ export class WallpaperPicker {
       b.addEventListener('click', () => { this.cat = b.dataset.cat as CatFilter; this.syncControls(); this.renderGrid() })
     })
 
-    this.panel.querySelectorAll<HTMLButtonElement>('.wpx__seg [data-theme]').forEach(b => {
-      const on = b.dataset.theme === this.theme
+    this.panel.querySelectorAll<HTMLButtonElement>('.wpx__seg [data-bright]').forEach(b => {
+      const on = b.dataset.bright === this.theme
       b.classList.toggle('is-on', on)
       b.setAttribute('aria-pressed', String(on))
     })
