@@ -18,62 +18,16 @@ export interface SearchEngine {
   dbId?:       string
 }
 
-export const SEARCH_ENGINES: SearchEngine[] = [
-  {
-    id: 'google', name: 'Google',
-    searchUrl:  'https://www.google.com/search?q=',
-    suggestUrl: (q) => `https://suggestqueries.google.com/complete/search?client=chrome&q=${encodeURIComponent(q)}`,
-    icon: 'G',
-  },
-  {
-    id: 'gitLab', name: 'GitLab',
-    searchUrl:  'https://gitlab.com/search?scope=project&search=',
-    suggestUrl: null,
-    icon: 'GL',
-  },
-  {
-    id: 'chatgpt', name: 'ChatGPT',
-    searchUrl:  'https://chatgpt.com/?prompt=',
-    suggestUrl: null,
-    icon: 'AI',
-  },
-  {
-    id: 'claude', name: 'Claude',
-    searchUrl:  'https://claude.ai/new?q=',
-    suggestUrl: null,
-    icon: 'C',
-  },
-  {
-    id: 'youtube', name: 'YouTube',
-    searchUrl:  'https://www.youtube.com/results?search_query=',
-    suggestUrl: (q) => `https://suggestqueries.google.com/complete/search?client=youtube&ds=yt&q=${encodeURIComponent(q)}`,
-    icon: 'YT',
-  },
-  {
-    id: 'github', name: 'GitHub',
-    searchUrl:  'https://github.com/search?q=',
-    suggestUrl: null,
-    icon: 'GH',
-  },
-  {
-    id: 'linkedin', name: 'LinkedIn',
-    searchUrl:  'https://www.linkedin.com/search/results/all/?keywords=',
-    suggestUrl: null,
-    icon: 'in',
-  },
-  {
-    id: 'bing', name: 'Bing',
-    searchUrl:  'https://www.bing.com/search?q=',
-    suggestUrl: (q) => `https://suggestqueries.google.com/complete/search?client=chrome&q=${encodeURIComponent(q)}`,
-    icon: 'B',
-  },
-  {
-    id: 'duckduckgo', name: 'DuckDuckGo',
-    searchUrl:  'https://duckduckgo.com/?q=',
-    suggestUrl: (q) => `https://duckduckgo.com/ac/?q=${encodeURIComponent(q)}&type=list`,
-    icon: 'D',
-  },
-]
+/**
+ * There are no built-in engines: the user adds their own.
+ * This single Google entry is only a silent fallback so search still works while the list is empty.
+ */
+export const FALLBACK_ENGINE: SearchEngine = {
+  id: 'google', name: 'Google',
+  searchUrl:  'https://www.google.com/search?q=',
+  suggestUrl: (q) => `https://suggestqueries.google.com/complete/search?client=chrome&q=${encodeURIComponent(q)}`,
+  icon: 'G',
+}
 
 const KEY_ENGINE         = 'scopiel_search_engine'
 const KEY_NEWTAB         = 'scopiel_search_newtab'
@@ -103,7 +57,7 @@ export class SearchBar {
   private disposeEngineDropdown: (() => void) | null = null
 
   constructor() {
-    this.engine  = SEARCH_ENGINES.find(e => e.id === storageManager.get<string>(KEY_ENGINE)) ?? SEARCH_ENGINES[0]
+    this.engine  = this.allEngines().find(e => e.id === storageManager.get<string>(KEY_ENGINE)) ?? this.allEngines()[0]
     this.openNew = storageManager.get<boolean>(KEY_NEWTAB) ?? false
 
     this.wrap = document.createElement('div')
@@ -151,7 +105,7 @@ export class SearchBar {
       if (found) {
         this.engine = found
       } else {
-        this.engine = SEARCH_ENGINES[0]
+        this.engine = this.allEngines()[0]
         storageManager.set(KEY_ENGINE, this.engine.id)
       }
     }
@@ -159,8 +113,9 @@ export class SearchBar {
     this.render()
   }
 
+  /** The user's own engines; the silent Google fallback only while there are none. */
   private allEngines(): SearchEngine[] {
-    return [...SEARCH_ENGINES, ...this.customList]
+    return this.customList.length ? this.customList : [FALLBACK_ENGINE]
   }
 
   private getPinnedIds(): string[] {
@@ -503,6 +458,7 @@ export class SearchBar {
     dd.innerHTML = `
       <div class="search-engine-dropdown__header">Search engine</div>
       <div class="search-engine-dropdown__list">${engineRows}</div>
+      ${this.customList.length === 0 ? `<p class="search-engine-empty">No engines of your own yet. Searching with Google until you add one.</p>` : ''}
       <div class="search-engine-dropdown__divider"></div>
       <button class="search-add-engine-btn ${!canAddMore ? 'search-add-engine-btn--disabled' : ''}"
               id="add-engine-btn" type="button"
@@ -570,7 +526,7 @@ export class SearchBar {
         this.customList = this.customList.filter(ce => ce.dbId !== dbId)
         // If the removed engine was active, reset to Google
         if (this.engine.dbId === dbId) {
-          this.engine = SEARCH_ENGINES[0]
+          this.engine = this.allEngines()[0]
           storageManager.set(KEY_ENGINE, this.engine.id)
         }
         // Remove from pinned if pinned
@@ -729,6 +685,7 @@ export class SearchBar {
       }
 
       this.customList.push(engine)
+      if (this.engine.id === FALLBACK_ENGINE.id) { this.engine = engine; storageManager.set(KEY_ENGINE, engine.id) }
       close()
       toastManager.success(`"${name}" added.`)
       this.render()
