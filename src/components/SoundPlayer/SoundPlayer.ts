@@ -85,20 +85,16 @@ export class SoundPlayer {
     })
 
     this.el.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach(btn => {
-      btn.addEventListener('click', async () => {
+      btn.addEventListener('click', () => {
         const id = btn.dataset.preset!
         if (id === 'stop') {
           soundModule.stop()
         } else {
           try {
-            btn.style.opacity = '0.5'
-            await soundModule.play(id)
+            soundModule.play(id)   // synchronous now — no await needed
           } catch {
-            // Show error in pill
             const label = this.el.querySelector('.sound-pill__label')
             if (label) label.textContent = 'Audio unavailable'
-          } finally {
-            btn.style.opacity = ''
           }
         }
         this.expanded = false

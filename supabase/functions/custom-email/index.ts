@@ -23,19 +23,6 @@ serve(async (req: Request) => {
     return new Response('Method not allowed', { status: 405 })
   }
 
-  // ── Verify authorization token (if HOOK_SECRET is set) ─────────────────────
-  if (HOOK_SECRET) {
-    const authHeader = req.headers.get('authorization') ?? ''
-    const token      = authHeader.replace(/^Bearer\s+/i, '').trim()
-    if (token !== HOOK_SECRET) {
-      console.error('[custom-email] Unauthorized — token mismatch')
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json' },
-      })
-    }
-  }
-
   try {
     const payload = await req.json()
     const { user, email_data } = payload

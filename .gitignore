@@ -4,10 +4,6 @@
 # Build output (Chrome Extension dist)
 /dist
 
-# Next.js (legacy — not used by the extension build)
-/.next/
-/out/
-/build
 
 # Environment variables — never commit
 .env
@@ -36,3 +32,9 @@ yarn-error.log*
 # Misc
 *.pem
 .vercel
+
+# Supabase CLI local state
+supabase/.temp/
+
+# Claude local settings
+.claude/settings.local.json
