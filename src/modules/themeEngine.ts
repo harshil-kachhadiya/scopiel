@@ -16,7 +16,9 @@ class ThemeEngine {
   private measuredDark: boolean | null = null
 
   init(): void {
-    this.mode = storageManager.get<ThemeMode>(KEY_THEME) ?? 'auto'
+    // The manual toggle was removed: the theme always follows the wallpaper's brightness.
+    this.mode = 'auto'
+    storageManager.set(KEY_THEME, 'auto')
 
     const savedPalette = storageManager.get<ColorPalette>(KEY_PALETTE)
     if (savedPalette) applyPalette(savedPalette)

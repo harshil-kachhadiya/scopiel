@@ -117,7 +117,7 @@ export class UserAvatar {
       const rect = triggerBtn.getBoundingClientRect()
       const width = dropdown.offsetWidth
       const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12))
-      dropdown.style.cssText = `position:fixed;left:${left}px;bottom:${window.innerHeight - rect.top + 12}px;z-index:400;`
+      dropdown.style.cssText = `position:fixed;left:${left}px;top:${rect.bottom + 12}px;z-index:400;`
       requestAnimationFrame(() => dropdown.classList.add('ua-dropdown--open'))
       dropdown.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
 

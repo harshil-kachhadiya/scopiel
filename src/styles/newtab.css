@@ -545,7 +545,7 @@
 .ua-dropdown {
   width: 288px; padding: 8px; overflow: hidden; border-radius: var(--radius-lg);
   background: var(--popover-bg);
-  opacity: 0; transform: translateY(6px) scale(0.98); transform-origin: bottom right;
+  opacity: 0; transform: translateY(-6px) scale(0.98); transform-origin: top right;
   transition: opacity var(--transition-fast), transform var(--transition-normal);
 }
 .ua-dropdown--open { opacity: 1; transform: none; }

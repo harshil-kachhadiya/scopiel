@@ -10,7 +10,6 @@ import { storageManager } from '@/utils/StorageManager'
 import { logger } from '@/utils/Logger'
 import { ClockWidget } from '@/components/ClockWidget/ClockWidget'
 import { WeatherWidget } from '@/components/WeatherWidget/WeatherWidget'
-import { ThemeToggle } from '@/components/ThemeToggle/ThemeToggle'
 import { BookmarkStrip } from '@/components/BookmarkStrip/BookmarkStrip'
 import { TodoPanel } from '@/components/TodoPanel/TodoPanel'
 import { PomodoroWidget } from '@/components/PomodoroWidget/PomodoroWidget'
@@ -76,7 +75,6 @@ export class App {
     this.mountSearch()
     this.mountClock()
     this.mountWeather()
-    this.mountThemeToggle()
     this.wireSettingsButton()
 
     // 3. Sync + Auth (non-blocking)
@@ -129,12 +127,6 @@ export class App {
     const mount = document.getElementById('weather-mount')
     if (!mount) return
     new WeatherWidget().mount(mount)
-  }
-
-  private mountThemeToggle(): void {
-    const mount = document.getElementById('theme-toggle-mount')
-    if (!mount) return
-    new ThemeToggle().mount(mount)
   }
 
   private mountBookmarks(): void {

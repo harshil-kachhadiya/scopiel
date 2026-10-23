@@ -42,7 +42,7 @@
       </div>
       <div class="header-bar__right">
         <div id="weather-mount"></div>
-        <div id="theme-toggle-mount"></div>
+        <div id="user-avatar-mount"></div>
       </div>
     </header>
 
@@ -53,24 +53,11 @@
       <div id="bookmarks-mount"></div>
     </main>
 
-    <!-- Bottom bar: wallpaper (left) + dock (right) -->
+    <!-- Bottom bar: wallpaper button only -->
     <div class="bottom-bar" id="bottom-bar" role="toolbar" aria-label="Controls">
       <div class="bottom-bar__left">
         <button class="wallpaper-fab" id="wallpaper-btn" type="button"
           aria-label="Change wallpaper" data-tooltip="Change wallpaper"><span class="wallpaper-fab__icon" id="wallpaper-btn-icon"></span><span class="wallpaper-fab__label">Wallpaper</span></button>
-      </div>
-      <div class="bottom-bar__right dock">
-        <button class="btn btn--icon dock__btn bottom-bar__icon-btn" id="history-btn" type="button"
-          aria-label="Browsing history" aria-pressed="false" data-tooltip="History  [H]"></button>
-        <button class="btn btn--icon dock__btn bottom-bar__icon-btn" id="notes-btn" type="button"
-          aria-label="Quick notes" aria-pressed="false" data-tooltip="Notes  [N]"></button>
-        <button class="btn btn--icon dock__btn bottom-bar__icon-btn" id="todo-btn" type="button"
-          aria-label="Tasks and timer" aria-pressed="false" data-tooltip="Tasks  [T]"></button>
-        <span class="dock__sep" aria-hidden="true"></span>
-        <button class="btn btn--icon dock__btn bottom-bar__icon-btn" id="settings-btn" type="button"
-          aria-label="Wallpaper and settings" data-tooltip="Wallpaper &amp; settings"></button>
-        <span class="dock__sep" aria-hidden="true"></span>
-        <div id="user-avatar-mount"></div>
       </div>
     </div>
 
