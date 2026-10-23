@@ -56,9 +56,12 @@ export class UserAvatar {
 
       const sub    = await subscriptionModule.check()
       const badge  = sub.isAdmin   ? '👑 Admin'
-                   : sub.isPremium ? '⭐ Premium'
+                   : sub.isPremium && !sub.isTrialActive ? '⭐ Premium'
                    : sub.isTrialActive ? `🎁 Trial — ${sub.daysLeft}d left`
                    : '🔒 Free'
+
+      const showUpgrade = !sub.isAdmin && !sub.isPremium
+      const showTrial   = !sub.isAdmin && sub.isTrialActive
 
       const dropdown = document.createElement('div')
       dropdown.className = 'ua-dropdown card'
@@ -68,6 +71,14 @@ export class UserAvatar {
           <p class="ua-dropdown__email">${user.email}</p>
           <span class="ua-dropdown__badge">${badge}</span>
         </div>
+        ${(showUpgrade || showTrial) ? `
+          <button class="ua-dropdown__item ua-dropdown__item--upgrade" id="ua-upgrade">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="18 15 12 9 6 15"/>
+            </svg>
+            ${showTrial ? `Upgrade — ${sub.daysLeft}d left` : 'Upgrade to Premium'}
+          </button>
+          <div class="divider"></div>` : ''}
         ${authModule.isAdmin() ? `
           <button class="ua-dropdown__item" id="ua-admin">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -95,6 +106,11 @@ export class UserAvatar {
         z-index:400;
       `
       document.body.appendChild(dropdown)
+
+      dropdown.querySelector('#ua-upgrade')?.addEventListener('click', () => {
+        dropdown.remove()
+        chrome.tabs.create({ url: chrome.runtime.getURL('src/payment/index.html') })
+      })
 
       if (authModule.isAdmin()) {
         const adminBtn = dropdown.querySelector('#ua-admin') as HTMLButtonElement | null

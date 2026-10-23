@@ -127,7 +127,7 @@ CREATE TABLE IF NOT EXISTS public.note_folders (
 
 -- ─── 7b. notes ───────────────────────────────────────────────────────────────
 -- Multi-note per user. Stores full rich-text HTML (content_html).
--- HARD DELETE only — no deleted_at column (user explicitly deletes).
+-- Soft-deleted — deleted_at IS NULL means active.
 
 CREATE TABLE IF NOT EXISTS public.notes (
   id           UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -136,6 +136,7 @@ CREATE TABLE IF NOT EXISTS public.notes (
   title        TEXT        NOT NULL DEFAULT 'Untitled',
   content_html TEXT        NOT NULL DEFAULT '',
   position     INTEGER     NOT NULL DEFAULT 0,
+  deleted_at   TIMESTAMPTZ          DEFAULT NULL,
   created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -152,7 +153,35 @@ CREATE TABLE IF NOT EXISTS public.pomodoro_sessions (
   completed_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- ─── 9. error_logs ───────────────────────────────────────────────────────────
+-- ─── 9. app_settings ─────────────────────────────────────────────────────────
+-- Single-row global settings controlled by admin.
+
+CREATE TABLE IF NOT EXISTS public.app_settings (
+  id                   INTEGER     PRIMARY KEY DEFAULT 1,
+  max_custom_engines   INTEGER     NOT NULL DEFAULT 5,
+  max_pinned_engines   INTEGER     NOT NULL DEFAULT 3,
+  updated_at           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT app_settings_single_row CHECK (id = 1)
+);
+
+INSERT INTO public.app_settings (id, max_custom_engines, max_pinned_engines)
+VALUES (1, 5, 3)
+ON CONFLICT (id) DO NOTHING;
+
+-- ─── 10. custom_search_engines ───────────────────────────────────────────────
+-- Per-user custom search engines added from the search bar dropdown.
+
+CREATE TABLE IF NOT EXISTS public.custom_search_engines (
+  id          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id     UUID        NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  name        TEXT        NOT NULL,
+  search_url  TEXT        NOT NULL,
+  icon        TEXT        NOT NULL DEFAULT '🔍',
+  position    INTEGER     NOT NULL DEFAULT 0,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ─── 11. error_logs ───────────────────────────────────────────────────────────
 -- Client-side errors piped from Logger module.
 -- INSERT for all auth'd users; SELECT only for admin.
 

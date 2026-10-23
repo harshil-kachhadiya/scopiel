@@ -7,18 +7,35 @@ import { eventBus } from '@/utils/EventBus'
 import { authConfig } from '@/modules/authConfig'
 import type { User } from '@/types'
 
-const ADMIN_EMAIL      = import.meta.env.VITE_ADMIN_EMAIL      as string
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string
+const ADMIN_EMAIL         = import.meta.env.VITE_ADMIN_EMAIL         as string
+const GOOGLE_CLIENT_ID    = import.meta.env.VITE_GOOGLE_CLIENT_ID    as string
+const GOOGLE_CLIENT_SECRET = import.meta.env.VITE_GOOGLE_CLIENT_SECRET as string
 const KEY_USER         = 'scopiel_user'
 const KEY_IS_ADMIN     = 'scopiel_is_admin'
 const KEY_SKIPPED      = 'scopiel_auth_skipped'
 
 class AuthModule {
   private currentUser: User | null = null
+  private _ready: Promise<void> = Promise.resolve()
+
+  /** Resolves once the session has been read and user hydrated (or confirmed absent). */
+  get ready(): Promise<void> { return this._ready }
 
   async init(): Promise<void> {
+    this._ready = this._doInit()
+    return this._ready
+  }
+
+  private async _doInit(): Promise<void> {
     const { data: { session } } = await supabase.auth.getSession()
-    if (session?.user) await this.hydrateUser(session.user.id)
+
+    if (session?.user) {
+      await this.hydrateUser(session.user.id)
+      // Notify components that a session was restored from storage
+      if (this.currentUser) {
+        eventBus.emit('auth:signed-in', { user: this.currentUser })
+      }
+    }
 
     supabase.auth.onAuthStateChange(async (event, session) => {
       logger.info('Auth', `state → ${event}`)
@@ -97,10 +114,10 @@ class AuthModule {
 
   // ─── Google OAuth (PKCE) ────────────────────────────────────────────────────
 
-  async signInWithGoogle(): Promise<void> {
+  async signInWithGoogle(): Promise<{ error: string | null }> {
     try {
       if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID === 'undefined') {
-        throw new Error('VITE_GOOGLE_CLIENT_ID is not set in .env')
+        throw new Error('Google sign-in is not configured (missing Client ID).')
       }
 
       const redirectUri   = `https://${chrome.runtime.id}.chromiumapp.org/`
@@ -119,7 +136,7 @@ class AuthModule {
 
       const callbackUrl = await this.launchWebAuthFlow(authUrl.toString())
       const code        = new URL(callbackUrl).searchParams.get('code')
-      if (!code) throw new Error('No authorization code in OAuth callback')
+      if (!code) throw new Error('No authorization code returned from Google.')
 
       const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
         method: 'POST',
@@ -127,6 +144,7 @@ class AuthModule {
         body: new URLSearchParams({
           code,
           client_id:     GOOGLE_CLIENT_ID,
+          client_secret: GOOGLE_CLIENT_SECRET,
           redirect_uri:  redirectUri,
           grant_type:    'authorization_code',
           code_verifier: codeVerifier,
@@ -135,18 +153,22 @@ class AuthModule {
 
       if (!tokenRes.ok) {
         const e = await tokenRes.json().catch(() => ({})) as Record<string, string>
-        throw new Error(`Token exchange failed: ${e.error_description ?? tokenRes.status}`)
+        throw new Error(e.error_description ?? `Token exchange failed (${tokenRes.status})`)
       }
 
       const tokens  = await tokenRes.json() as { id_token?: string }
       const idToken = tokens.id_token
-      if (!idToken) throw new Error('Google did not return id_token')
+      if (!idToken) throw new Error('Google did not return an ID token.')
 
       const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: idToken })
       if (error) throw error
 
+      return { error: null }
+
     } catch (err) {
-      errorHandler.handle(err, { module: 'Auth', action: 'signInWithGoogle' })
+      const msg = err instanceof Error ? err.message : 'Google sign-in failed.'
+      logger.error('Auth', 'signInWithGoogle failed', err)
+      return { error: msg }
     }
   }
 
@@ -156,6 +178,24 @@ class AuthModule {
       if (error) throw error
     } catch (err) {
       errorHandler.handle(err, { module: 'Auth', action: 'signOut' })
+    }
+  }
+
+  async updateProfile(displayName: string): Promise<{ error: string | null }> {
+    try {
+      const userId = this.currentUser?.id
+      if (!userId) throw new Error('Not signed in')
+      const { error } = await supabase.from('users').update({ display_name: displayName }).eq('id', userId)
+      if (error) throw error
+      this.currentUser!.display_name = displayName
+      storageManager.set(KEY_USER, this.currentUser)
+      eventBus.emit('auth:profile-updated', { user: this.currentUser! })
+      logger.info('Auth', `Profile updated: ${displayName}`)
+      return { error: null }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Profile update failed'
+      logger.error('Auth', 'updateProfile failed', err)
+      return { error: msg }
     }
   }
 

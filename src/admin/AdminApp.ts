@@ -4,16 +4,18 @@ import { Subscriptions }       from '@/pages/admin/Subscriptions'
 import { Payments }            from '@/pages/admin/Payments'
 import { ErrorLogs }           from '@/pages/admin/ErrorLogs'
 import { AuthSettingsPanel }   from '@/pages/admin/AuthSettingsPanel'
+import { SearchSettingsPanel } from '@/pages/admin/SearchSettingsPanel'
 
-type NavId = 'dashboard' | 'users' | 'subs' | 'payments' | 'errors' | 'auth'
+type NavId = 'dashboard' | 'users' | 'subs' | 'payments' | 'errors' | 'auth' | 'search'
 
 const NAV_ITEMS: { id: NavId; label: string; icon: string }[] = [
-  { id: 'dashboard', label: 'Dashboard',     icon: '📊' },
-  { id: 'users',     label: 'Users',         icon: '👥' },
-  { id: 'subs',      label: 'Subscriptions', icon: '💎' },
-  { id: 'payments',  label: 'Payments',      icon: '💳' },
-  { id: 'errors',    label: 'Error Logs',    icon: '🚨' },
-  { id: 'auth',      label: 'Auth Settings', icon: '🔐' },
+  { id: 'dashboard', label: 'Dashboard',      icon: '📊' },
+  { id: 'users',     label: 'Users',          icon: '👥' },
+  { id: 'subs',      label: 'Subscriptions',  icon: '💎' },
+  { id: 'payments',  label: 'Payments',       icon: '💳' },
+  { id: 'errors',    label: 'Error Logs',     icon: '🚨' },
+  { id: 'auth',      label: 'Auth Settings',  icon: '🔐' },
+  { id: 'search',    label: 'Search Settings', icon: '🔍' },
 ]
 
 export class AdminApp {
@@ -139,7 +141,8 @@ export class AdminApp {
       case 'subs':      new Subscriptions().mount(this.contentEl);     break
       case 'payments':  new Payments().mount(this.contentEl);          break
       case 'errors':    new ErrorLogs().mount(this.contentEl);         break
-      case 'auth': new AuthSettingsPanel().mount(this.contentEl); break
+      case 'auth':   new AuthSettingsPanel().mount(this.contentEl);   break
+      case 'search': new SearchSettingsPanel().mount(this.contentEl); break
     }
   }
 }

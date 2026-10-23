@@ -53,16 +53,18 @@ export class App {
     syncManager.init()
     this.mountUserAvatar()
     subscriptionModule.check().catch(() => {})
-    authModule.init().catch((err) => logger.warn('App', 'Auth init failed', err))
+
+    // Auth init then prompt — wait for init so we don't show modal for existing sessions
+    authModule.init()
+      .then(() => this.promptAuthIfNeeded())
+      .catch(() => this.promptAuthIfNeeded())
 
     // 4. Interactions
     this.registerKeyboardShortcuts()
     this.registerBottomBarButtons()
     this.registerFocusMode()
     this.registerClickOutside()
-
-    // 5. Auth nudge after page settles
-    setTimeout(() => this.promptAuthIfNeeded(), 2000)
+    this.registerZoneHint()
 
     logger.info('App', 'SP-2 initialized')
   }
@@ -272,6 +274,72 @@ export class App {
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isActive) exit() })
     eventBus.on('focus-mode:entered', enter)
     eventBus.on('pomodoro:session-complete', ({ type }) => { if (type === 'work') exit() })
+  }
+
+  // ─── Zone hint ("Click me ▶") ────────────────────────────────────────────────
+
+  private registerZoneHint(): void {
+    const hint = document.createElement('div')
+    hint.className = 'zone-hint'
+    hint.innerHTML = `<svg class="zone-hint__arrow" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="19,3 5,12 19,21"/></svg><span class="zone-hint__label">Click me</span>`
+    document.body.appendChild(hint)
+
+    let rafId = 0
+    let targetX = 0
+    let targetY = 0
+    let currentX = 0
+    let currentY = 0
+    let visible = false
+
+    const LERP = 0.18
+
+    const animate = () => {
+      rafId = requestAnimationFrame(animate)
+      currentX += (targetX - currentX) * LERP
+      currentY += (targetY - currentY) * LERP
+      hint.style.transform = `translate(${currentX}px, ${currentY}px)`
+    }
+    rafId = requestAnimationFrame(animate)
+
+    const show = (x: number, y: number) => {
+      targetX = x + 16
+      targetY = y - 14
+      if (!visible) {
+        currentX = x + 16
+        currentY = y - 14
+        visible = true
+        hint.classList.add('zone-hint--visible')
+      }
+    }
+
+    const hide = () => {
+      if (!visible) return
+      visible = false
+      hint.classList.remove('zone-hint--visible')
+    }
+
+    document.addEventListener('mousemove', (e) => {
+      const xRatio = e.clientX / window.innerWidth
+      const yRatio = e.clientY / window.innerHeight
+
+      const target = e.target as HTMLElement
+      const isInteractive = !!target.closest(
+        'a,button,input,textarea,[contenteditable],[data-note-id],.btn,.card,.search-bar,.bookmark-card,.ql-card-btn,.sound-player,.bottom-bar,.header-bar,.drawer,.history-panel'
+      )
+      if (isInteractive) { hide(); return }
+
+      const inLeft   = xRatio < 0.18
+      const inRight  = xRatio > 0.82
+      const inBottom = yRatio > 0.85
+
+      if (inLeft || inRight || inBottom) {
+        show(e.clientX, e.clientY)
+      } else {
+        hide()
+      }
+    }, { passive: true })
+
+    document.addEventListener('mouseleave', hide)
   }
 
   // ─── Click outside to close ─────────────────────────────────────────────────

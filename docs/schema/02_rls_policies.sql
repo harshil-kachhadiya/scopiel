@@ -173,6 +173,40 @@ CREATE POLICY "pomodoro_admin_all" ON public.pomodoro_sessions
   FOR ALL USING (public.is_admin());
 
 -- ════════════════════════════════════════════════════
+-- app_settings
+-- ════════════════════════════════════════════════════
+ALTER TABLE public.app_settings ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "app_settings_read"         ON public.app_settings;
+DROP POLICY IF EXISTS "app_settings_admin_update" ON public.app_settings;
+
+-- Any authenticated user can read (they need the limits)
+CREATE POLICY "app_settings_read" ON public.app_settings
+  FOR SELECT USING (auth.uid() IS NOT NULL);
+
+-- Only admin can update
+CREATE POLICY "app_settings_admin_update" ON public.app_settings
+  FOR UPDATE USING (public.is_admin());
+
+-- ════════════════════════════════════════════════════
+-- custom_search_engines
+-- ════════════════════════════════════════════════════
+ALTER TABLE public.custom_search_engines ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "cse_select" ON public.custom_search_engines;
+DROP POLICY IF EXISTS "cse_insert" ON public.custom_search_engines;
+DROP POLICY IF EXISTS "cse_delete" ON public.custom_search_engines;
+
+CREATE POLICY "cse_select" ON public.custom_search_engines
+  FOR SELECT USING (auth.uid() = user_id);
+
+CREATE POLICY "cse_insert" ON public.custom_search_engines
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "cse_delete" ON public.custom_search_engines
+  FOR DELETE USING (auth.uid() = user_id);
+
+-- ════════════════════════════════════════════════════
 -- error_logs
 -- ════════════════════════════════════════════════════
 ALTER TABLE public.error_logs ENABLE ROW LEVEL SECURITY;

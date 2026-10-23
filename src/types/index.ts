@@ -154,6 +154,7 @@ export interface WeatherData {
 export interface EventMap {
   'auth:signed-in': { user: User }
   'auth:signed-out': void
+  'auth:profile-updated': { user: User }
   'theme:changed': { palette: ColorPalette }
   'wallpaper:changed': { id: string; url: string }
   'todo:added': { todo: Todo }

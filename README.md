@@ -64,8 +64,7 @@ scopiel/
 ├── docs/
 │   ├── schema/             # All Supabase SQL (tables, RLS, triggers, indexes)
 │   └── ...                 # SRS, Sprint plan, UI/UX guide, RTM, etc.
-├── public/
-│   └── icons/              # Extension icons (generated via scripts/)
+├── public/icons/       # Extension icons (generated via scripts/)
 ├── scripts/
 │   └── generate-icons.mjs  # PNG icon generator from icon.svg
 ├── manifest.json

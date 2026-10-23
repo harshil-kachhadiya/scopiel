@@ -1,4 +1,8 @@
 import { storageManager } from '@/utils/StorageManager'
+import { appSettings } from '@/modules/appSettings'
+import { customEngines } from '@/modules/customEngines'
+import { toastManager } from '@/utils/ToastManager'
+import { supabase } from '@/lib/supabase'
 
 export interface SearchEngine {
   id:          string
@@ -6,6 +10,8 @@ export interface SearchEngine {
   searchUrl:   string
   suggestUrl:  ((q: string) => string) | null
   icon:        string
+  isCustom?:   boolean
+  dbId?:       string
 }
 
 export const SEARCH_ENGINES: SearchEngine[] = [
@@ -16,16 +22,22 @@ export const SEARCH_ENGINES: SearchEngine[] = [
     icon: 'G',
   },
   {
-    id: 'bing', name: 'Bing',
-    searchUrl:  'https://www.bing.com/search?q=',
-    suggestUrl: (q) => `https://suggestqueries.google.com/complete/search?client=chrome&q=${encodeURIComponent(q)}`,
-    icon: 'B',
+    id: 'gitLab', name: 'GitLab',
+    searchUrl:  'https://gitlab.com/search?scope=project&search=',
+    suggestUrl: null,
+    icon: '⬢',
   },
   {
-    id: 'duckduckgo', name: 'DuckDuckGo',
-    searchUrl:  'https://duckduckgo.com/?q=',
-    suggestUrl: (q) => `https://duckduckgo.com/ac/?q=${encodeURIComponent(q)}&type=list`,
-    icon: '🦆',
+    id: 'chatgpt', name: 'ChatGPT',
+    searchUrl:  'https://chatgpt.com/?prompt=',
+    suggestUrl: null,
+    icon: '🤖',
+  },
+  {
+    id: 'claude', name: 'Claude',
+    searchUrl:  'https://claude.ai/new?q=',
+    suggestUrl: null,
+    icon: '👽',
   },
   {
     id: 'youtube', name: 'YouTube',
@@ -39,29 +51,29 @@ export const SEARCH_ENGINES: SearchEngine[] = [
     suggestUrl: null,
     icon: '⌥',
   },
+  {
+    id: 'linkedin', name: 'LinkedIn',
+    searchUrl:  'https://www.linkedin.com/search/results/all/?keywords=',
+    suggestUrl: null,
+    icon: '�',
+  },
+  {
+    id: 'bing', name: 'Bing',
+    searchUrl:  'https://www.bing.com/search?q=',
+    suggestUrl: (q) => `https://suggestqueries.google.com/complete/search?client=chrome&q=${encodeURIComponent(q)}`,
+    icon: 'B',
+  },
+  {
+    id: 'duckduckgo', name: 'DuckDuckGo',
+    searchUrl:  'https://duckduckgo.com/?q=',
+    suggestUrl: (q) => `https://duckduckgo.com/ac/?q=${encodeURIComponent(q)}&type=list`,
+    icon: '🦆',
+  },
 ]
 
-const KEY_ENGINE  = 'scopiel_search_engine'
-const KEY_NEWTAB        = 'scopiel_search_newtab'
+const KEY_ENGINE         = 'scopiel_search_engine'
+const KEY_NEWTAB         = 'scopiel_search_newtab'
 const KEY_PINNED_ENGINES = 'scopiel_pinned_engines'
-const MAX_PINNED = 3
-
-function getPinnedIds(): string[] {
-  // No defaults — user chooses
-  return storageManager.get<string[]>(KEY_PINNED_ENGINES) ?? []
-}
-
-function getPinnedEngines(): SearchEngine[] {
-  return getPinnedIds().map(id => SEARCH_ENGINES.find(e => e.id === id)).filter(Boolean) as SearchEngine[]
-}
-
-function togglePin(id: string): void {
-  const ids = getPinnedIds()
-  const idx = ids.indexOf(id)
-  if (idx >= 0) ids.splice(idx, 1)
-  else if (ids.length < MAX_PINNED) ids.push(id)
-  storageManager.set(KEY_PINNED_ENGINES, ids)
-}
 
 export class SearchBar {
   private readonly el:    HTMLElement
@@ -74,6 +86,9 @@ export class SearchBar {
   private dropdown:       HTMLElement | null = null
   private engineDropdown: HTMLElement | null = null
   private abortCtrl:      AbortController | null = null
+  private customList:     SearchEngine[] = []
+  private maxPinned       = 10
+  private maxCustom       = 10
 
   constructor() {
     this.engine  = SEARCH_ENGINES.find(e => e.id === storageManager.get<string>(KEY_ENGINE)) ?? SEARCH_ENGINES[0]
@@ -89,6 +104,52 @@ export class SearchBar {
 
     this.wrap.appendChild(this.el)
     this.render()
+    this.loadRemoteData()
+  }
+
+  private async loadRemoteData(): Promise<void> {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return
+
+    const [settings, engines] = await Promise.all([
+      appSettings.get(),
+      customEngines.list(),
+    ])
+
+    this.maxPinned  = settings.max_pinned_engines
+    this.maxCustom  = settings.max_custom_engines
+    this.customList = engines
+
+    // If saved engine was a custom one that no longer exists, reset
+    const savedId = storageManager.get<string>(KEY_ENGINE)
+    if (savedId?.startsWith('custom_') && !engines.find(e => e.id === savedId)) {
+      this.engine = SEARCH_ENGINES[0]
+      storageManager.set(KEY_ENGINE, this.engine.id)
+    }
+
+    this.render()
+  }
+
+  private allEngines(): SearchEngine[] {
+    return [...SEARCH_ENGINES, ...this.customList]
+  }
+
+  private getPinnedIds(): string[] {
+    return storageManager.get<string[]>(KEY_PINNED_ENGINES) ?? []
+  }
+
+  private getPinnedEngines(): SearchEngine[] {
+    return this.getPinnedIds()
+      .map(id => this.allEngines().find(e => e.id === id))
+      .filter(Boolean) as SearchEngine[]
+  }
+
+  private togglePin(id: string): void {
+    const ids = this.getPinnedIds()
+    const idx = ids.indexOf(id)
+    if (idx >= 0) ids.splice(idx, 1)
+    else if (ids.length < this.maxPinned) ids.push(id)
+    storageManager.set(KEY_PINNED_ENGINES, ids)
   }
 
   mount(target: HTMLElement): void {
@@ -102,7 +163,7 @@ export class SearchBar {
   // ─── Render ─────────────────────────────────────────────────────────────────
 
   private render(): void {
-    const pinned = getPinnedEngines()
+    const pinned = this.getPinnedEngines()
 
     this.el.innerHTML = `
       <!-- Left: pinned engine selector pills -->
@@ -313,7 +374,7 @@ export class SearchBar {
   private wirePinnedEngines(): void {
     this.el.querySelectorAll<HTMLButtonElement>('[data-pinned]').forEach(btn => {
       btn.addEventListener('click', () => {
-        const engine = SEARCH_ENGINES.find(e => e.id === btn.dataset.pinned)
+        const engine = this.allEngines().find(e => e.id === btn.dataset.pinned)
         if (!engine) return
 
         // Switch engine — do NOT navigate or search yet
@@ -357,25 +418,25 @@ export class SearchBar {
 
     const dd = document.createElement('div')
     dd.className = 'search-engine-dropdown card'
-    const pinnedIds = getPinnedIds()
-    dd.innerHTML = `
-      <div style="padding:var(--space-2) var(--space-3) var(--space-1);font-size:10px;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:0.08em;">
-        Search Engine
-      </div>
-      ${SEARCH_ENGINES.map(e => {
-        const isPinned = pinnedIds.includes(e.id)
-        const isActive = e.id === this.engine.id
-        const canPin   = !isPinned && pinnedIds.length >= MAX_PINNED
-        return `
-          <div class="search-engine-row">
-            <button class="search-engine-option ${isActive ? 'search-engine-option--active' : ''}"
-                    data-eid="${e.id}" aria-label="${e.name}">
-              <span class="search-engine-option__icon">${e.icon}</span>
-              <span class="search-engine-option__name">${e.name}</span>
-              ${isActive ? `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
-            </button>
+    const pinnedIds  = this.getPinnedIds()
+    const allEngines = this.allEngines()
+
+    const engineRows = allEngines.map(e => {
+      const isPinned = pinnedIds.includes(e.id)
+      const isActive = e.id === this.engine.id
+      const canPin   = !isPinned && pinnedIds.length >= this.maxPinned
+      return `
+        <div class="search-engine-row">
+          <button class="search-engine-option ${isActive ? 'search-engine-option--active' : ''}"
+                  data-eid="${e.id}" aria-label="${e.name}">
+            <span class="search-engine-option__icon">${e.icon}</span>
+            <span class="search-engine-option__name">${e.name}</span>
+            ${isActive ? `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
+          </button>
+          <div class="search-engine-row__actions">
             <button class="search-pin-btn ${isPinned ? 'search-pin-btn--active' : ''}"
-                    data-pin="${e.id}" title="${isPinned ? 'Remove from bar' : canPin ? 'Bar is full (max 3)' : 'Pin to bar'}"
+                    data-pin="${e.id}"
+                    title="${isPinned ? 'Remove from bar' : canPin ? `Bar is full (max ${this.maxPinned})` : 'Pin to bar'}"
                     ${canPin ? 'disabled' : ''} aria-label="${isPinned ? 'Unpin' : 'Pin'}">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="${isPinned ? 'currentColor' : 'none'}"
                    stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -383,10 +444,36 @@ export class SearchBar {
                 <circle cx="12" cy="10" r="3"/>
               </svg>
             </button>
+            ${e.isCustom ? `
+              <button class="search-remove-btn" data-remove="${e.dbId}"
+                      title="Remove engine" aria-label="Remove ${e.name}">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2.5" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
+            ` : ''}
           </div>
-        `
-      }).join('')}
-      <div style="height:1px;background:var(--color-border);margin:var(--space-2) var(--space-3)"></div>
+        </div>
+      `
+    }).join('')
+
+    const canAddMore = this.customList.length < this.maxCustom
+    dd.innerHTML = `
+      <div class="search-engine-dropdown__header">Search Engine</div>
+      ${engineRows}
+      <div class="search-engine-dropdown__divider"></div>
+      <button class="search-add-engine-btn ${!canAddMore ? 'search-add-engine-btn--disabled' : ''}"
+              id="add-engine-btn"
+              ${!canAddMore ? 'disabled' : ''}
+              title="${!canAddMore ? `Limit reached (max ${this.maxCustom})` : 'Add custom search engine'}">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2.5" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        <span>Add engine${!canAddMore ? ` (${this.customList.length}/${this.maxCustom})` : ''}</span>
+      </button>
+      <div class="search-engine-dropdown__divider"></div>
       <label class="search-engine-newtab-toggle" style="padding:var(--space-2) var(--space-4) var(--space-3)">
         <span>Open in new tab</span>
         <label class="toggle"><input type="checkbox" ${this.openNew ? 'checked' : ''} /><span class="toggle__track"></span></label>
@@ -394,13 +481,16 @@ export class SearchBar {
     `
 
     const btnRect = this.el.querySelector('#engine-btn')!.getBoundingClientRect()
-    dd.style.cssText = `position:fixed;left:${btnRect.left}px;top:${btnRect.bottom + 6}px;z-index:500;min-width:190px;`
+    dd.style.cssText = `position:fixed;left:${btnRect.left}px;top:${btnRect.bottom + 6}px;z-index:500;min-width:210px;`
     document.body.appendChild(dd)
     this.engineDropdown = dd
 
+    // Switch engine
     dd.querySelectorAll<HTMLButtonElement>('[data-eid]').forEach(btn => {
       btn.addEventListener('click', () => {
-        this.engine = SEARCH_ENGINES.find(e => e.id === btn.dataset.eid)!
+        const found = allEngines.find(e => e.id === btn.dataset.eid)
+        if (!found) return
+        this.engine = found
         storageManager.set(KEY_ENGINE, this.engine.id)
         this.closeEngineDropdown()
         this.render()
@@ -408,17 +498,47 @@ export class SearchBar {
       })
     })
 
-    // Pin / unpin engine to the bar
+    // Pin / unpin
     dd.querySelectorAll<HTMLButtonElement>('[data-pin]').forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation()
-        togglePin(btn.dataset.pin!)
+        this.togglePin(btn.dataset.pin!)
         this.closeEngineDropdown()
         this.render()
-        requestAnimationFrame(() => this.openEngineDropdown()) // reopen to see updated state
+        requestAnimationFrame(() => this.openEngineDropdown())
       })
     })
 
+    // Remove custom engine
+    dd.querySelectorAll<HTMLButtonElement>('[data-remove]').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation()
+        const dbId = btn.dataset.remove!
+        this.closeEngineDropdown()
+        const { error } = await customEngines.remove(dbId)
+        if (error) { toastManager.error(`Failed to remove: ${error}`); return }
+        this.customList = this.customList.filter(ce => ce.dbId !== dbId)
+        // If the removed engine was active, reset to Google
+        if (this.engine.dbId === dbId) {
+          this.engine = SEARCH_ENGINES[0]
+          storageManager.set(KEY_ENGINE, this.engine.id)
+        }
+        // Remove from pinned if pinned
+        const ids = this.getPinnedIds().filter(id => id !== `custom_${dbId}`)
+        storageManager.set(KEY_PINNED_ENGINES, ids)
+        this.render()
+        requestAnimationFrame(() => this.openEngineDropdown())
+      })
+    })
+
+    // Add engine
+    dd.querySelector('#add-engine-btn')?.addEventListener('click', (e) => {
+      e.stopPropagation()
+      this.closeEngineDropdown()
+      this.openAddEngineModal()
+    })
+
+    // Open in new tab toggle
     dd.querySelector<HTMLInputElement>('input[type="checkbox"]')?.addEventListener('change', (e) => {
       this.openNew = (e.target as HTMLInputElement).checked
       storageManager.set(KEY_NEWTAB, this.openNew)
@@ -431,6 +551,112 @@ export class SearchBar {
       }
     }
     setTimeout(() => document.addEventListener('click', dismiss), 50)
+  }
+
+  // ─── Add Engine Modal ────────────────────────────────────────────────────────
+
+  private openAddEngineModal(): void {
+    const overlay = document.createElement('div')
+    overlay.className = 'modal-overlay search-add-engine-overlay'
+    overlay.innerHTML = `
+      <div class="card search-add-engine-modal" role="dialog" aria-modal="true" aria-label="Add search engine">
+        <div class="search-add-engine-modal__header">
+          <span>Add Search Engine</span>
+          <button class="btn btn--icon" id="add-engine-close" aria-label="Close">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="search-add-engine-modal__body">
+          <div class="search-add-engine-field">
+            <label class="search-add-engine-label" for="ae-name">Name</label>
+            <input class="input" id="ae-name" type="text" placeholder="e.g. Wikipedia" maxlength="30" autocomplete="off" />
+          </div>
+          <div class="search-add-engine-field">
+            <label class="search-add-engine-label" for="ae-url">
+              Search URL
+              <span class="search-add-engine-hint">Use <code>%s</code> for the query</span>
+            </label>
+            <input class="input" id="ae-url" type="url"
+                   placeholder="https://en.wikipedia.org/w/index.php?search=%s"
+                   autocomplete="off" />
+          </div>
+          <div class="search-add-engine-field">
+            <label class="search-add-engine-label" for="ae-icon">Icon (emoji)</label>
+            <input class="input" id="ae-icon" type="text" placeholder="🔍" maxlength="4"
+                   style="width:72px;text-align:center;font-size:1.2em" autocomplete="off" />
+          </div>
+          <div id="ae-error" class="search-add-engine-error" style="display:none"></div>
+        </div>
+
+        <div class="search-add-engine-modal__footer">
+          <button class="btn" id="ae-cancel">Cancel</button>
+          <button class="btn btn--primary" id="ae-save">Add engine</button>
+        </div>
+      </div>
+    `
+
+    document.body.appendChild(overlay)
+    const nameInput = overlay.querySelector<HTMLInputElement>('#ae-name')!
+    const urlInput  = overlay.querySelector<HTMLInputElement>('#ae-url')!
+    const iconInput = overlay.querySelector<HTMLInputElement>('#ae-icon')!
+    const errEl     = overlay.querySelector<HTMLElement>('#ae-error')!
+    const saveBtn   = overlay.querySelector<HTMLButtonElement>('#ae-save')!
+
+    requestAnimationFrame(() => nameInput.focus())
+
+    const close = () => overlay.remove()
+
+    overlay.querySelector('#add-engine-close')?.addEventListener('click', close)
+    overlay.querySelector('#ae-cancel')?.addEventListener('click', close)
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close() })
+
+    saveBtn.addEventListener('click', async () => {
+      const name = nameInput.value.trim()
+      const rawUrl = urlInput.value.trim()
+      const icon   = iconInput.value.trim() || '🔍'
+
+      errEl.style.display = 'none'
+
+      if (!name) { this.showAddError(errEl, 'Name is required.'); return }
+      if (!rawUrl) { this.showAddError(errEl, 'Search URL is required.'); return }
+      if (!rawUrl.includes('%s')) { this.showAddError(errEl, 'URL must contain %s as the query placeholder.'); return }
+
+      let searchUrl: string
+      try {
+        // Validate it's a real URL (replace %s temporarily)
+        new URL(rawUrl.replace('%s', 'test'))
+        searchUrl = rawUrl.replace('%s', '')
+      } catch {
+        this.showAddError(errEl, 'Enter a valid URL.'); return
+      }
+
+      saveBtn.disabled    = true
+      saveBtn.textContent = 'Adding…'
+
+      const position = this.customList.length
+      const { engine, error } = await customEngines.add(name, searchUrl, icon, position)
+
+      if (error || !engine) {
+        saveBtn.disabled    = false
+        saveBtn.textContent = 'Add engine'
+        this.showAddError(errEl, error ?? 'Failed to add engine.')
+        return
+      }
+
+      this.customList.push(engine)
+      close()
+      toastManager.success(`"${name}" added.`)
+      this.render()
+      requestAnimationFrame(() => this.openEngineDropdown())
+    })
+  }
+
+  private showAddError(el: HTMLElement, msg: string): void {
+    el.textContent     = msg
+    el.style.display   = 'block'
   }
 
   private closeEngineDropdown(): void {

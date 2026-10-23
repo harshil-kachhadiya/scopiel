@@ -14,43 +14,8 @@ const KEY = 'scopiel_quick_links'
 
 const PALETTE = ['#7c6eff','#f97316','#4ade80','#38bdf8','#f87171','#c084fc','#fbbf24','#34d399']
 
-// ─── 5 default services — user can remove/add ──────────────────────────────
-const DEFAULTS: QuickLink[] = [
-  {
-    id: 'youtube', title: 'YouTube', color: '#ff0000',
-    url: 'https://youtube.com',
-    searchUrl: 'https://www.youtube.com/results?search_query=',
-  },
-  {
-    id: 'chatgpt', title: 'ChatGPT', color: '#10a37f',
-    url: 'https://chatgpt.com',
-    searchUrl: 'https://chatgpt.com/',   // opens chatgpt — query copied to clipboard
-  },
-  {
-    id: 'claude', title: 'Claude', color: '#cc785c',
-    url: 'https://claude.ai/new',
-    searchUrl: 'https://claude.ai/new',  // opens claude — query copied to clipboard
-  },
-  {
-    id: 'github', title: 'GitHub', color: '#6e40c9',
-    url: 'https://github.com',
-    searchUrl: 'https://github.com/search?q=',
-  },
-  {
-    id: 'stackoverflow', title: 'Stack', color: '#f58025',
-    url: 'https://stackoverflow.com',
-    searchUrl: 'https://stackoverflow.com/search?q=',
-  },
-]
-
 function getLinks(): QuickLink[] {
-  const saved = storageManager.get<QuickLink[]>(KEY)
-  // First time: use defaults
-  if (!saved) {
-    storageManager.set(KEY, DEFAULTS)
-    return [...DEFAULTS]
-  }
-  return saved
+  return storageManager.get<QuickLink[]>(KEY) ?? []
 }
 
 function saveLinks(links: QuickLink[]): void {
