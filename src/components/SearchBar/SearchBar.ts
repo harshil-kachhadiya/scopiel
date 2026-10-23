@@ -5,6 +5,8 @@ import { toastManager } from '@/utils/ToastManager'
 import { supabase } from '@/lib/supabase'
 import { icon } from '@/utils/icons'
 import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
+import { openEngineRadial } from './EngineRadial'
+import { getEngineMenuStyle, setEngineMenuStyle } from '@/modules/searchPrefs'
 import { ArrowRight, Check, ChevronDown, Globe, Pin, PinOff, Plus, Search, Trash2, X } from 'lucide'
 
 export interface SearchEngine {
@@ -50,6 +52,8 @@ export class SearchBar {
   private debounceTimer:  ReturnType<typeof setTimeout> | null = null
   private dropdown:       HTMLElement | null = null
   private engineDropdown: HTMLElement | null = null
+  private engineRadial: { close: () => void; refresh: () => void } | null = null
+  private radialHoverTimer: ReturnType<typeof setTimeout> | null = null
   private abortCtrl:      AbortController | null = null
   private customList:     SearchEngine[] = customEngines.listLocal()
   private maxPinned       = 10
@@ -263,9 +267,24 @@ export class SearchBar {
   }
 
   private wireEngineBtn(): void {
-    this.el.querySelector('#engine-btn')?.addEventListener('click', (e) => {
+    const btn = this.el.querySelector<HTMLElement>('#engine-btn')
+    if (!btn) return
+    const hoverCapable = window.matchMedia('(hover: hover)').matches
+
+    // Hover → the round menu opens right here, around the button
+    btn.addEventListener('pointerenter', (e) => {
+      if (!hoverCapable || e.pointerType === 'touch' || getEngineMenuStyle() !== 'radial') return
+      if (this.engineRadial || this.engineDropdown) return
+      this.radialHoverTimer = setTimeout(() => this.openEngineRadial(btn, false), 90)
+    })
+    btn.addEventListener('pointerleave', () => { if (this.radialHoverTimer) { clearTimeout(this.radialHoverTimer); this.radialHoverTimer = null } })
+
+    // Click / Enter → open or close (keyboard and touch users)
+    btn.addEventListener('click', (e) => {
       e.stopPropagation()
-      this.engineDropdown ? this.closeEngineDropdown() : this.openEngineDropdown()
+      if (this.radialHoverTimer) { clearTimeout(this.radialHoverTimer); this.radialHoverTimer = null }
+      if (this.engineDropdown || this.engineRadial) { this.closeEngineDropdown(); return }
+      getEngineMenuStyle() === 'list' ? this.openEngineDropdown() : this.openEngineRadial(btn, true)
     })
   }
 
@@ -414,6 +433,61 @@ export class SearchBar {
 
   // ─── Engine dropdown ─────────────────────────────────────────────────────────
 
+  // ─── Round engine menu ───────────────────────────────────────────────────────
+
+  private openEngineRadial(anchor: HTMLElement, focus: boolean): void {
+    this.closeEngineDropdown()
+    const findEngine = (id: string) => this.allEngines().find(e => e.id === id)
+    const radial = openEngineRadial({
+      engines:   () => this.allEngines().map(e => ({ id: e.id, name: e.name, isCustom: e.isCustom })),
+      activeId:  () => this.engine.id,
+      pinned:    () => this.getPinnedIds(),
+      maxPinned: this.maxPinned,
+      canAdd:    () => this.customList.length < this.maxCustom,
+      openNew:   () => this.openNew,
+      mark:      (e) => engineMark(findEngine(e.id) ?? this.engine, 'engine-mark--lg'),
+      hydrate:   (root) => hydrateFavicons(root),
+
+      onSelect: (id) => {
+        const found = findEngine(id)
+        if (!found) return
+        this.engine = found
+        storageManager.set(KEY_ENGINE, this.engine.id)
+        this.closeEngineDropdown()
+        this.render()
+        requestAnimationFrame(() => this.getInput()?.focus())
+      },
+      onAdd: () => { this.closeEngineDropdown(); this.openAddEngineModal() },
+      onTogglePin: (id) => {
+        const was = this.getPinnedIds().includes(id)
+        if (!was && this.getPinnedIds().length >= this.maxPinned) { toastManager.warning(`The bar is full (max ${this.maxPinned}).`); return }
+        this.togglePin(id)
+        const eng = findEngine(id)
+        if (eng) toastManager.info(was ? `${eng.name} removed from the bar` : `${eng.name} pinned to the bar`)
+        this.render()
+      },
+      onRemove: async (id) => { await this.deleteEngine(id); this.engineRadial?.refresh() },
+      onNewTab: (v) => { this.openNew = v; storageManager.set(KEY_NEWTAB, v) },
+      onListView: () => { setEngineMenuStyle('list'); this.closeEngineDropdown(); requestAnimationFrame(() => this.openEngineDropdown()) },
+      onClose: () => { this.engineRadial = null },
+    }, anchor, { focus })
+    this.engineRadial = radial
+  }
+
+  private async deleteEngine(id: string): Promise<void> {
+    const eng = this.customList.find(c => c.id === id)
+    if (!eng?.dbId) return
+    const { error } = await customEngines.remove(eng.dbId)
+    if (error) { toastManager.error(`Failed to remove: ${error}`); return }
+    this.customList = this.customList.filter(c => c.id !== id)
+    if (this.engine.id === id) {
+      this.engine = this.allEngines()[0]
+      storageManager.set(KEY_ENGINE, this.engine.id)
+    }
+    storageManager.set(KEY_PINNED_ENGINES, this.getPinnedIds().filter(x => x !== id))
+    this.render()
+  }
+
   private openEngineDropdown(): void {
     this.closeEngineDropdown()
 
@@ -457,7 +531,10 @@ export class SearchBar {
 
     const canAddMore = this.customList.length < this.maxCustom
     dd.innerHTML = `
-      <div class="search-engine-dropdown__header">Search engine</div>
+      <div class="search-engine-dropdown__header">
+        <span>Search engine</span>
+        <button type="button" class="search-engine-dropdown__view" id="engine-view-radial" data-tooltip="Round view" aria-label="Switch to round view">Round view</button>
+      </div>
       <div class="search-engine-dropdown__list">${engineRows}</div>
       ${this.customList.length === 0 ? `<p class="search-engine-empty">You have no engines. Searching with Google until you add one.</p>` : ''}
       <div class="search-engine-dropdown__divider"></div>
@@ -536,6 +613,13 @@ export class SearchBar {
         this.render()
         requestAnimationFrame(() => this.openEngineDropdown())
       })
+    })
+
+    dd.querySelector('#engine-view-radial')?.addEventListener('click', (e) => {
+      e.stopPropagation()
+      setEngineMenuStyle('radial')
+      this.closeEngineDropdown()
+      requestAnimationFrame(() => { const b = this.el.querySelector<HTMLElement>('#engine-btn'); if (b) this.openEngineRadial(b, true) })
     })
 
     // Add engine
@@ -690,7 +774,7 @@ export class SearchBar {
       close()
       toastManager.success(`"${name}" added.`)
       this.render()
-      requestAnimationFrame(() => this.openEngineDropdown())
+      requestAnimationFrame(() => { const b = this.el.querySelector<HTMLElement>('#engine-btn'); getEngineMenuStyle() === 'list' || !b ? this.openEngineDropdown() : this.openEngineRadial(b, true) })
     })
   }
 
@@ -700,6 +784,8 @@ export class SearchBar {
   }
 
   private closeEngineDropdown(): void {
+    this.engineRadial?.close()
+    this.engineRadial = null
     this.disposeEngineDropdown?.()
     this.disposeEngineDropdown = null
     this.engineDropdown?.remove()

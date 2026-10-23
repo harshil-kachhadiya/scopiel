@@ -1,0 +1,107 @@
+/* ═══════════════════════════════════════════════════
+   Round search-engine menu — small, in place, opens on hover
+   ═══════════════════════════════════════════════════ */
+.erad {
+  position: fixed; z-index: 520; width: 216px;
+  opacity: 0; pointer-events: none;
+  transition: opacity 140ms var(--ease-out);
+}
+.erad.is-open { opacity: 1; pointer-events: auto; }
+.erad.is-closing { opacity: 0; pointer-events: none; }
+
+.erad__stage {
+  position: relative; width: 216px; height: 216px;
+  /* grows out of the exact centre of the engine button */
+  transform-origin: var(--ox, 50%) var(--oy, 50%);
+  transform: scale(.28); opacity: 0;
+  transition: transform 300ms cubic-bezier(.2, 1.1, .3, 1), opacity 160ms var(--ease-out);
+}
+.erad.is-open .erad__stage { transform: none; opacity: 1; }
+
+/* Glass ring (the hole in the middle is cut with a mask) */
+.erad__disc {
+  position: absolute; inset: 4px; border-radius: 50%;
+  background: color-mix(in srgb, var(--color-bg-elevated) 78%, transparent);
+  backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: 0 22px 54px -16px rgba(var(--wp-shadow-rgb), .85), inset 0 0 0 1px var(--color-border-hover), inset 0 1px 0 rgba(255,255,255,.12);
+  -webkit-mask: radial-gradient(circle at center, transparent 35px, #000 36px);
+          mask: radial-gradient(circle at center, transparent 35px, #000 36px);
+}
+.erad__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+.erad__wedge {
+  fill: rgba(255, 255, 255, .035); stroke: rgba(255, 255, 255, .16); stroke-width: .7; cursor: pointer; outline: none;
+  transition: fill var(--transition-fast), stroke var(--transition-fast);
+}
+[data-theme="light"] .erad__wedge { fill: rgba(255,255,255,.4); stroke: rgba(0,0,0,.14); }
+.erad__wedge:hover { fill: rgba(255, 255, 255, .16); }
+[data-theme="light"] .erad__wedge:hover { fill: rgba(255,255,255,.75); }
+.erad__wedge.is-active { fill: color-mix(in srgb, var(--color-accent-primary) 36%, transparent); stroke: color-mix(in srgb, var(--color-accent-primary) 85%, transparent); stroke-width: 1.1; }
+.erad__wedge.is-selected { fill: color-mix(in srgb, var(--color-accent-primary) 52%, transparent); }
+.erad__wedge:focus-visible { stroke: var(--color-accent-primary); stroke-width: 2.2; }
+
+/* Logos sit on top of their slice */
+.erad__ico {
+  position: absolute; left: 50%; top: 50%; pointer-events: none;
+  transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y)));
+}
+.erad__ico .engine-mark { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 4px 12px -3px rgba(var(--wp-shadow-rgb), .65), inset 0 0 0 1px rgba(255,255,255,.2); }
+.erad__ico .engine-mark__img, .erad__ico .engine-mark img { width: 64%; height: 64%; }
+.erad__ico .engine-mark .fav-fallback { width: 100%; height: 100%; border-radius: 0; }
+.erad__ico.is-active .engine-mark { box-shadow: 0 0 0 2px var(--color-accent-primary), 0 6px 16px -3px rgba(var(--wp-shadow-rgb), .7); }
+.erad__tick, .erad__pin { position: absolute; display: grid; place-items: center; border-radius: 50%; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+.erad__tick { right: -5px; bottom: -5px; width: 15px; height: 15px; background: var(--color-accent-primary); color: var(--color-on-accent, #fff); }
+.erad__pin  { left: -5px; top: -5px; width: 14px; height: 14px; background: var(--color-bg-elevated); color: var(--color-accent-secondary); border: 1px solid var(--color-border-hover); }
+
+/* Centre "+" */
+.erad__center {
+  position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer;
+  background: color-mix(in srgb, var(--color-bg-elevated) 92%, transparent); color: var(--color-text-primary);
+  border: 1px solid var(--color-border-hover);
+  box-shadow: inset 0 0 0 5px rgba(255,255,255,.04), 0 8px 22px -6px rgba(var(--wp-shadow-rgb), .8);
+  transition: background var(--transition-fast), color var(--transition-fast), transform var(--transition-normal), box-shadow var(--transition-fast);
+}
+.erad__center:hover:not(:disabled) { background: var(--color-accent-primary); color: var(--color-on-accent, #fff); transform: scale(1.07) rotate(90deg); box-shadow: 0 0 0 4px var(--color-accent-glow), 0 10px 26px -6px var(--color-accent-primary); }
+.erad__center:focus-visible { outline: 2px solid var(--color-accent-primary); outline-offset: 2px; }
+.erad__center:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Name + tiny toolbar under the ring */
+.erad__under { display: grid; justify-items: center; gap: 7px; margin-top: 8px; opacity: 0; transform: translateY(-6px); transition: opacity 200ms var(--ease-out) 90ms, transform 260ms var(--ease-out) 90ms; }
+.erad.is-open .erad__under { opacity: 1; transform: none; }
+.erad__name {
+  min-width: 96px; padding: 5px 14px; text-align: center; border-radius: 99px;
+  font: 700 13px var(--font-display); letter-spacing: -.005em; color: var(--color-text-primary);
+  background: color-mix(in srgb, var(--color-bg-elevated) 86%, transparent); border: 1px solid var(--color-border-hover);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow-sm);
+}
+.erad__dock { display: flex; gap: 5px; padding: 4px; border-radius: 99px; background: color-mix(in srgb, var(--color-bg-elevated) 86%, transparent); border: 1px solid var(--color-border-hover); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow-sm); }
+.erad__tool {
+  width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; border: 0; cursor: pointer;
+  background: transparent; color: var(--color-text-secondary);
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+.erad__tool:hover { background: var(--color-bg-surface-hover); color: var(--color-text-primary); }
+.erad__tool.is-on { background: color-mix(in srgb, var(--color-accent-primary) 30%, transparent); color: var(--color-text-primary); }
+.erad__tool:focus-visible { outline: 2px solid var(--color-accent-primary); outline-offset: 1px; }
+
+.erad__editbar { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.erad__hint { font: 500 11.5px var(--font-body); color: var(--color-text-secondary); padding: 3px 10px; border-radius: 99px; background: color-mix(in srgb, var(--color-bg-elevated) 86%, transparent); border: 1px solid var(--color-border); }
+.erad__pill {
+  height: 28px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; border-radius: 99px; cursor: pointer;
+  border: 1px solid var(--color-border-hover); background: color-mix(in srgb, var(--color-bg-elevated) 90%, transparent); color: var(--color-text-primary);
+  font: 600 12px var(--font-body); transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+.erad__pill:hover { background: var(--color-bg-surface-hover); }
+.erad__pill--danger:hover { background: rgba(248,113,113,.2); border-color: var(--color-error); color: var(--color-error); }
+.erad__pill:focus-visible { outline: 2px solid var(--color-accent-primary); outline-offset: 2px; }
+
+/* The list view's small switch back to the round menu */
+.search-engine-dropdown__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.search-engine-dropdown__view { height: 24px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--color-border); background: transparent; color: var(--color-text-secondary); font: 600 11px var(--font-body); letter-spacing: 0; text-transform: none; cursor: pointer; }
+.search-engine-dropdown__view:hover { color: var(--color-text-primary); border-color: var(--color-border-hover); background: var(--color-bg-surface-hover); }
+
+@media (prefers-reduced-motion: reduce) { .erad__stage { transform: none !important; transition: opacity 120ms; } .erad__under { transform: none; } }
+
+/* The edge hint ("Open notes" …) must never sit on top of the engine ring */
+body:has(.erad.is-open) .zone-hint { display: none !important; }
