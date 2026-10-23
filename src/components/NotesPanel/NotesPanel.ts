@@ -2,7 +2,7 @@ import { notesModule } from '@/modules/notes'
 import { toastManager } from '@/utils/ToastManager'
 import { icon } from '@/utils/icons'
 import {
-  ChevronLeft, ChevronDown, Plus, FolderPlus, Folder, FileText, Trash, Copy, Download, X, Check, Loader,
+  ChevronLeft, ChevronDown, ChevronsDownUp, ChevronsUpDown, Plus, FolderPlus, Folder, FileText, Trash, Copy, Download, X, Check, Loader,
   Bold, Italic, Underline, List, ListOrdered, NotebookPen,
 } from 'lucide'
 import type { Note, NoteFolder } from '@/modules/notes'
@@ -48,6 +48,8 @@ export class NotesPanel {
             <button class="btn btn--icon drawer-back-btn" id="notes-back" aria-label="Close panel" data-tooltip="Close">${icon(ChevronLeft, 18)}</button>
             <span class="notes-sidebar__title panel-title">Notes</span>
             <div class="panel-header__actions">
+              <button class="btn btn--icon" id="fold-all-btn" ${folders.length ? '' : 'hidden'}
+                      data-tooltip="Collapse all" aria-label="Collapse all folders">${icon(ChevronsDownUp, 18)}</button>
               <button class="btn btn--icon" id="new-note-btn"
                       data-tooltip="New note" aria-label="New note">${icon(Plus, 18, { stroke: 2.25 })}</button>
               <button class="btn btn--icon" id="new-folder-btn"
@@ -156,6 +158,34 @@ export class NotesPanel {
         row.setAttribute('aria-expanded', String(!isNowCollapsed))
       })
     })
+
+    // Collapse all / Expand all
+    const foldBtn = this.el.querySelector<HTMLButtonElement>('#fold-all-btn')
+    const rows    = () => [...this.el.querySelectorAll<HTMLElement>('[data-toggle-folder]')]
+    const syncFoldBtn = () => {
+      if (!foldBtn) return
+      const allCollapsed = rows().length > 0 && rows().every(r => r.getAttribute('aria-expanded') === 'false')
+      foldBtn.innerHTML = icon(allCollapsed ? ChevronsUpDown : ChevronsDownUp, 18)
+      foldBtn.dataset.tooltip = allCollapsed ? 'Expand all' : 'Collapse all'
+      foldBtn.setAttribute('aria-label', allCollapsed ? 'Expand all folders' : 'Collapse all folders')
+    }
+    foldBtn?.addEventListener('click', () => {
+      const collapse = !(rows().length > 0 && rows().every(r => r.getAttribute('aria-expanded') === 'false'))
+      const ids: string[] = []
+      rows().forEach(row => {
+        const id = row.dataset.toggleFolder!
+        if (collapse) ids.push(id)
+        this.el.querySelector<HTMLElement>(`[data-folder-target="${id}"]`)?.classList.toggle('folder-notes--collapsed', collapse)
+        row.querySelector('.folder-chevron')?.classList.toggle('folder-chevron--collapsed', collapse)
+        row.setAttribute('aria-expanded', String(!collapse))
+      })
+      localStorage.setItem(KEY_COLLAPSED, JSON.stringify(ids))
+      syncFoldBtn()
+    })
+    // Keep the button in step when a single folder is toggled
+    this.el.querySelectorAll<HTMLElement>('[data-toggle-folder]').forEach(row =>
+      row.addEventListener('click', () => queueMicrotask(syncFoldBtn)))
+    syncFoldBtn()
 
     // Folder: rename
     this.el.querySelectorAll<HTMLElement>('[data-folder-name]').forEach(name => {
