@@ -192,11 +192,26 @@ export function openEngineRadial(ctx: RadialCtx, anchor: HTMLElement, opts: { fo
 
   // ─── Hover behaviour: stay open while the pointer is on the button or the ring ───
   const cancelClose = () => { if (closeTimer) { clearTimeout(closeTimer); closeTimer = null } }
-  const scheduleClose = () => { cancelClose(); closeTimer = setTimeout(close, CLOSE_DELAY) }
+  const scheduleClose = () => {
+    cancelClose()
+    closeTimer = setTimeout(() => {
+      // The ring can appear under a motionless pointer, which fires "leave" without a matching "enter".
+      if (root.matches(':hover') || anchor.matches(':hover')) return
+      close()
+    }, CLOSE_DELAY)
+  }
   root.addEventListener('pointerenter', cancelClose)
   root.addEventListener('pointerleave', scheduleClose)
   anchor.addEventListener('pointerenter', cancelClose)
   anchor.addEventListener('pointerleave', scheduleClose)
+  // Opened by hover (or Ctrl) under a motionless pointer, the browser sends no enter/leave pair for the ring,
+  // so also watch real pointer movement: anything outside the button + ring starts the close timer.
+  const onMove = (e: PointerEvent) => {
+    const t = e.target as Node
+    if (root.contains(t) || anchor.contains(t)) cancelClose()
+    else if (!closeTimer) scheduleClose()
+  }
+  if (!opts.focus) document.addEventListener('pointermove', onMove)
 
   // ─── Keyboard (only while focus is inside the ring, so typing is never hijacked) ───
   const onKey = (e: KeyboardEvent) => {
@@ -224,6 +239,7 @@ export function openEngineRadial(ctx: RadialCtx, anchor: HTMLElement, opts: { fo
     cancelClose()
     document.removeEventListener('keydown', onKey, true)
     document.removeEventListener('mousedown', onOutside, true)
+    document.removeEventListener('pointermove', onMove)
     window.removeEventListener('resize', onScroll)
     anchor.removeEventListener('pointerenter', cancelClose)
     anchor.removeEventListener('pointerleave', scheduleClose)

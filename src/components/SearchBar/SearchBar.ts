@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { icon } from '@/utils/icons'
 import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
 import { openEngineRadial } from './EngineRadial'
-import { getEngineMenuStyle, setEngineMenuStyle } from '@/modules/searchPrefs'
+import { getEngineMenuStyle, effectiveEngineMenuStyle } from '@/modules/searchPrefs'
 import { ArrowRight, Check, ChevronDown, Globe, Pin, PinOff, Plus, Search, Trash2, X } from 'lucide'
 
 export interface SearchEngine {
@@ -87,6 +87,7 @@ export class SearchBar {
 
     // Any printable keypress on page → focus search
     document.addEventListener('keydown', this.globalKeyHandler)
+    document.addEventListener('keydown', this.onCtrlSwap)
   }
 
   private async loadRemoteData(): Promise<void> {
@@ -271,21 +272,37 @@ export class SearchBar {
     if (!btn) return
     const hoverCapable = window.matchMedia('(hover: hover)').matches
 
-    // Hover → the round menu opens right here, around the button
+    // Hover → the menu opens right here. Ctrl held = the other style (list ↔ round).
     btn.addEventListener('pointerenter', (e) => {
-      if (!hoverCapable || e.pointerType === 'touch' || getEngineMenuStyle() !== 'radial') return
+      if (!hoverCapable || e.pointerType === 'touch') return
       if (this.engineRadial || this.engineDropdown) return
-      this.radialHoverTimer = setTimeout(() => this.openEngineRadial(btn, false), 90)
+      const ctrl = e.ctrlKey || e.metaKey
+      this.radialHoverTimer = setTimeout(() => this.openEngineMenu(btn, effectiveEngineMenuStyle(ctrl), true), 90)
     })
     btn.addEventListener('pointerleave', () => { if (this.radialHoverTimer) { clearTimeout(this.radialHoverTimer); this.radialHoverTimer = null } })
 
-    // Click / Enter → open or close (keyboard and touch users)
+    // Click / Enter → open or close (keyboard and touch users). Ctrl+click = the other style.
     btn.addEventListener('click', (e) => {
       e.stopPropagation()
       if (this.radialHoverTimer) { clearTimeout(this.radialHoverTimer); this.radialHoverTimer = null }
       if (this.engineDropdown || this.engineRadial) { this.closeEngineDropdown(); return }
-      getEngineMenuStyle() === 'list' ? this.openEngineDropdown() : this.openEngineRadial(btn, true)
+      this.openEngineMenu(btn, effectiveEngineMenuStyle(e.ctrlKey || e.metaKey), false)
     })
+  }
+
+  private openEngineMenu(anchor: HTMLElement, style: 'list' | 'radial', hover: boolean): void {
+    if (style === 'radial') this.openEngineRadial(anchor, !hover)
+    else this.openEngineDropdown({ hover })
+  }
+
+  /** Pressing Ctrl while the pointer is over the engine button or its menu swaps list ↔ round. */
+  private onCtrlSwap = (e: KeyboardEvent) => {
+    if (e.key !== 'Control' && e.key !== 'Meta') return
+    if (!document.querySelector('#engine-btn:hover, .search-engine-dropdown:hover, .erad:hover')) return
+    const btn = this.el.querySelector<HTMLElement>('#engine-btn')
+    if (!btn) return
+    if (this.engineDropdown && !this.engineRadial) { this.closeEngineDropdown(); this.openEngineRadial(btn, false) }
+    else if (this.engineRadial && !this.engineDropdown) { this.closeEngineDropdown(); this.openEngineDropdown({ hover: true }) }
   }
 
   // ─── Suggestions ────────────────────────────────────────────────────────────
@@ -468,7 +485,7 @@ export class SearchBar {
       },
       onRemove: async (id) => { await this.deleteEngine(id); this.engineRadial?.refresh() },
       onNewTab: (v) => { this.openNew = v; storageManager.set(KEY_NEWTAB, v) },
-      onListView: () => { setEngineMenuStyle('list'); this.closeEngineDropdown(); requestAnimationFrame(() => this.openEngineDropdown()) },
+      onListView: () => { this.closeEngineDropdown(); requestAnimationFrame(() => this.openEngineDropdown({ hover: true })) },
       onClose: () => { this.engineRadial = null },
     }, anchor, { focus })
     this.engineRadial = radial
@@ -488,7 +505,7 @@ export class SearchBar {
     this.render()
   }
 
-  private openEngineDropdown(): void {
+  private openEngineDropdown(opts: { hover?: boolean } = {}): void {
     this.closeEngineDropdown()
 
     const dd = document.createElement('div')
@@ -546,6 +563,7 @@ export class SearchBar {
         <span>Add engine${!canAddMore ? ` (${this.customList.length}/${this.maxCustom})` : ''}</span>
       </button>
       <div class="search-engine-dropdown__divider"></div>
+      <p class="search-engine-ctrlhint"><kbd>Ctrl</kbd> + hover for the round menu</p>
       <label class="search-engine-newtab-toggle">
         <span>Open results in new tab</span>
         <span class="toggle"><input type="checkbox" ${this.openNew ? 'checked' : ''} /><span class="toggle__track"></span></span>
@@ -617,7 +635,6 @@ export class SearchBar {
 
     dd.querySelector('#engine-view-radial')?.addEventListener('click', (e) => {
       e.stopPropagation()
-      setEngineMenuStyle('radial')
       this.closeEngineDropdown()
       requestAnimationFrame(() => { const b = this.el.querySelector<HTMLElement>('#engine-btn'); if (b) this.openEngineRadial(b, true) })
     })
@@ -645,7 +662,29 @@ export class SearchBar {
     }
     document.addEventListener('keydown', onKey)
     const dismissTimer = setTimeout(() => document.addEventListener('click', dismiss), 50)
+    // Opened by hovering → close again once the pointer leaves both the button and the list
+    let leaveTimer: ReturnType<typeof setTimeout> | null = null
+    const hoverBtn = this.el.querySelector<HTMLElement>('#engine-btn')
+    const cancelLeave = () => { if (leaveTimer) { clearTimeout(leaveTimer); leaveTimer = null } }
+    const onHoverMove = (e: PointerEvent) => {
+      const t = e.target as Node
+      if (dd.contains(t) || hoverBtn?.contains(t)) cancelLeave()
+      else if (!leaveTimer) scheduleLeave()
+    }
+    const scheduleLeave = () => { cancelLeave(); leaveTimer = setTimeout(() => { if (dd.matches(':hover') || hoverBtn?.matches(':hover')) return; this.closeEngineDropdown() }, 260) }
+    if (opts.hover) {
+      dd.addEventListener('pointerenter', cancelLeave)
+      dd.addEventListener('pointerleave', scheduleLeave)
+      hoverBtn?.addEventListener('pointerenter', cancelLeave)
+      hoverBtn?.addEventListener('pointerleave', scheduleLeave)
+      // also react to real movement (the list can appear under a motionless pointer, e.g. after Ctrl)
+      document.addEventListener('pointermove', onHoverMove)
+    }
     this.disposeEngineDropdown = () => {
+      document.removeEventListener('pointermove', onHoverMove)
+      cancelLeave()
+      hoverBtn?.removeEventListener('pointerenter', cancelLeave)
+      hoverBtn?.removeEventListener('pointerleave', scheduleLeave)
       clearTimeout(dismissTimer)
       document.removeEventListener('keydown', onKey)
       document.removeEventListener('click', dismiss)

@@ -105,3 +105,7 @@
 
 /* The edge hint ("Open notes" …) must never sit on top of the engine ring */
 body:has(.erad.is-open) .zone-hint { display: none !important; }
+
+/* Hint at the bottom of the list menu */
+.search-engine-ctrlhint { margin: 0; padding: 6px var(--space-4) 10px; font-size: 12px; color: var(--color-text-muted); }
+.search-engine-ctrlhint kbd { padding: 1px 6px; border-radius: 5px; border: 1px solid var(--color-border-hover); border-bottom-width: 2px; font: 650 11px var(--font-body); color: var(--color-text-secondary); background: var(--color-bg-surface); }
