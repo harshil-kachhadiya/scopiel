@@ -23,7 +23,7 @@ import { soundModule } from '@/modules/sound'
 import { syncManager } from '@/modules/syncManager'
 import { subscriptionModule } from '@/modules/subscription'
 import { UserAvatar } from '@/components/UserAvatar/UserAvatar'
-import { Focus, History, Image as ImageIcon, ListChecks, Settings2, StickyNote, X } from 'lucide'
+import { Bookmark, Focus, History, Image as ImageIcon, ListChecks, Settings2, StickyNote, X } from 'lucide'
 import type { IconNode } from 'lucide'
 import { icon } from '@/utils/icons'
 
@@ -36,6 +36,7 @@ const STATIC_ICONS: Array<[id: string, node: IconNode, size: number]> = [
   ['todo-btn',     ListChecks, 20],
   ['settings-btn', Settings2,  20],
   ['wallpaper-btn-icon', ImageIcon, 18],
+  ['bookmarks-btn', Bookmark, 20],
 ]
 
 const ZONE_HINTS = {
@@ -134,6 +135,7 @@ export class App {
     if (!mount) return
     this.bookmarkStrip = new BookmarkStrip()
     this.bookmarkStrip.mount(mount)
+    mount.hidden = true      // bookmark chips are off the home screen; search stays on `/` and the header button
   }
 
   private mountProductivity(): void {
@@ -175,6 +177,7 @@ export class App {
     }
     document.getElementById('settings-btn')?.addEventListener('click', open)
     document.getElementById('wallpaper-btn')?.addEventListener('click', open)
+    document.getElementById('bookmarks-btn')?.addEventListener('click', () => this.bookmarkStrip?.openSearch())
   }
 
   // ─── Theme (stored) ─────────────────────────────────────────────────────────

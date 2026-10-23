@@ -192,14 +192,15 @@ export class SearchBar {
 
   private renderPinned(): void {
     const pinned = this.getPinnedEngines()
-    this.pinnedRow.hidden = pinned.length === 0
+    // Only worth showing when there is something to switch between
+    this.pinnedRow.hidden = pinned.length < 2
     this.pinnedRow.innerHTML = pinned.map(e => `
       <button class="search-pinned-btn ${this.engine.id === e.id ? 'search-pinned-btn--active' : ''}"
               type="button" data-pinned="${escapeHtml(e.id)}"
               aria-label="Switch to ${escapeHtml(e.name)}"
               aria-pressed="${this.engine.id === e.id}"
-              data-tooltip="${escapeHtml(e.name)}">
-        ${engineMark(e)}
+              data-tooltip="Search with ${escapeHtml(e.name)}">
+        ${engineMark(e)}<span class="search-pinned-btn__label">${escapeHtml(e.name)}</span>
       </button>
     `).join('')
     hydrateFavicons(this.pinnedRow)
