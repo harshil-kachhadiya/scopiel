@@ -9,6 +9,7 @@ import '@/styles/newtab.css'
 import '@/styles/panels.css'
 import '@/styles/modals.css'
 import '@/styles/finish.css'
+import '@/styles/wallpapers.css'
 
 import { storageManager } from '@/utils/StorageManager'
 import { toastManager } from '@/utils/ToastManager'

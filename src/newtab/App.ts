@@ -173,12 +173,11 @@ export class App {
   }
 
   private wireSettingsButton(): void {
-    const open = async () => {
-      const { WallpaperPicker } = await import('@/components/WallpaperPicker/WallpaperPicker')
-      new WallpaperPicker().open()
-    }
-    document.getElementById('settings-btn')?.addEventListener('click', open)
-    document.getElementById('wallpaper-btn')?.addEventListener('click', open)
+    document.getElementById('wallpaper-btn')?.addEventListener('click', async (e) => {
+      e.stopPropagation()
+      const { toggleStylePanel } = await import('@/components/StylePanel/StylePanel')
+      toggleStylePanel(document.getElementById('wallpaper-btn')!)
+    })
     document.getElementById('shortcuts-btn')?.addEventListener('click', () => openShortcuts())
     document.getElementById('bookmarks-btn')?.addEventListener('click', () => this.bookmarkStrip?.openSearch())
   }
