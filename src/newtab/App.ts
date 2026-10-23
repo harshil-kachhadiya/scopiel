@@ -23,7 +23,8 @@ import { soundModule } from '@/modules/sound'
 import { syncManager } from '@/modules/syncManager'
 import { subscriptionModule } from '@/modules/subscription'
 import { UserAvatar } from '@/components/UserAvatar/UserAvatar'
-import { Bookmark, Focus, History, Image as ImageIcon, ListChecks, Settings2, StickyNote, X } from 'lucide'
+import { openShortcuts } from '@/components/ShortcutsModal/ShortcutsModal'
+import { Bookmark, Focus, Keyboard, History, Image as ImageIcon, ListChecks, Settings2, StickyNote, X } from 'lucide'
 import type { IconNode } from 'lucide'
 import { icon } from '@/utils/icons'
 
@@ -37,6 +38,7 @@ const STATIC_ICONS: Array<[id: string, node: IconNode, size: number]> = [
   ['settings-btn', Settings2,  20],
   ['wallpaper-btn-icon', ImageIcon, 18],
   ['bookmarks-btn', Bookmark, 20],
+  ['shortcuts-btn', Keyboard, 20],
 ]
 
 const ZONE_HINTS = {
@@ -177,6 +179,7 @@ export class App {
     }
     document.getElementById('settings-btn')?.addEventListener('click', open)
     document.getElementById('wallpaper-btn')?.addEventListener('click', open)
+    document.getElementById('shortcuts-btn')?.addEventListener('click', () => openShortcuts())
     document.getElementById('bookmarks-btn')?.addEventListener('click', () => this.bookmarkStrip?.openSearch())
   }
 
@@ -202,6 +205,8 @@ export class App {
   private registerKeyboardShortcuts(): void {
     document.addEventListener('keydown', (e: KeyboardEvent) => {
       const target = e.target as HTMLElement
+      // Ctrl + .  → shortcut list, from anywhere (the Windows key itself is reserved by the OS)
+      if ((e.ctrlKey || e.metaKey) && e.key === '.') { e.preventDefault(); openShortcuts(); return }
       if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) return
 
       switch (e.key.toLowerCase()) {
@@ -210,6 +215,7 @@ export class App {
         case 't':  e.preventDefault(); this.toggleDrawer('productivity-drawer'); break
         case 'h':  e.preventDefault(); this.togglePanel('history-panel', 'history-panel--open'); break
         case '/':  e.preventDefault(); this.bookmarkStrip?.openSearch(); break
+        case '?':  e.preventDefault(); openShortcuts(); break
         case 'm':  e.preventDefault(); this.soundPlayer?.toggleMute(); break
         case 'p':  e.preventDefault(); {
           const s = pomodoroModule.getState()

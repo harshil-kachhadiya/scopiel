@@ -388,3 +388,23 @@
 .quick-links__add-icon { background: color-mix(in srgb, var(--color-text-primary) 8%, transparent); border-color: transparent; border-radius: 16px; }
 .quick-links__add-label { color: var(--color-text-secondary); }
 .quick-links__add:hover { background: color-mix(in srgb, var(--glass-bg) 70%, transparent); }
+
+/* ═══ Keyboard shortcuts popup ═══ */
+.shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6) var(--space-8); }
+.shortcuts__group:last-child { grid-column: 1 / -1; }
+.shortcuts__title { margin: 0 0 var(--space-2); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
+.shortcuts__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.shortcuts__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 38px; padding: 0 var(--space-3); border-radius: 10px; }
+.shortcuts__row:hover { background: var(--color-bg-surface-hover); }
+.shortcuts__label { font-size: var(--text-sm); color: var(--color-text-primary); }
+.shortcuts__keys { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.shortcuts__plus { font-size: 11px; color: var(--color-text-muted); }
+.shortcuts kbd {
+  min-width: 28px; height: 26px; padding: 0 8px; display: inline-grid; place-items: center;
+  font: 650 12px var(--font-body); color: var(--color-text-primary);
+  background: linear-gradient(180deg, var(--color-bg-elevated), var(--color-bg-surface));
+  border: 1px solid var(--color-border-hover); border-bottom-width: 2px; border-radius: 7px;
+  box-shadow: 0 1px 2px rgba(var(--wp-shadow-rgb), .45);
+}
+@media (max-width: 640px) { .shortcuts { grid-template-columns: minmax(0, 1fr); } }
+.modal--md:has(.shortcuts) { max-width: 640px; }

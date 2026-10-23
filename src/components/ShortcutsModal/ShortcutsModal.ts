@@ -1,0 +1,69 @@
+import { Modal } from '@/components/Modal/Modal'
+
+type Row = { keys: string[]; label: string }
+type Group = { title: string; rows: Row[] }
+
+const GROUPS: Group[] = [
+  {
+    title: 'Open',
+    rows: [
+      { keys: ['N'],        label: 'Notes' },
+      { keys: ['T'],        label: 'Tasks & Pomodoro timer' },
+      { keys: ['H'],        label: 'Browsing history' },
+      { keys: ['/'],        label: 'Search bookmarks' },
+    ],
+  },
+  {
+    title: 'Focus',
+    rows: [
+      { keys: ['F'],        label: 'Focus mode' },
+      { keys: ['P'],        label: 'Start / pause the timer' },
+      { keys: ['Esc'],      label: 'Close the open panel or exit focus mode' },
+    ],
+  },
+  {
+    title: 'Search',
+    rows: [
+      { keys: ['Type'],     label: 'Start typing anywhere to search' },
+      { keys: ['Enter'],    label: 'Search (Ctrl + Enter opens in a new tab)' },
+      { keys: ['↑', '↓'],   label: 'Move through suggestions' },
+    ],
+  },
+  {
+    title: 'Mouse',
+    rows: [
+      { keys: ['Click left edge'],   label: 'Open notes' },
+      { keys: ['Click right edge'],  label: 'Open tasks' },
+      { keys: ['Click bottom edge'], label: 'Open history' },
+    ],
+  },
+  {
+    title: 'Help',
+    rows: [
+      { keys: ['?'],                label: 'Show this list' },
+      { keys: ['Ctrl', '.'],        label: 'Show this list (works from any field)' },
+    ],
+  },
+]
+
+let current: Modal | null = null
+
+export function openShortcuts(): void {
+  if (current) return
+  const body = document.createElement('div')
+  body.className = 'shortcuts'
+  body.innerHTML = GROUPS.map(g => `
+    <section class="shortcuts__group">
+      <h4 class="shortcuts__title">${g.title}</h4>
+      <ul class="shortcuts__list">
+        ${g.rows.map(r => `
+          <li class="shortcuts__row">
+            <span class="shortcuts__label">${r.label}</span>
+            <span class="shortcuts__keys">${r.keys.map(k => `<kbd>${k}</kbd>`).join('<span class="shortcuts__plus">+</span>')}</span>
+          </li>`).join('')}
+      </ul>
+    </section>`).join('')
+
+  current = new Modal({ title: 'Keyboard shortcuts', content: body, size: 'md', onClose: () => { current = null } })
+  current.open()
+}
