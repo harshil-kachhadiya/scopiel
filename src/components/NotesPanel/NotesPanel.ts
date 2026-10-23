@@ -412,7 +412,10 @@ class NoteCard {
     document.addEventListener('keydown', this.escHandler)
   }
 
+  private untuck(): void { document.getElementById('notes-drawer')?.classList.remove('drawer--tucked') }
+
   close(): void {
+    this.untuck()
     this.saveNow()
     this.overlay.classList.remove('note-card-overlay--visible')
     this.overlay.addEventListener('transitionend', () => {
@@ -424,6 +427,7 @@ class NoteCard {
 
   // Instant destroy — used when a new card opens (no animation needed)
   destroy(): void {
+    this.untuck()
     this.saveNow()
     this.overlay.remove()
     document.removeEventListener('keydown', this.escHandler)
@@ -608,13 +612,12 @@ class NoteCard {
       expandBtn.innerHTML = icon(full ? Minimize2 : Maximize2, 16)
       expandBtn.dataset.tooltip = full ? 'Small screen' : 'Full screen'
       expandBtn.setAttribute('aria-pressed', String(full))
+      document.getElementById('notes-drawer')?.classList.toggle('drawer--tucked', full)   // sidebar hides in full screen
       closePop()
     }
-    applyFull(localStorage.getItem('scopiel_note_full') === '1')
+    applyFull(false)                                   // notes always open in the small size
     expandBtn.addEventListener('click', () => {
-      const full = !this.overlay.classList.contains('note-card-overlay--full')
-      localStorage.setItem('scopiel_note_full', full ? '1' : '0')
-      applyFull(full)
+      applyFull(!this.overlay.classList.contains('note-card-overlay--full'))
     })
     this.card.querySelector('#nc-export-html')?.addEventListener('click', () => {
       this.saveNow()
@@ -649,6 +652,7 @@ class NoteCard {
     })
 
     this.card.querySelector('#nc-delete')?.addEventListener('click', () => {
+      this.untuck()
       notesModule.deleteNote(this.note.id)
       this.onClose()
       this.overlay.remove()
