@@ -168,3 +168,29 @@
 }
 .bottom-bar__right .btn--icon:hover:not(:disabled) { opacity: 1; background: var(--glass-bg); backdrop-filter: var(--glass-blur); }
 .bottom-bar__right .dock__sep, .bottom-bar__right [class*="divider"], .bottom-bar__right [class*="sep"] { display: none; }
+
+/* ─── Sign in button ─── */
+.user-avatar__signin {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  height: var(--chrome-size); padding: 0 22px 0 18px;
+  border: 1px solid color-mix(in srgb, var(--color-accent-secondary) 55%, transparent);
+  border-radius: var(--radius-full); cursor: pointer; opacity: 1;
+  font: 650 14px/1 var(--font-body); letter-spacing: 0.01em; color: #fff; white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0,0,0,.25);
+  background: linear-gradient(135deg, var(--color-accent-primary) 0%, color-mix(in srgb, var(--color-accent-primary) 70%, var(--color-accent-secondary)) 100%);
+  box-shadow: 0 1px 2px rgba(var(--wp-shadow-rgb), .5), 0 10px 24px -8px var(--color-accent-primary), inset 0 1px 0 rgba(255,255,255,.35);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), filter var(--transition-fast);
+}
+.user-avatar__signin::before {   /* soft sheen that sweeps on hover */
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.28) 50%, transparent 70%);
+  transform: translateX(-120%); transition: transform 600ms var(--ease-out);
+}
+.user-avatar__signin:hover { transform: translateY(-2px); filter: brightness(1.06);
+  box-shadow: 0 2px 4px rgba(var(--wp-shadow-rgb), .5), 0 16px 30px -8px var(--color-accent-primary), inset 0 1px 0 rgba(255,255,255,.4); }
+.user-avatar__signin:hover::before { transform: translateX(120%); }
+.user-avatar__signin:active { transform: translateY(0) scale(.97); }
+.user-avatar__signin:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.user-avatar__signin .icon { flex-shrink: 0; }
+@media (prefers-reduced-motion: reduce) { .user-avatar__signin::before { display: none; } }

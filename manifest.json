@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SCOPIEL — Personal Command Center",
   "short_name": "SCOPIEL",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Replace your new tab with a beautiful command center. Bookmarks, tasks, notes, Pomodoro, sound & more.",
 
   "chrome_url_overrides": {
