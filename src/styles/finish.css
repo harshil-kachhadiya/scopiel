@@ -34,16 +34,8 @@
 [data-theme="light"] .clock-widget__greeting { color: var(--color-text-primary); }
 [data-theme="light"] .clock-widget__ampm { background: var(--color-bg-surface); color: var(--color-text-primary); }
 
-/* Declutter: pinned engines appear only while the empty search bar is focused */
-.search-bar-wrap { position: relative; }
-.search-pinned-engines {
-  position: absolute; left: 0; right: 0; top: 100%; margin-top: var(--space-3);
-  opacity: 0; transform: translateY(-4px); pointer-events: none;
-  transition: opacity var(--transition-normal), transform var(--transition-normal);
-}
-.search-bar-wrap:has(.search-input:focus):has(.search-input:placeholder-shown) .search-pinned-engines {
-  opacity: 1; transform: none; pointer-events: auto;
-}
+/* Pinned engines: a compact row under the search bar (only exists once you pin something) */
+.search-pinned-engines { margin-top: var(--space-3); }
 
 /* Calmer shortcut tiles + chips */
 .hero-zone { gap: var(--space-6); }

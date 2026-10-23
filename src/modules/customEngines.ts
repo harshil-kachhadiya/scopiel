@@ -1,16 +1,27 @@
 import { supabase } from '@/lib/supabase'
+import { storageManager } from '@/utils/StorageManager'
 import { logger } from '@/utils/Logger'
 import type { SearchEngine } from '@/components/SearchBar/SearchBar'
 
+/**
+ * Custom search engines — local-first.
+ * They are stored on this device (instant, works offline and signed out) and, when you
+ * are signed in, mirrored to Supabase on a best-effort basis so they follow you across devices.
+ * A slow or failing network can never block adding or removing an engine.
+ */
+
 export interface CustomEngineRow {
   id:         string
-  user_id:    string
+  user_id?:   string
   name:       string
   search_url: string
   icon:       string
   position:   number
-  created_at: string
+  created_at?: string
 }
+
+const KEY_LOCAL = 'scopiel_custom_engines'
+const NET_TIMEOUT = 6000
 
 function rowToEngine(row: CustomEngineRow): SearchEngine {
   return {
@@ -24,58 +35,89 @@ function rowToEngine(row: CustomEngineRow): SearchEngine {
   }
 }
 
-class CustomEnginesModule {
-  async list(): Promise<SearchEngine[]> {
-    try {
-      const { data, error } = await supabase
-        .from('custom_search_engines')
-        .select('*')
-        .order('position', { ascending: true })
+function withTimeout<T>(p: PromiseLike<T>, ms = NET_TIMEOUT): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('Network timeout')), ms)
+    Promise.resolve(p).then(v => { clearTimeout(t); resolve(v) }, e => { clearTimeout(t); reject(e) })
+  })
+}
 
-      if (error) throw error
-      return (data as CustomEngineRow[]).map(rowToEngine)
+class CustomEnginesModule {
+  private readLocal(): CustomEngineRow[] {
+    return storageManager.get<CustomEngineRow[]>(KEY_LOCAL) ?? []
+  }
+  private writeLocal(rows: CustomEngineRow[]): void {
+    storageManager.set(KEY_LOCAL, rows)
+  }
+
+  /** Engines stored on this device — available immediately, no network. */
+  listLocal(): SearchEngine[] {
+    return this.readLocal().sort((a, b) => a.position - b.position).map(rowToEngine)
+  }
+
+  /** Local engines merged with any synced ones from the cloud (when signed in). */
+  async list(): Promise<SearchEngine[]> {
+    const local = this.readLocal()
+    try {
+      const { data: { user } } = await withTimeout(supabase.auth.getUser())
+      if (user) {
+        const { data, error } = await withTimeout(
+          supabase.from('custom_search_engines').select('*').order('position', { ascending: true }),
+        )
+        if (error) throw error
+        const known = new Set(local.map(r => r.id))
+        const merged = [...local]
+        for (const row of (data as CustomEngineRow[])) if (!known.has(row.id)) merged.push(row)
+        if (merged.length !== local.length) this.writeLocal(merged)
+        return merged.sort((a, b) => a.position - b.position).map(rowToEngine)
+      }
     } catch (err) {
-      logger.warn('CustomEngines', 'Failed to list', err)
-      return []
+      logger.debug('CustomEngines', 'Cloud list skipped', err)
     }
+    return local.sort((a, b) => a.position - b.position).map(rowToEngine)
   }
 
   async add(
     name: string,
     searchUrl: string,
     icon: string,
-    position: number
+    position: number,
   ): Promise<{ engine: SearchEngine | null; error: string | null }> {
-    try {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return { engine: null, error: 'Not signed in' }
-
-      const { data, error } = await supabase
-        .from('custom_search_engines')
-        .insert({ user_id: user.id, name, search_url: searchUrl, icon, position })
-        .select()
-        .single()
-
-      if (error) throw error
-      return { engine: rowToEngine(data as CustomEngineRow), error: null }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to add'
-      return { engine: null, error: msg }
+    const row: CustomEngineRow = {
+      id: crypto.randomUUID(), name, search_url: searchUrl, icon, position,
+      created_at: new Date().toISOString(),
     }
+    this.writeLocal([...this.readLocal(), row])
+    void this.pushToCloud(row)          // fire-and-forget
+    return { engine: rowToEngine(row), error: null }
   }
 
   async remove(dbId: string): Promise<{ error: string | null }> {
-    try {
-      const { error } = await supabase
-        .from('custom_search_engines')
-        .delete()
-        .eq('id', dbId)
+    this.writeLocal(this.readLocal().filter(r => r.id !== dbId))
+    void this.deleteFromCloud(dbId)     // fire-and-forget
+    return { error: null }
+  }
 
+  private async pushToCloud(row: CustomEngineRow): Promise<void> {
+    try {
+      const { data: { user } } = await withTimeout(supabase.auth.getUser())
+      if (!user) return
+      const { error } = await withTimeout(
+        supabase.from('custom_search_engines').insert({ ...row, user_id: user.id }),
+      )
       if (error) throw error
-      return { error: null }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to delete'
-      return { error: msg }
+      logger.debug('CustomEngines', 'Cloud sync (add) skipped', err)
+    }
+  }
+
+  private async deleteFromCloud(dbId: string): Promise<void> {
+    try {
+      const { data: { user } } = await withTimeout(supabase.auth.getUser())
+      if (!user) return
+      await withTimeout(supabase.from('custom_search_engines').delete().eq('id', dbId))
+    } catch (err) {
+      logger.debug('CustomEngines', 'Cloud sync (delete) skipped', err)
     }
   }
 }

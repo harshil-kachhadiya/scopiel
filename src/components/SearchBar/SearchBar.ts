@@ -97,7 +97,7 @@ export class SearchBar {
   private dropdown:       HTMLElement | null = null
   private engineDropdown: HTMLElement | null = null
   private abortCtrl:      AbortController | null = null
-  private customList:     SearchEngine[] = []
+  private customList:     SearchEngine[] = customEngines.listLocal()
   private maxPinned       = 10
   private maxCustom       = 10
   private disposeEngineDropdown: (() => void) | null = null
@@ -132,16 +132,16 @@ export class SearchBar {
   }
 
   private async loadRemoteData(): Promise<void> {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
-
-    const [settings, engines] = await Promise.all([
-      appSettings.get(),
-      customEngines.list(),
-    ])
-
-    this.maxPinned  = settings.max_pinned_engines
-    this.maxCustom  = settings.max_custom_engines
+    let engines = this.customList
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (user) {
+        const [settings, list] = await Promise.all([appSettings.get(), customEngines.list()])
+        this.maxPinned = settings.max_pinned_engines
+        this.maxCustom = settings.max_custom_engines
+        engines = list
+      }
+    } catch { /* offline / signed out: keep local engines */ }
     this.customList = engines
 
     // Restore a saved custom engine, or reset if it no longer exists
@@ -548,7 +548,11 @@ export class SearchBar {
     dd.querySelectorAll<HTMLButtonElement>('[data-pin]').forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation()
-        this.togglePin(btn.dataset.pin!)
+        const pinId = btn.dataset.pin!
+        const wasPinned = this.getPinnedIds().includes(pinId)
+        this.togglePin(pinId)
+        const eng = this.allEngines().find(x => x.id === pinId)
+        if (eng) toastManager.info(wasPinned ? `${eng.name} removed from the bar` : `${eng.name} pinned to the bar`)
         this.closeEngineDropdown()
         this.render()
         requestAnimationFrame(() => this.openEngineDropdown())
