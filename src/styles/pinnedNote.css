@@ -61,3 +61,4 @@
 .pin--glass .pf-card__title { text-shadow: var(--text-shadow, none); }
 .pin--glass .pf-folder__back { background: linear-gradient(160deg, rgba(255,255,255,.22), rgba(255,255,255,.06)); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
 .pin--glass .pf-folder__front { background: linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,.07)); border-color: rgba(255,255,255,.38); }
+.user-avatar-wrap[hidden] { display: none; }

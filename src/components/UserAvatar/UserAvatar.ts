@@ -7,6 +7,9 @@ import { toastManager } from '@/utils/ToastManager'
 import { icon } from '@/utils/icons'
 import { escapeHtml } from '@/utils/domHelpers'
 
+/** Temporarily hides the header Sign in button. Set to true to bring it back. */
+const SHOW_SIGN_IN = false
+
 export class UserAvatar {
   private readonly el: HTMLElement
   private closeMenu: (() => void) | null = null
@@ -26,8 +29,11 @@ export class UserAvatar {
   private render(): void {
     this.closeMenu?.()
     const user = authModule.getUser()
+    this.el.hidden = false
 
     if (!user) {
+      this.el.hidden = !SHOW_SIGN_IN
+      if (!SHOW_SIGN_IN) { this.el.innerHTML = ''; return }
       this.el.innerHTML = `
         <button class="user-avatar__signin" id="ua-signin" type="button" aria-label="Sign in">
           ${icon(LogIn, 18)}
