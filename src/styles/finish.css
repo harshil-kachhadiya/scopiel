@@ -408,3 +408,4 @@
 }
 @media (max-width: 640px) { .shortcuts { grid-template-columns: minmax(0, 1fr); } }
 .modal--md:has(.shortcuts) { max-width: 640px; }
+.drawer--timer .pomodoro-widget { margin-top: 0; }

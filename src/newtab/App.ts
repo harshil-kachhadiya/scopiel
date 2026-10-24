@@ -25,7 +25,7 @@ import { subscriptionModule } from '@/modules/subscription'
 import { UserAvatar } from '@/components/UserAvatar/UserAvatar'
 import { openShortcuts } from '@/components/ShortcutsModal/ShortcutsModal'
 import { Launchpad } from '@/components/Launchpad/Launchpad'
-import { Bookmark, Focus, Keyboard, History, Image as ImageIcon, ListChecks, Settings2, StickyNote, X } from 'lucide'
+import { Bookmark, Focus, Keyboard, Timer, History, Image as ImageIcon, ListChecks, Settings2, StickyNote, X } from 'lucide'
 import type { IconNode } from 'lucide'
 import { icon } from '@/utils/icons'
 
@@ -45,6 +45,7 @@ const STATIC_ICONS: Array<[id: string, node: IconNode, size: number]> = [
 const ZONE_HINTS = {
   left:   { label: 'Open notes',   node: StickyNote },
   right:  { label: 'Open tasks',   node: ListChecks },
+  rightLow: { label: 'Open timer', node: Timer },
   bottom: { label: 'Open history', node: History },
 } as const
 
@@ -214,7 +215,8 @@ export class App {
       switch (e.key.toLowerCase()) {
         case 'f':  e.preventDefault(); eventBus.emit('focus-mode:entered'); break
         case 'n':  e.preventDefault(); this.toggleDrawer('notes-drawer');   break
-        case 't':  e.preventDefault(); this.toggleDrawer('productivity-drawer'); break
+        case 't':  e.preventDefault(); this.toggleDrawer('tasks-drawer'); break
+        case 'r':  e.preventDefault(); this.toggleDrawer('timer-drawer'); break
         case 'h':  e.preventDefault(); this.togglePanel('history-panel', 'history-panel--open'); break
         case '/':  e.preventDefault(); this.bookmarkStrip?.openSearch(); break
         case '?':  e.preventDefault(); openShortcuts(); break
@@ -236,7 +238,7 @@ export class App {
     document.getElementById('notes-btn')?.addEventListener('click',
       () => this.toggleDrawer('notes-drawer'))
     document.getElementById('todo-btn')?.addEventListener('click',
-      () => this.toggleDrawer('productivity-drawer'))
+      () => this.toggleDrawer('tasks-drawer'))
     document.getElementById('history-btn')?.addEventListener('click',
       () => this.togglePanel('history-panel', 'history-panel--open'))
     document.getElementById('focus-btn')?.addEventListener('click',
@@ -281,7 +283,7 @@ export class App {
       `
     }
 
-    const UI_IDS = ['notes-drawer','productivity-drawer','history-panel','bottom-bar','header-bar','bookmarks-mount','search-mount','clock-mount','weather-mount','theme-toggle-mount','sound-player-mount','user-avatar-mount']
+    const UI_IDS = ['notes-drawer','tasks-drawer','timer-drawer','history-panel','bottom-bar','header-bar','bookmarks-mount','search-mount','clock-mount','weather-mount','theme-toggle-mount','sound-player-mount','user-avatar-mount']
 
     const enter = () => {
       if (isActive) return
@@ -400,9 +402,9 @@ export class App {
       const inRight  = xRatio > 0.82
       const inBottom = yRatio > 0.85
 
-      if (inBottom)     setZone('bottom')
-      else if (inLeft)  setZone('left')
-      else if (inRight) setZone('right')
+      if (inRight)       setZone(yRatio < 0.5 ? 'right' : 'rightLow')
+      else if (inBottom) setZone('bottom')
+      else if (inLeft)   setZone('left')
 
       if (inLeft || inRight || inBottom) {
         show(e.clientX, e.clientY)
@@ -427,7 +429,8 @@ export class App {
       // Close drawers if click is outside them and not on their trigger buttons
       const drawerMap: Record<string, string> = {
         'notes-drawer':        'notes-btn',
-        'productivity-drawer': 'todo-btn',
+        'tasks-drawer':        'todo-btn',
+        'timer-drawer':        'todo-btn',
       }
       // If click is inside a floating note card OR any modal, never close any drawer
       const OVERLAY_SEL = '.note-card-overlay, .modal-overlay, .ql-modal-overlay, .ua-dropdown, .search-engine-dropdown, .ctx-menu, .bookmark-ctx-menu, .ql-ctx'
@@ -461,24 +464,24 @@ export class App {
         const xRatio = e.clientX / window.innerWidth
         const yRatio = e.clientY / window.innerHeight
 
+        // Right edge → top half opens Tasks, bottom half opens the Timer
+        if (xRatio > 0.82) {
+          if (!this.hasOpenDrawer()) this.toggleDrawer(yRatio < 0.5 ? 'tasks-drawer' : 'timer-drawer')
+        }
         // Bottom 15% → history panel
-        if (yRatio > 0.85) {
+        else if (yRatio > 0.85) {
           this.togglePanel('history-panel', 'history-panel--open')
         }
-        // Left/right edge → drawers (only when no drawer open)
-        else if (!this.hasOpenDrawer()) {
-          if (xRatio < 0.18) {
-            this.toggleDrawer('notes-drawer')
-          } else if (xRatio > 0.82) {
-            this.toggleDrawer('productivity-drawer')
-          }
+        // Left edge → notes (only when no drawer is open)
+        else if (xRatio < 0.18 && !this.hasOpenDrawer()) {
+          this.toggleDrawer('notes-drawer')
         }
       }
     })
   }
 
   private hasOpenDrawer(): boolean {
-    return ['notes-drawer','productivity-drawer'].some(
+    return ['notes-drawer','tasks-drawer','timer-drawer'].some(
       id => document.getElementById(id)?.classList.contains('drawer--open')
     )
   }
@@ -488,7 +491,8 @@ export class App {
   private observeChrome(): void {
     const sync = () => {
       const notes = document.getElementById('notes-drawer')?.classList.contains('drawer--open') ?? false
-      const tasks = document.getElementById('productivity-drawer')?.classList.contains('drawer--open') ?? false
+      const tasks = (document.getElementById('tasks-drawer')?.classList.contains('drawer--open') ?? false)
+                 || (document.getElementById('timer-drawer')?.classList.contains('drawer--open') ?? false)
       const hist  = document.getElementById('history-panel')?.classList.contains('history-panel--open') ?? false
       const set = (id: string, on: boolean) => {
         const b = document.getElementById(id)
@@ -502,7 +506,7 @@ export class App {
       document.body.classList.toggle('has-drawer-right', tasks)
     }
     const observer = new MutationObserver(sync)
-    ;['notes-drawer', 'productivity-drawer', 'history-panel'].forEach(id => {
+    ;['notes-drawer', 'tasks-drawer', 'timer-drawer', 'history-panel'].forEach(id => {
       const el = document.getElementById(id)
       if (el) observer.observe(el, { attributes: true, attributeFilter: ['class', 'hidden'] })
     })
@@ -534,7 +538,7 @@ export class App {
   }
 
   private closeAllDrawers(): void {
-    ['notes-drawer', 'productivity-drawer'].forEach(id => this.closeDrawer(id))
+    ['notes-drawer', 'tasks-drawer', 'timer-drawer'].forEach(id => this.closeDrawer(id))
   }
 
   private toggleDrawer(id: string): void {
@@ -547,7 +551,8 @@ export class App {
 
     if (!open) {
       el.hidden = false
-      requestAnimationFrame(() => el.classList.add('drawer--open'))
+      void el.offsetWidth                  // commit the closed position, then slide in (no frame callback needed)
+      el.classList.add('drawer--open')
     }
   }
 
