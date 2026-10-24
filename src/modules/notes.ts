@@ -30,6 +30,7 @@ const KEY_ACTIVE_NOTE  = 'scopiel_active_note'
 const KEY_LOCAL_UID    = 'scopiel_local_uid'
 const KEY_LEGACY       = 'scopiel_notes'
 const KEY_PINNED       = 'scopiel_pinned_note'
+export const MAX_PINNED = 6
 
 function localUserId(): string {
   const existing = storageManager.get<string>(KEY_LOCAL_UID)
@@ -125,20 +126,28 @@ class NotesModule {
     return this.notes.find(n => n.id === id)
   }
 
-  /** The one note shown as a sticky card on the home screen. */
-  getPinnedNote(): Note | undefined {
-    const id = storageManager.get<string>(KEY_PINNED)
-    return id ? this.notes.find(n => n.id === id) : undefined
+  /** Notes pinned to the home screen, oldest pin first. */
+  getPinnedNotes(): Note[] {
+    return this.pinnedIds().map(id => this.notes.find(n => n.id === id)).filter((n): n is Note => !!n)
   }
 
-  isPinned(id: string): boolean { return storageManager.get<string>(KEY_PINNED) === id }
+  isPinned(id: string): boolean { return this.pinnedIds().includes(id) }
 
-  /** Pin a note (replacing any other) or unpin it if it already is the pinned one. */
+  /** Pin or unpin a note. Returns the new state; pinning is refused (returns false) once MAX_PINNED are shown. */
   togglePin(id: string): boolean {
-    const pin = !this.isPinned(id)
-    storageManager.set(KEY_PINNED, pin ? id : '')
+    const ids = this.pinnedIds()
+    const at = ids.indexOf(id)
+    if (at >= 0) ids.splice(at, 1)
+    else if (ids.length >= MAX_PINNED) return false
+    else ids.push(id)
+    storageManager.set(KEY_PINNED, ids)
     window.dispatchEvent(new CustomEvent('scopiel:notes-changed'))
-    return pin
+    return at < 0
+  }
+
+  private pinnedIds(): string[] {
+    const raw = storageManager.get<string[] | string>(KEY_PINNED)
+    return (Array.isArray(raw) ? raw : raw ? [raw] : []).filter(id => this.notes.some(n => n.id === id))
   }
 
   getActiveNoteId(): string | null {

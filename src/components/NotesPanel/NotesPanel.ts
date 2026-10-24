@@ -1,4 +1,4 @@
-import { notesModule } from '@/modules/notes'
+import { notesModule, MAX_PINNED } from '@/modules/notes'
 import { toastManager } from '@/utils/ToastManager'
 import { noteColorByCode } from '@/modules/noteColors'
 import type { NoteColor } from '@/modules/noteColors'
@@ -746,7 +746,9 @@ class NoteCard {
 
     this.card.querySelector('#nc-pin')?.addEventListener('click', (e) => {
       const btn = e.currentTarget as HTMLElement
+      const was = notesModule.isPinned(this.note.id)
       const on = notesModule.togglePin(this.note.id)
+      if (!was && !on) { toastManager.info(`You can pin up to ${MAX_PINNED} notes — unpin one first`); return }
       btn.innerHTML = icon(on ? PinOff : Pin, 16)
       btn.setAttribute('aria-pressed', String(on))
       btn.setAttribute('data-tooltip', on ? 'Unpin from home screen' : 'Pin to home screen')
