@@ -1,0 +1,30 @@
+/* ═══ Launchpad (hold Ctrl) — Mac-style app grid under the search bar ═══ */
+.lpad {
+  position: fixed; left: 50%; top: var(--lpad-top, 52%); z-index: 90; width: min(980px, calc(100vw - 48px)); max-height: calc(100vh - var(--lpad-top, 52%) - 24px);
+  transform: translate(-50%, 10px) scale(.97); opacity: 0; pointer-events: none; overflow-y: auto; overscroll-behavior: contain;
+  padding: 22px 26px 26px; border-radius: 28px;
+  background: color-mix(in srgb, var(--color-bg-elevated) 62%, transparent);
+  border: 1px solid var(--color-border-hover); box-shadow: var(--shadow-lg), var(--glass-hairline);
+  backdrop-filter: blur(30px) saturate(150%); -webkit-backdrop-filter: blur(30px) saturate(150%);
+  transition: opacity 200ms var(--ease-out), transform 300ms var(--ease-out);
+  scrollbar-width: none;
+}
+.lpad::-webkit-scrollbar { display: none; }
+.lpad.is-on { opacity: 1; transform: translate(-50%, 0) scale(1); pointer-events: auto; }
+.lpad[hidden] { display: none; }
+body.lpad-on .quick-links { opacity: 0; transition: opacity 120ms; pointer-events: none; }
+.lpad__sec + .lpad__sec { margin-top: 22px; }
+.lpad__title { display: flex; align-items: center; gap: 7px; margin: 0 0 12px 6px; font: 700 11.5px var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--color-text-secondary); }
+.lpad__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 18px 10px; }
+.lpad__app { display: grid; justify-items: center; gap: 9px; padding: 8px 4px; border-radius: 18px; text-decoration: none; color: var(--color-text-primary); transition: transform 260ms var(--ease-out), background var(--transition-fast); }
+.lpad__app:hover, .lpad__app:focus-visible { transform: translateY(-4px) scale(1.07); background: color-mix(in srgb, var(--color-text-primary) 8%, transparent); outline: none; }
+.lpad__app:focus-visible { box-shadow: 0 0 0 2px var(--color-accent-primary); }
+.lpad__icon { width: 62px; height: 62px; display: grid; place-items: center; border-radius: 17px; overflow: hidden; background: rgba(255,255,255,.95); box-shadow: 0 8px 20px -6px rgba(var(--wp-shadow-rgb), .7), inset 0 -2px 0 rgba(0,0,0,.06); }
+.lpad__icon img { width: 56%; height: 56%; object-fit: contain; }
+.lpad__icon .fav-fallback { width: 100%; height: 100%; border-radius: 0; }
+.lpad__icon .fav-fallback svg { width: 52%; height: 52%; }
+.lpad__name { max-width: 100%; text-align: center; font: 600 12.5px var(--font-body); line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 6px rgba(0,0,0,.35); }
+[data-theme="light"] .lpad__name { text-shadow: none; }
+.lpad__empty { display: grid; justify-items: center; gap: 8px; padding: 36px 0; color: var(--color-text-secondary); text-align: center; }
+.lpad__empty p { margin: 0; font-size: 13.5px; }
+@media (prefers-reduced-motion: reduce) { .lpad { transition: opacity 120ms; transform: translate(-50%, 0) !important; } }

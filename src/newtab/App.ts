@@ -24,6 +24,7 @@ import { syncManager } from '@/modules/syncManager'
 import { subscriptionModule } from '@/modules/subscription'
 import { UserAvatar } from '@/components/UserAvatar/UserAvatar'
 import { openShortcuts } from '@/components/ShortcutsModal/ShortcutsModal'
+import { Launchpad } from '@/components/Launchpad/Launchpad'
 import { Bookmark, Focus, Keyboard, History, Image as ImageIcon, ListChecks, Settings2, StickyNote, X } from 'lucide'
 import type { IconNode } from 'lucide'
 import { icon } from '@/utils/icons'
@@ -93,6 +94,7 @@ export class App {
 
     // 4. Interactions
     this.registerKeyboardShortcuts()
+    new Launchpad()
     this.registerBottomBarButtons()
     this.registerFocusMode()
     this.registerClickOutside()
