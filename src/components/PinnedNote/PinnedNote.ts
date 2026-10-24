@@ -14,7 +14,7 @@ const hash = (id: string): number => [...id].reduce((h, c) => (h * 31 + c.charCo
 export class PinnedNote {
   private readonly el = document.createElement('div')
 
-  constructor(private readonly openNotes: () => void) {
+  constructor() {
     this.el.className = 'pinned-stack'
     this.el.hidden = true
     this.el.setAttribute('aria-label', 'Pinned notes')
@@ -54,7 +54,7 @@ export class PinnedNote {
       off.setAttribute('aria-label', 'Unpin'); off.innerHTML = icon(X, 13)
       off.addEventListener('click', (e) => { e.stopPropagation(); notesModule.togglePin(n.id) })
 
-      const open = (): void => { this.openNotes(); window.dispatchEvent(new CustomEvent('scopiel:open-note', { detail: n.id })) }
+      const open = (): void => { window.dispatchEvent(new CustomEvent('scopiel:open-note', { detail: n.id })) }
       card.addEventListener('click', open)
       card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open() } })
       card.append(head, body, off)
@@ -80,7 +80,7 @@ export class PinnedNote {
       const off = document.createElement('button'); off.type = 'button'; off.className = 'pf-card__off'
       off.setAttribute('aria-label', 'Unpin'); off.innerHTML = icon(X, 12)
       off.addEventListener('click', (e) => { e.stopPropagation(); notesModule.togglePin(n.id) })
-      const open = (): void => { this.openNotes(); window.dispatchEvent(new CustomEvent('scopiel:open-note', { detail: n.id })) }
+      const open = (): void => { window.dispatchEvent(new CustomEvent('scopiel:open-note', { detail: n.id })) }
       card.addEventListener('click', open)
       card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open() } })
       card.append(title, body, off)

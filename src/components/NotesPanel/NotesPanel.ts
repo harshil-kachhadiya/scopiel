@@ -400,7 +400,7 @@ class NoteCard {
   open(): void {
     // Position overlay to the right of the notes drawer
     const drawer = document.getElementById('notes-drawer')
-    const left   = drawer ? drawer.getBoundingClientRect().right : 360
+    const left   = drawer?.classList.contains('drawer--open') ? drawer.getBoundingClientRect().right : 0   // sidebar closed (opened from a pinned note) → use the full width
     this.overlay.style.setProperty('--note-left', `${left}px`)
     this.overlay.style.left = ''
 

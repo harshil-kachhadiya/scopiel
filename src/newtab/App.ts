@@ -68,7 +68,7 @@ const ZONE_HINTS = {
 /** Elements that must never trigger edge-zone clicks / the cursor hint. */
 const INTERACTIVE_SELECTOR =
   'a,button,input,textarea,select,label,[contenteditable],[data-note-id],.btn,.card,.search-bar,' +
-  '.bookmark-card,.ql-card-btn,.sound-player,.bottom-bar,.header-bar,.drawer,.history-panel,' +
+  '.pinned-stack,.pinned-folder,.bookmark-card,.ql-card-btn,.sound-player,.bottom-bar,.header-bar,.drawer,.history-panel,' +
   '.modal-overlay,.modal,.ua-dropdown,.search-engine-dropdown,.search-suggestions,.ctx-menu,' +
   '.bookmark-ctx-menu,.ql-ctx,.toast,.note-card-overlay,.focus-overlay,.weather-widget'
 
@@ -193,9 +193,7 @@ export class App {
   private mountPinnedNote(): void {
     const mount = document.getElementById('app')
     if (!mount) return
-    new PinnedNote(() => {
-      if (!document.getElementById('notes-drawer')?.classList.contains('drawer--open')) this.toggleDrawer('notes-drawer')
-    }).mount(mount)
+    new PinnedNote().mount(mount)       // opens just the note — the Notes sidebar stays closed
   }
 
   private mountNotes(): void {
