@@ -17,3 +17,31 @@
 .pinned-card__off:hover { background: rgba(0,0,0,.28); }
 @media (max-width: 760px) { .pinned-stack { display: none; } }
 @media (prefers-reduced-motion: reduce) { .pinned-card { transition: none; } }
+
+/* ── Folder style: notes pop out of a glass folder on hover ─────────────────────── */
+.pinned-folder { position: fixed; left: 28px; bottom: 134px; z-index: 40; width: 156px; height: 118px; outline: none; }
+.pinned-folder[hidden] { display: none; }
+.pf-folder { position: absolute; inset: auto 0 22px 0; height: 92px; pointer-events: none; }
+.pf-folder__back { position: absolute; inset: 0; border-radius: 14px 14px 12px 12px; background: linear-gradient(160deg, color-mix(in srgb, var(--color-accent-primary) 62%, #fff 8%), color-mix(in srgb, var(--color-accent-primary) 38%, #000 10%)); box-shadow: 0 16px 30px -12px rgba(var(--wp-shadow-rgb), .85); }
+.pf-folder__back::before { content: ''; position: absolute; left: 0; top: -9px; width: 54px; height: 16px; border-radius: 9px 9px 0 0; background: inherit; }
+.pf-folder__front { position: absolute; left: 6px; right: -4px; bottom: 0; height: 74px; border-radius: 12px; z-index: 3; transform: perspective(300px) rotateX(-12deg); transform-origin: bottom; transition: transform 300ms var(--ease-out);
+  background: linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,.12)); border: 1px solid rgba(255,255,255,.4); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); box-shadow: inset 0 1px 0 rgba(255,255,255,.5); }
+.pinned-folder:hover .pf-folder__front, .pinned-folder:focus-within .pf-folder__front { transform: perspective(300px) rotateX(-22deg); }
+.pf-label { position: absolute; left: 0; right: 0; bottom: -34px; display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; }
+.pf-label__name { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 99px; background: color-mix(in srgb, var(--color-bg-elevated) 80%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--color-border); font: 650 12.5px var(--font-body); color: var(--color-text-primary); }
+.pf-label__count { font-size: 11.5px; color: var(--color-text-secondary); text-shadow: var(--text-shadow, none); }
+
+.pf-cards { position: absolute; left: -6px; bottom: 56px; width: 168px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; z-index: 2; visibility: hidden; transition: visibility 0s linear 260ms; }
+.pinned-folder:hover .pf-cards, .pinned-folder:focus-within .pf-cards { visibility: visible; transition-delay: 0s; }
+.pf-card { position: relative; display: flex; flex-direction: column; gap: 4px; min-height: 76px; padding: 10px 11px; overflow: hidden; border-radius: 14px; background: #fff; color: #161a24; cursor: pointer; font-family: var(--font-body);
+  box-shadow: 0 10px 24px -10px rgba(var(--wp-shadow-rgb), .8); outline: none;
+  opacity: 0; transform: translateY(70px) scale(.7); transition: transform 360ms var(--ease-out) calc(var(--i) * 45ms), opacity 220ms ease calc(var(--i) * 45ms); }
+.pinned-folder:hover .pf-card, .pinned-folder:focus-within .pf-card { opacity: 1; transform: none; }
+.pf-card:hover, .pf-card:focus-visible { transform: rotate(var(--tilt)) translateY(-4px) !important; z-index: 2; transition-delay: 0s; }
+.pf-card:focus-visible { box-shadow: 0 0 0 2px var(--color-accent-primary), 0 10px 24px -10px rgba(var(--wp-shadow-rgb), .8); }
+.pf-card__title { font: 750 12.5px var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf-card__body { font-size: 11px; line-height: 1.4; color: #5b6272; white-space: pre-line; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.pf-card__off { position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #eef0f4; color: #161a24; cursor: pointer; opacity: 0; transition: opacity 140ms; }
+.pf-card:hover .pf-card__off, .pf-card:focus-within .pf-card__off { opacity: 1; }
+@media (max-width: 760px) { .pinned-folder { display: none; } }
+@media (prefers-reduced-motion: reduce) { .pf-card, .pf-folder__front { transition: none; } }

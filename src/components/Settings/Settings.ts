@@ -1,12 +1,12 @@
 import { userPrefs } from '@/modules/userPrefs'
-import type { Prefs, DailyPool } from '@/modules/userPrefs'
+import type { Prefs, DailyPool, PinStyle } from '@/modules/userPrefs'
 import { applyDailyWallpaper } from '@/modules/dailyWallpaper'
 import { authModule } from '@/modules/auth'
 import { escapeHtml } from '@/utils/domHelpers'
 import { icon } from '@/utils/icons'
 import {
   X, Clock, UserRound, Image as ImageIcon, MousePointer2, Search, Keyboard, Sparkles, RotateCcw, Command,
-  PanelLeft, LayoutGrid, CircleDot,
+  PanelLeft, LayoutGrid, CircleDot, Pin,
 } from 'lucide'
 
 /**
@@ -107,6 +107,10 @@ class SettingsPanel {
       this.row({ title: 'Engine menu', desc: 'What clicking the search-engine icon opens.',
         control: this.seg('engineMenu', p.engineMenu, [['list', 'List'], ['radial', 'Round']], 'Engine menu style') })
 
+    const pins =
+      this.row({ title: 'Pinned notes style', desc: 'How notes you pin appear on the home screen: a fan of coloured cards, or a folder whose notes pop out on hover.',
+        control: this.seg('pinStyle', p.pinStyle, [['fan', 'Fan'], ['folder', 'Folder'], ['off', 'Hidden']] as Array<[PinStyle, string]>, 'Pinned notes style') })
+
     const gestures =
       this.row({ title: 'Click the page edges', desc: 'Left edge → Notes, right edge → Tasks (top) or Timer (bottom), bottom edge → History. Keys N, T, R and H keep working when this is off.',
         control: this.toggle('edgeZones', p.edgeZones, 'Click the page edges') }) +
@@ -134,6 +138,7 @@ class SettingsPanel {
           ${this.section(Clock, 'Clock & wallpaper', appearance)}
           ${this.section(UserRound, 'Greeting', greeting)}
           ${this.section(Search, 'Search', search)}
+          ${this.section(Pin, 'Pinned notes', pins)}
           ${this.section(MousePointer2, 'Gestures', gestures)}
           ${this.section(CircleDot, 'Help', help)}
           <p class="settings__note">${icon(PanelLeft, 14)}<span>Settings are saved on this device and apply instantly.</span></p>

@@ -9,6 +9,7 @@ import type { EngineMenuStyle } from '@/modules/searchPrefs'
  */
 
 export type DailyPool = 'all' | 'dark' | 'light'
+export type PinStyle = 'fan' | 'folder' | 'off'
 
 export interface Prefs {
   clock24:        boolean       // 24-hour clock
@@ -20,6 +21,7 @@ export interface Prefs {
   dailyWallpaper: boolean       // a new wallpaper every day
   dailyPool:      DailyPool
   engineMenu:     EngineMenuStyle   // what a click on the engine icon opens
+  pinStyle:       PinStyle          // how pinned notes look on the home screen
 }
 
 const KEY = 'scopiel_prefs'
@@ -33,6 +35,7 @@ const DEFAULTS: Omit<Prefs, 'engineMenu'> = {
   ctrlLaunchpad: true,
   dailyWallpaper: false,
   dailyPool: 'all',
+  pinStyle: 'fan',
 }
 
 function read(): Omit<Prefs, 'engineMenu'> {
