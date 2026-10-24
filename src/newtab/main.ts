@@ -15,6 +15,7 @@ import '@/styles/launchpad.css'
 import '@/styles/welcome.css'
 import '@/styles/cmdk.css'
 import '@/styles/settings.css'
+import '@/styles/pinnedNote.css'
 
 import { storageManager } from '@/utils/StorageManager'
 import { toastManager } from '@/utils/ToastManager'

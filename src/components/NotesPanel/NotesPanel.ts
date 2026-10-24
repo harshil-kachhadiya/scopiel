@@ -7,7 +7,7 @@ import {
   ChevronLeft, ChevronDown, ChevronsDownUp, ChevronsUpDown, Plus, FolderPlus, Folder, FileText, Trash, Copy, Download, X, Check, Loader,
   Bold, Italic, Underline, List, ListOrdered, NotebookPen,
   Maximize2, Minimize2, Strikethrough, Highlighter, Palette, Link as LinkIcon, Eraser,
-  AlignLeft, AlignCenter, AlignRight, FileCode,
+  AlignLeft, AlignCenter, AlignRight, FileCode, Pin, PinOff,
 } from 'lucide'
 import type { Note, NoteFolder } from '@/modules/notes'
 import { linkify, openLinksInNewTab } from '@/utils/autolink'
@@ -34,6 +34,10 @@ export class NotesPanel {
     this.el = document.createElement('div')
     this.el.className = 'notes-panel-v2'
     this.render()
+    window.addEventListener('scopiel:open-note', (e) => {
+      const n = notesModule.getNoteById((e as CustomEvent<string>).detail)
+      if (n) this.openNoteCard(n)
+    })
   }
 
   mount(target: HTMLElement): void { target.appendChild(this.el) }
@@ -326,6 +330,7 @@ class NoteCard {
         </div>
         <div class="note-card__actions">
           <button class="btn btn--icon" id="nc-expand" data-tooltip="Full screen" aria-label="Toggle full screen">${icon(Maximize2, 16)}</button>
+          <button class="btn btn--icon" id="nc-pin" data-tooltip="${notesModule.isPinned(note.id) ? 'Unpin from home screen' : 'Pin to home screen'}" aria-label="Pin to home screen" aria-pressed="${notesModule.isPinned(note.id)}">${icon(notesModule.isPinned(note.id) ? PinOff : Pin, 16)}</button>
           <button class="btn btn--icon" id="nc-copy"   data-tooltip="Copy text"   aria-label="Copy">${icon(Copy, 16)}</button>
           <button class="btn btn--icon" id="nc-export-html" data-tooltip="Export .html" aria-label="Export as HTML">${icon(FileCode, 16)}</button>
           <button class="btn btn--icon" id="nc-export" data-tooltip="Export .txt" aria-label="Export as text">${icon(Download, 16)}</button>
@@ -739,6 +744,14 @@ class NoteCard {
       toastManager.success('Downloaded as .txt')
     })
 
+    this.card.querySelector('#nc-pin')?.addEventListener('click', (e) => {
+      const btn = e.currentTarget as HTMLElement
+      const on = notesModule.togglePin(this.note.id)
+      btn.innerHTML = icon(on ? PinOff : Pin, 16)
+      btn.setAttribute('aria-pressed', String(on))
+      btn.setAttribute('data-tooltip', on ? 'Unpin from home screen' : 'Pin to home screen')
+      toastManager.info(on ? 'Pinned to your home screen' : 'Unpinned')
+    })
     this.card.querySelector('#nc-delete')?.addEventListener('click', () => {
       this.untuck()
       notesModule.deleteNote(this.note.id)

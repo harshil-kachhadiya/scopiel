@@ -29,6 +29,7 @@ const KEY_NOTES        = 'scopiel_notes_v2'
 const KEY_ACTIVE_NOTE  = 'scopiel_active_note'
 const KEY_LOCAL_UID    = 'scopiel_local_uid'
 const KEY_LEGACY       = 'scopiel_notes'
+const KEY_PINNED       = 'scopiel_pinned_note'
 
 function localUserId(): string {
   const existing = storageManager.get<string>(KEY_LOCAL_UID)
@@ -122,6 +123,22 @@ class NotesModule {
 
   getNoteById(id: string): Note | undefined {
     return this.notes.find(n => n.id === id)
+  }
+
+  /** The one note shown as a sticky card on the home screen. */
+  getPinnedNote(): Note | undefined {
+    const id = storageManager.get<string>(KEY_PINNED)
+    return id ? this.notes.find(n => n.id === id) : undefined
+  }
+
+  isPinned(id: string): boolean { return storageManager.get<string>(KEY_PINNED) === id }
+
+  /** Pin a note (replacing any other) or unpin it if it already is the pinned one. */
+  togglePin(id: string): boolean {
+    const pin = !this.isPinned(id)
+    storageManager.set(KEY_PINNED, pin ? id : '')
+    window.dispatchEvent(new CustomEvent('scopiel:notes-changed'))
+    return pin
   }
 
   getActiveNoteId(): string | null {
@@ -239,6 +256,7 @@ class NotesModule {
   private persist(): void {
     storageManager.set(KEY_FOLDERS, this.folders)
     storageManager.set(KEY_NOTES,   this.notes)
+    window.dispatchEvent(new CustomEvent('scopiel:notes-changed'))
   }
 }
 

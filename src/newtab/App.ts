@@ -1,3 +1,4 @@
+import { PinnedNote } from '@/components/PinnedNote/PinnedNote'
 import { authModule } from '@/modules/auth'
 import { wallpaperModule, onUserWallpaperRestored } from '@/modules/wallpaper'
 import { themeEngine } from '@/modules/themeEngine'
@@ -98,6 +99,7 @@ export class App {
       bookmarksModule.init().then(() => this.mountBookmarks()).catch(() => {})
       todoModule.init().then(() => this.mountProductivity()).catch(() => {})
       this.mountNotes()
+      this.mountPinnedNote()
       this.mountHistoryPanel()
       this.mountWeather()
       syncManager.init()
@@ -186,6 +188,14 @@ export class App {
     const mount = document.getElementById('user-avatar-mount')
     if (!mount) return
     new UserAvatar().mount(mount)
+  }
+
+  private mountPinnedNote(): void {
+    const mount = document.getElementById('app')
+    if (!mount) return
+    new PinnedNote(() => {
+      if (!document.getElementById('notes-drawer')?.classList.contains('drawer--open')) this.toggleDrawer('notes-drawer')
+    }).mount(mount)
   }
 
   private mountNotes(): void {
