@@ -72,6 +72,10 @@ export const PRESETS: WallpaperEntry[] = [
   { id:'aura-trickster', name:'Night Trickster', background:`url("/wallpapers/aura-night-trickster.svg") center/cover no-repeat`, thumb:'/wallpapers/aura-night-trickster.svg', palette:DARK('#fb7185','#fde68a','rgba(251,113,133,0.28)'), type:'preset', theme:'dark', category:'anime' },
   { id:'aura-rain', name:'Rain Duelist', background:`url("/wallpapers/aura-rain-duelist.svg") center/cover no-repeat`, thumb:'/wallpapers/aura-rain-duelist.svg', palette:DARK('#93c5fd','#e0f2fe','rgba(147,197,253,0.28)'), type:'preset', theme:'dark', category:'anime' },
 
+  // ── Original anime-style watercolour portraits (Unsplash licence) ─────────────────
+  { id:'anime-watercolor-1', name:'Watercolour Muse', background:PW('1644417089758-54153e3a7a6b'), thumb:PT('1644417089758-54153e3a7a6b'), palette:LIGHT('#a21caf','#c026d3','rgba(162,28,175,0.22)'), type:'preset', theme:'light', category:'anime' },
+  { id:'anime-watercolor-2', name:'Emerald Eyes', background:PW('1644417089793-f2145c957736'), thumb:PT('1644417089793-f2145c957736'), palette:LIGHT('#b45309','#d97706','rgba(180,83,9,0.22)'), type:'preset', theme:'light', category:'anime' },
+
   // ── Licensed illustration (Wikimedia Commons) ──────────────────────────────────────
   { id:'anime-sakura-girl', name:'Sakura Breeze', background:`url("https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Anime_Girl.png/1920px-Anime_Girl.png") center/cover no-repeat`, thumb:'https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Anime_Girl.png/500px-Anime_Girl.png', palette:LIGHT('#be185d','#db2777','rgba(190,24,93,0.22)'), type:'preset', theme:'light', category:'anime', credit:{ text:'“Anime Girl” by Niabot, CC BY 3.0', url:'https://commons.wikimedia.org/wiki/File:Anime_Girl.png' } },
 
