@@ -626,8 +626,37 @@ class NoteCard {
       changed()
     }
 
+    /** Alt + X: strip every inline style (colour, highlight, bold, italic, underline, strike, size) and headings. */
+    const makeNormal = () => {
+      const sel = window.getSelection()
+      const had = !!selectionInEditor()
+      if (!had) {                                   // nothing selected → the whole note
+        editor.focus()
+        const all = document.createRange(); all.selectNodeContents(editor)
+        sel?.removeAllRanges(); sel?.addRange(all)
+      }
+      document.execCommand('styleWithCSS', false, 'false')
+      document.execCommand('removeFormat')
+      // removeFormat leaves styled <span>/<font> wrappers behind in some cases — unwrap any that remain inside the range
+      const range = sel && sel.rangeCount ? sel.getRangeAt(0) : null
+      if (range) {
+        editor.querySelectorAll<HTMLElement>('span[style], font, b, strong, i, em, u, s, strike, mark').forEach(el => {
+          if (!range.intersectsNode(el)) return
+          const parent = el.parentNode
+          if (!parent) return
+          while (el.firstChild) parent.insertBefore(el.firstChild, el)
+          parent.removeChild(el)
+        })
+      }
+      document.execCommand('formatBlock', false, '<p>')
+      if (!had) { sel?.removeAllRanges(); const end = document.createRange(); end.selectNodeContents(editor); end.collapse(false); sel?.addRange(end) }
+      changed()
+      if (!had) toastManager.info('Whole note reset to normal — Ctrl + Z to undo')
+    }
+
     editor.addEventListener('keydown', (e) => {
       if (!e.altKey || e.ctrlKey || e.metaKey) return
+      if (e.code === 'KeyX' && !e.shiftKey) { e.preventDefault(); makeNormal(); return }
       if (e.code === 'Digit0') { e.preventDefault(); clearPaint(); return }
       const color = noteColorByCode(e.code)
       if (!color) return
