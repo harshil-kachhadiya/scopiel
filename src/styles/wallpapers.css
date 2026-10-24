@@ -124,3 +124,4 @@
 .wpx__empty { display: grid; justify-items: center; gap: 12px; text-align: center; color: var(--color-text-secondary); line-height: 1.55; }
 .wpx__empty p { margin: 0; max-width: 360px; }
 .wpx__empty b { color: var(--color-text-primary); }
+.wpx-preview__credit { display:block; margin-top:4px; font-size:12px; color:rgba(255,255,255,.75); text-decoration:underline; text-underline-offset:3px; } .wpx-preview__credit:hover { color:#fff; }

@@ -322,7 +322,7 @@ export class WallpaperPicker {
       <div class="wpx-preview__stage" style="${src ? '' : `background:${w.background}`}">
         ${src ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(w.name)}" draggable="false" />` : ''}
         <div class="wpx-preview__bar">
-          <div><strong>${escapeHtml(w.name)}</strong><span>${CATEGORY_LABEL[w.category]} · ${w.theme === 'dark' ? 'Dark' : 'Light'}</span></div>
+          <div><strong>${escapeHtml(w.name)}</strong><span>${CATEGORY_LABEL[w.category]} · ${w.theme === 'dark' ? 'Dark' : 'Light'}</span>${w.credit ? `<a class="wpx-preview__credit" href="${escapeHtml(w.credit.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(w.credit.text)}</a>` : ''}</div>
           <div class="wpx-preview__btns">
             <button type="button" class="btn btn--ghost" data-act="close">Close</button>
             <button type="button" class="btn btn--primary" data-act="apply">${icon(Check, 16, { stroke: 2.5 })} Set as wallpaper</button>

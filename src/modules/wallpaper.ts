@@ -16,6 +16,8 @@ export interface WallpaperEntry {
   type:       'preset' | 'custom'
   theme:      WallpaperTheme
   category:   WallpaperCategory
+  /** Attribution required by the image's licence (shown in the preview). */
+  credit?:    { text: string; url: string }
 }
 
 // ─── Unsplash CDN — free licence, hotlinking is allowed ──────────────────────
@@ -58,6 +60,9 @@ export const PRESETS: WallpaperEntry[] = [
   { id:'torii-forest', name:'Torii Forest', background:PW('1775990631080-15d639e18ce7'), thumb:PT('1775990631080-15d639e18ce7'), palette:LIGHT('#c2410c','#ea580c','rgba(194,65,12,0.22)'), type:'preset', theme:'light', category:'japan' },
   { id:'sakura-pink', name:'Sakura Pink', background:PW('1522383225653-ed111181a951'), thumb:PT('1522383225653-ed111181a951'), palette:LIGHT('#be185d','#db2777','rgba(190,24,93,0.22)'), type:'preset', theme:'light', category:'japan' },
   { id:'sakura-sky', name:'Sakura Sky', background:PW('1516205651411-aef33a44f7c2'), thumb:PT('1516205651411-aef33a44f7c2'), palette:LIGHT('#0e7490','#0891b2','rgba(14,116,144,0.22)'), type:'preset', theme:'light', category:'japan' },
+
+  // ── Licensed illustration (Wikimedia Commons) ──────────────────────────────────────
+  { id:'anime-sakura-girl', name:'Sakura Breeze', background:`url("https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Anime_Girl.png/1920px-Anime_Girl.png") center/cover no-repeat`, thumb:'https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Anime_Girl.png/500px-Anime_Girl.png', palette:LIGHT('#be185d','#db2777','rgba(190,24,93,0.22)'), type:'preset', theme:'light', category:'anime', credit:{ text:'“Anime Girl” by Niabot, CC BY 3.0', url:'https://commons.wikimedia.org/wiki/File:Anime_Girl.png' } },
 
   // ── Original anime-style scenes (created for SCOPIEL — no third-party artwork) ──────
   { id:'anime-twilight', name:'Twilight Rooftops', background:`url("/wallpapers/anime-twilight-rooftops.svg") center/cover no-repeat`, thumb:'/wallpapers/anime-twilight-rooftops.svg', palette:DARK('#f472b6','#f9a8d4','rgba(244,114,182,0.28)'), type:'preset', theme:'dark', category:'anime' },
