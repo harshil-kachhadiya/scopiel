@@ -66,6 +66,17 @@ export function openShortcuts(): void {
       </ul>
     </section>`).join('')
 
+  const replay = document.createElement('button')
+  replay.type = 'button'
+  replay.className = 'shortcuts__replay'
+  replay.textContent = 'Replay the welcome tour'
+  replay.addEventListener('click', async () => {
+    current?.close()
+    const { openWelcome } = await import('@/components/Welcome/Welcome')
+    setTimeout(() => openWelcome(true), 250)
+  })
+  body.appendChild(replay)
+
   current = new Modal({ title: 'Keyboard shortcuts', content: body, size: 'md', onClose: () => { current = null } })
   current.open()
 }

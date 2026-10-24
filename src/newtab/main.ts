@@ -12,6 +12,7 @@ import '@/styles/finish.css'
 import '@/styles/wallpapers.css'
 import '@/styles/radial.css'
 import '@/styles/launchpad.css'
+import '@/styles/welcome.css'
 
 import { storageManager } from '@/utils/StorageManager'
 import { toastManager } from '@/utils/ToastManager'

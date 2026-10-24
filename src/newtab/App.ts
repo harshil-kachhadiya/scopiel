@@ -25,6 +25,7 @@ import { subscriptionModule } from '@/modules/subscription'
 import { UserAvatar } from '@/components/UserAvatar/UserAvatar'
 import { openShortcuts } from '@/components/ShortcutsModal/ShortcutsModal'
 import { Launchpad } from '@/components/Launchpad/Launchpad'
+import { openWelcome, isOnboarded } from '@/components/Welcome/Welcome'
 import { Bookmark, Focus, Keyboard, Timer, History, Image as ImageIcon, ListChecks, Settings2, StickyNote, X } from 'lucide'
 import type { IconNode } from 'lucide'
 import { icon } from '@/utils/icons'
@@ -92,6 +93,7 @@ export class App {
     authModule.init()
       .then(() => this.promptAuthIfNeeded())
       .catch(() => this.promptAuthIfNeeded())
+      .finally(() => this.showWelcomeWhenReady())
 
     // 4. Interactions
     this.registerKeyboardShortcuts()
@@ -196,6 +198,17 @@ export class App {
   }
 
   // ─── Auth nudge ─────────────────────────────────────────────────────────────
+
+  /** First run only: show the welcome tour once the sign-in dialog (if any) has been dealt with. */
+  private showWelcomeWhenReady(): void {
+    if (isOnboarded()) return
+    let tries = 0
+    const tick = () => {
+      if (document.querySelector('.modal-overlay')) { if (++tries < 900) setTimeout(tick, 400); return }
+      setTimeout(() => openWelcome(), 500)
+    }
+    tick()
+  }
 
   private async promptAuthIfNeeded(): Promise<void> {
     if (authModule.isAuthenticated() || authModule.hasSkipped()) return

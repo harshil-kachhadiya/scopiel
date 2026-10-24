@@ -41,6 +41,7 @@ export class QuickLinks {
     this.el.className = 'quick-links'
     this.el.setAttribute('aria-label', 'Quick links')
     this.render()
+    window.addEventListener('scopiel:quicklinks-changed', () => this.render())
   }
 
   mount(target: HTMLElement): void { target.appendChild(this.el) }
