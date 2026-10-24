@@ -1,21 +1,22 @@
 /* ═══ Launchpad (hold Ctrl) — Mac-style app grid under the search bar ═══ */
 .lpad {
-  position: fixed; left: 50%; top: var(--lpad-top, 52%); z-index: 90; width: min(980px, calc(100vw - 48px)); max-height: calc(100vh - var(--lpad-top, 52%) - 24px);
-  transform: translate(-50%, 10px) scale(.97); opacity: 0; pointer-events: none; overflow-y: auto; overscroll-behavior: contain;
-  padding: 22px 26px 26px; border-radius: 28px;
-  background: color-mix(in srgb, var(--color-bg-elevated) 62%, transparent);
-  border: 1px solid var(--color-border-hover); box-shadow: var(--shadow-lg), var(--glass-hairline);
-  backdrop-filter: blur(30px) saturate(150%); -webkit-backdrop-filter: blur(30px) saturate(150%);
-  transition: opacity 200ms var(--ease-out), transform 300ms var(--ease-out);
+  position: fixed; left: 50%; top: 50%; z-index: 90; width: min(860px, calc(100vw - 48px)); max-height: calc(100vh - 56px);
+  transform: translate(-50%, calc(-50% + 12px)) scale(.97); opacity: 0; pointer-events: none; overflow-y: auto; overscroll-behavior: contain;
+  padding: 24px 28px 28px; border-radius: 30px;
+  background: color-mix(in srgb, var(--color-bg-elevated) 70%, transparent);
+  border: 1px solid var(--color-border-hover); box-shadow: 0 40px 100px -24px rgba(var(--wp-shadow-rgb), .9), var(--glass-hairline);
+  backdrop-filter: blur(34px) saturate(160%); -webkit-backdrop-filter: blur(34px) saturate(160%);
+  transition: opacity 200ms var(--ease-out), transform 320ms var(--ease-out);
   scrollbar-width: none;
 }
 .lpad::-webkit-scrollbar { display: none; }
-.lpad.is-on { opacity: 1; transform: translate(-50%, 0) scale(1); pointer-events: auto; }
+.lpad.is-on { opacity: 1; transform: translate(-50%, -50%) scale(1); pointer-events: auto; }
 .lpad[hidden] { display: none; }
-body.lpad-on .quick-links { opacity: 0; transition: opacity 120ms; pointer-events: none; }
 .lpad__sec + .lpad__sec { margin-top: 22px; }
+.lpad__title b { margin-left: 4px; padding: 1px 8px; border-radius: 99px; background: var(--color-bg-surface); border: 1px solid var(--color-border); font: 600 11px var(--font-body); letter-spacing: 0; }
 .lpad__title { display: flex; align-items: center; gap: 7px; margin: 0 0 12px 6px; font: 700 11.5px var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--color-text-secondary); }
-.lpad__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 18px 10px; }
+.lpad__grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px 10px; }
+@media (max-width: 640px) { .lpad__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .lpad__app { display: grid; justify-items: center; gap: 9px; padding: 8px 4px; border-radius: 18px; text-decoration: none; color: var(--color-text-primary); transition: transform 260ms var(--ease-out), background var(--transition-fast); }
 .lpad__app:hover, .lpad__app:focus-visible { transform: translateY(-4px) scale(1.07); background: color-mix(in srgb, var(--color-text-primary) 8%, transparent); outline: none; }
 .lpad__app:focus-visible { box-shadow: 0 0 0 2px var(--color-accent-primary); }
@@ -27,4 +28,4 @@ body.lpad-on .quick-links { opacity: 0; transition: opacity 120ms; pointer-event
 [data-theme="light"] .lpad__name { text-shadow: none; }
 .lpad__empty { display: grid; justify-items: center; gap: 8px; padding: 36px 0; color: var(--color-text-secondary); text-align: center; }
 .lpad__empty p { margin: 0; font-size: 13.5px; }
-@media (prefers-reduced-motion: reduce) { .lpad { transition: opacity 120ms; transform: translate(-50%, 0) !important; } }
+@media (prefers-reduced-motion: reduce) { .lpad { transition: opacity 120ms; transform: translate(-50%, -50%) !important; } }

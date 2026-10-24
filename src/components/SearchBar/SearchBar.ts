@@ -6,7 +6,6 @@ import { supabase } from '@/lib/supabase'
 import { icon } from '@/utils/icons'
 import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
 import { openEngineRadial } from './EngineRadial'
-import { getEngineMenuStyle } from '@/modules/searchPrefs'
 import { ArrowRight, Check, ChevronDown, Globe, Pin, PinOff, Plus, Search, Trash2, X } from 'lucide'
 
 export interface SearchEngine {
@@ -286,7 +285,7 @@ export class SearchBar {
       e.stopPropagation()
       if (this.radialHoverTimer) { clearTimeout(this.radialHoverTimer); this.radialHoverTimer = null }
       if (this.engineDropdown || this.engineRadial) { this.closeEngineDropdown(); return }
-      this.openEngineMenu(btn, getEngineMenuStyle(), false)
+      this.openEngineMenu(btn, 'list', false)
     })
   }
 
@@ -475,7 +474,6 @@ export class SearchBar {
       },
       onRemove: async (id) => { await this.deleteEngine(id); this.engineRadial?.refresh() },
       onNewTab: (v) => { this.openNew = v; storageManager.set(KEY_NEWTAB, v) },
-      onListView: () => { this.closeEngineDropdown(); requestAnimationFrame(() => this.openEngineDropdown()) },
       onClose: () => { this.engineRadial = null },
     }, anchor, { focus })
     this.engineRadial = radial
@@ -540,7 +538,6 @@ export class SearchBar {
     dd.innerHTML = `
       <div class="search-engine-dropdown__header">
         <span>Search engine</span>
-        <button type="button" class="search-engine-dropdown__view" id="engine-view-radial" data-tooltip="Round view" aria-label="Switch to round view">Round view</button>
       </div>
       <div class="search-engine-dropdown__list">${engineRows}</div>
       ${this.customList.length === 0 ? `<p class="search-engine-empty">You have no engines. Searching with Google until you add one.</p>` : ''}
@@ -621,12 +618,6 @@ export class SearchBar {
         this.render()
         requestAnimationFrame(() => this.openEngineDropdown())
       })
-    })
-
-    dd.querySelector('#engine-view-radial')?.addEventListener('click', (e) => {
-      e.stopPropagation()
-      this.closeEngineDropdown()
-      requestAnimationFrame(() => { const b = this.el.querySelector<HTMLElement>('#engine-btn'); if (b) this.openEngineRadial(b, true) })
     })
 
     // Add engine
@@ -803,7 +794,7 @@ export class SearchBar {
       close()
       toastManager.success(`"${name}" added.`)
       this.render()
-      requestAnimationFrame(() => { const b = this.el.querySelector<HTMLElement>('#engine-btn'); getEngineMenuStyle() === 'list' || !b ? this.openEngineDropdown() : this.openEngineRadial(b, true) })
+      requestAnimationFrame(() => this.openEngineDropdown())
     })
   }
 

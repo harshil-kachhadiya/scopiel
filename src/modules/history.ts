@@ -24,7 +24,7 @@ export interface HistoryData {
   weekStats:    DayStat[]
 }
 
-const KEY_CACHE = 'scopiel_history_cache'
+const KEY_CACHE = 'scopiel_history_cache_v2'
 const CACHE_TTL = 15 * 60 * 1000  // 15 minutes
 const DAYS      = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
 
@@ -69,11 +69,11 @@ class HistoryModule {
 
       const topSites = [...allSites]
         .sort((a, b) => b.visitCount - a.visitCount)
-        .slice(0, 5)
+        .slice(0, 10)
 
       const recentSites = [...allSites]
         .sort((a, b) => b.lastVisit - a.lastVisit)
-        .slice(0, 5)
+        .slice(0, 10)
 
       const oneDayAgo   = Date.now() - 24 * 60 * 60 * 1000
       const twoDaysAgo  = Date.now() - 48 * 60 * 60 * 1000

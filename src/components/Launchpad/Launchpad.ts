@@ -1,27 +1,22 @@
 import { historyModule } from '@/modules/history'
-import { storageManager } from '@/utils/StorageManager'
 import { escapeHtml, faviconImg, hydrateFavicons, hostOf } from '@/utils/domHelpers'
 import { icon } from '@/utils/icons'
-import { Flame, Clock, LayoutGrid } from 'lucide'
+import { Flame, Clock } from 'lucide'
 
 /**
- * Launchpad — while Ctrl is held, the area under the search bar turns into a Mac-style
- * grid of app icons: your shortcuts, most visited and recently visited sites.
- * Release Ctrl and it fades away. Ctrl + click opens a site in a new tab (plain click too).
+ * Launchpad — a Mac-style box of app icons in the centre of the page.
+ * It opens ONLY when Ctrl is held AND the pointer is over the shortcuts area (or the bookmark
+ * button). Pressing Ctrl alone, or hovering alone, does nothing. It shows your 10 most visited
+ * and 10 most recently visited sites, and closes when either condition stops being true.
  */
 
 interface Item { title: string; url: string }
-interface Section { key: string; title: string; node: typeof Flame; items: Item[] }
 
-const KEY_LINKS = 'scopiel_quick_links'
-const MAX_PER_SECTION = 12
+const TRIGGERS = '.quick-links, #bookmarks-btn'
+const LIMIT = 10
+const CLOSE_DELAY = 220
 
-function shortcuts(): Item[] {
-  const links = storageManager.get<Array<{ title: string; url: string }>>(KEY_LINKS) ?? []
-  return links.map(l => ({ title: l.title, url: l.url }))
-}
-
-function clean(title: string, url: string): string {
+function label(title: string, url: string): string {
   const host = hostOf(url)
   const t = (title || '').trim()
   if (!t || t === url) return host || url
@@ -31,92 +26,116 @@ function clean(title: string, url: string): string {
 export class Launchpad {
   private readonly el: HTMLElement
   private shown = false
-  private loaded = false
-  private sections: Section[] = []
-  private hideTimer: ReturnType<typeof setTimeout> | null = null
+  private opening = false
+  private ctrl = false
+  private closeTimer: ReturnType<typeof setTimeout> | null = null
+  private top: Item[] = []
+  private recent: Item[] = []
 
   constructor() {
     this.el = document.createElement('div')
     this.el.className = 'lpad'
-    this.el.setAttribute('role', 'region')
-    this.el.setAttribute('aria-label', 'Apps and recent sites')
+    this.el.setAttribute('role', 'dialog')
+    this.el.setAttribute('aria-label', 'Most visited and recently visited sites')
     this.el.hidden = true
     document.body.appendChild(this.el)
 
-    document.addEventListener('keydown', (e) => { if (e.key === 'Control' && !e.repeat) this.show() })
-    document.addEventListener('keyup',   (e) => { if (e.key === 'Control') this.hide() })
-    window.addEventListener('blur', () => this.hide())       // never get stuck open
-    document.addEventListener('visibilitychange', () => { if (document.hidden) this.hide() })
+    // Track Ctrl and the pointer together: the launchpad needs both, never just one.
+    document.addEventListener('pointermove', (e) => { this.ctrl = e.ctrlKey || e.metaKey; this.sync(e.target as Element | null) }, { passive: true })
+    document.addEventListener('keydown', (e) => { if (e.key === 'Control' || e.key === 'Meta') { this.ctrl = true; this.sync(this.hovered()) } })
+    document.addEventListener('keyup',   (e) => { if (e.key === 'Control' || e.key === 'Meta') { this.ctrl = false; this.sync(this.hovered()) } })
+    window.addEventListener('blur', () => { this.ctrl = false; this.hide(true) })
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.ctrl = false; this.hide(true) } })
+  }
+
+  /** The element currently under the pointer (works even when the pointer is still). */
+  private hovered(): Element | null {
+    const hov = document.querySelectorAll(':hover')
+    return hov.length ? hov[hov.length - 1] : null
+  }
+
+  private overTrigger(el: Element | null): boolean {
+    return !!el?.closest?.(`${TRIGGERS}, .lpad`)
+  }
+
+  private blocked(): boolean {
+    const a = document.activeElement as HTMLElement | null
+    if (a && (a.isContentEditable || a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.id !== 'search-input'))) return true
+    return !!document.querySelector('.modal-overlay, .note-card-overlay, .wpx-preview, .drawer--open, .history-panel--open, .erad.is-open, .search-engine-dropdown')
+  }
+
+  private sync(target: Element | null): void {
+    const want = this.ctrl && this.overTrigger(target) && !this.blocked()
+    if (want) {
+      if (this.closeTimer) { clearTimeout(this.closeTimer); this.closeTimer = null }
+      void this.show()
+    } else if (this.shown || this.opening) {
+      this.scheduleHide()
+    }
+  }
+
+  private scheduleHide(): void {
+    if (this.closeTimer) return
+    this.closeTimer = setTimeout(() => {
+      this.closeTimer = null
+      // Re-check: the pointer may have come back onto the box meanwhile.
+      if (this.ctrl && this.overTrigger(this.hovered())) return
+      this.hide(false)
+    }, CLOSE_DELAY)
   }
 
   private async load(): Promise<void> {
-    const mine = shortcuts()
-    let top: Item[] = [], recent: Item[] = []
     try {
       const data = await historyModule.analyze()
-      top    = data.topSites.map(s => ({ title: s.title, url: s.url }))
-      recent = data.recentSites.map(s => ({ title: s.title, url: s.url }))
-    } catch { /* history unavailable (e.g. preview) */ }
+      this.top    = data.topSites.slice(0, LIMIT).map(s => ({ title: s.title, url: s.url }))
+      this.recent = data.recentSites.slice(0, LIMIT).map(s => ({ title: s.title, url: s.url }))
+    } catch { this.top = []; this.recent = [] }
+  }
 
-    const seen = new Set<string>()
-    const uniq = (list: Item[]) => list.filter(i => {
-      const k = hostOf(i.url) || i.url
-      if (seen.has(k)) return false
-      seen.add(k); return true
-    }).slice(0, MAX_PER_SECTION)
-
-    this.sections = [
-      { key: 'apps',   title: 'Your shortcuts',   node: LayoutGrid, items: uniq(mine) },
-      { key: 'top',    title: 'Most visited',     node: Flame,      items: uniq(top) },
-      { key: 'recent', title: 'Recently visited', node: Clock,      items: uniq(recent) },
-    ].filter(s => s.items.length)
-    this.loaded = true
+  private section(title: string, node: typeof Flame, items: Item[]): string {
+    if (!items.length) return ''
+    return `
+      <section class="lpad__sec">
+        <h4 class="lpad__title">${icon(node, 13)}<span>${title}</span><b>${items.length}</b></h4>
+        <div class="lpad__grid">
+          ${items.map(i => `
+            <a class="lpad__app" href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(label(i.title, i.url))}">
+              <span class="lpad__icon">${faviconImg(i.url, i.title, 'lpad__fav', 64)}</span>
+              <span class="lpad__name">${escapeHtml(label(i.title, i.url))}</span>
+            </a>`).join('')}
+        </div>
+      </section>`
   }
 
   private render(): void {
-    if (!this.sections.length) {
-      this.el.innerHTML = `<div class="lpad__empty">${icon(LayoutGrid, 24)}<p>Your shortcuts and most visited sites will show up here.</p></div>`
-      return
-    }
-    this.el.innerHTML = this.sections.map(s => `
-      <section class="lpad__sec">
-        <h4 class="lpad__title">${icon(s.node, 13)}<span>${s.title}</span></h4>
-        <div class="lpad__grid">
-          ${s.items.map(i => `
-            <a class="lpad__app" href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(clean(i.title, i.url))}">
-              <span class="lpad__icon">${faviconImg(i.url, i.title, 'lpad__fav', 64)}</span>
-              <span class="lpad__name">${escapeHtml(clean(i.title, i.url))}</span>
-            </a>`).join('')}
-        </div>
-      </section>`).join('')
+    const html = this.section('Most visited', Flame, this.top) + this.section('Recently visited', Clock, this.recent)
+    this.el.innerHTML = html || `<div class="lpad__empty">${icon(Clock, 24)}<p>Your most visited and recent sites will show up here.</p></div>`
     hydrateFavicons(this.el)
   }
 
   private async show(): Promise<void> {
-    if (this.shown) return
-    // Typing in a field or an open dialog: Ctrl is a normal modifier there, not a request for the launchpad.
-    const a = document.activeElement as HTMLElement | null
-    if (a && (a.isContentEditable || (a.tagName === 'INPUT' && a.id !== 'search-input') || a.tagName === 'TEXTAREA')) return
-    if (document.querySelector('.modal-overlay, .note-card-overlay, .wpx-preview, .drawer--open, .history-panel--open')) return
+    if (this.shown || this.opening) return
+    this.opening = true
+    await this.load()
+    this.opening = false
+    // Conditions may have changed while loading.
+    if (!(this.ctrl && this.overTrigger(this.hovered())) || this.blocked()) return
     this.shown = true
-    if (this.hideTimer) { clearTimeout(this.hideTimer); this.hideTimer = null }
-    if (!this.loaded) await this.load()
-    if (!this.shown) return                    // Ctrl was released while loading
     this.render()
-    const bar = document.querySelector('.search-bar-wrap')?.getBoundingClientRect()
-    if (bar) this.el.style.setProperty('--lpad-top', `${Math.round(bar.bottom + 16)}px`)
     this.el.hidden = false
-    document.body.classList.add('lpad-on')
-    void this.el.offsetWidth                  // commit the hidden state, then animate in — no frame callback to race with key release
+    void this.el.offsetWidth
     this.el.classList.add('is-on')
+    document.body.classList.add('lpad-on')
   }
 
-  private hide(): void {
+  private hide(immediate: boolean): void {
+    if (this.closeTimer) { clearTimeout(this.closeTimer); this.closeTimer = null }
+    this.opening = false
     if (!this.shown) return
     this.shown = false
     this.el.classList.remove('is-on')
     document.body.classList.remove('lpad-on')
-    this.hideTimer = setTimeout(() => { this.el.hidden = true }, 200)
-    this.loaded = false                         // refresh next time so it stays current
+    if (immediate) this.el.hidden = true
+    else setTimeout(() => { if (!this.shown) this.el.hidden = true }, 220)
   }
 }

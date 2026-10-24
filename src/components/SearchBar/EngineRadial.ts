@@ -1,6 +1,6 @@
 import { icon } from '@/utils/icons'
 import { escapeHtml } from '@/utils/domHelpers'
-import { Plus, Check, Pencil, List, Pin, PinOff, Trash2, SquareArrowOutUpRight } from 'lucide'
+import { Plus, Check, Pencil, Pin, PinOff, Trash2, SquareArrowOutUpRight } from 'lucide'
 
 /**
  * Round search-engine picker — appears in place around the engine button on hover.
@@ -31,7 +31,6 @@ export interface RadialCtx {
   onTogglePin: (id: string) => void
   onRemove:    (id: string) => Promise<void> | void
   onNewTab:    (v: boolean) => void
-  onListView:  () => void
   onClose:     () => void
 }
 
@@ -142,7 +141,6 @@ export function openEngineRadial(ctx: RadialCtx, anchor: HTMLElement, opts: { fo
         ${editBar}
         <div class="erad__dock">
           <button type="button" class="erad__tool ${editing ? 'is-on' : ''}" data-act="edit" aria-pressed="${editing}" aria-label="${editing ? 'Done editing' : 'Edit engines'}" data-tooltip="${editing ? 'Done' : 'Edit engines'}">${icon(Pencil, 15)}</button>
-          <button type="button" class="erad__tool" data-act="list" aria-label="List view" data-tooltip="List view">${icon(List, 15)}</button>
           <button type="button" class="erad__tool ${ctx.openNew() ? 'is-on' : ''}" data-act="newtab" aria-pressed="${ctx.openNew()}" aria-label="Open results in a new tab" data-tooltip="Open in new tab">${icon(SquareArrowOutUpRight, 15)}</button>
         </div>
       </div>`
@@ -181,7 +179,6 @@ export function openEngineRadial(ctx: RadialCtx, anchor: HTMLElement, opts: { fo
       b.addEventListener('click', async () => {
         const a = b.dataset.act
         if (a === 'add') ctx.onAdd()
-        else if (a === 'list') ctx.onListView()
         else if (a === 'edit') { editing = !editing; editId = null; render() }
         else if (a === 'newtab') { ctx.onNewTab(!ctx.openNew()); render() }
         else if (a === 'pin' && editId) { ctx.onTogglePin(editId); render(); focusWedge(editId) }
@@ -255,10 +252,9 @@ export function openEngineRadial(ctx: RadialCtx, anchor: HTMLElement, opts: { fo
   document.addEventListener('keydown', onKey, true)
   document.addEventListener('mousedown', onOutside, true)
   window.addEventListener('resize', onScroll)
-  requestAnimationFrame(() => {
-    root.classList.add('is-open')
-    if (opts.focus) focusWedge(ctx.activeId())
-  })
+  void root.offsetWidth                       // commit the closed state, then animate in (no frame callback needed)
+  root.classList.add('is-open')
+  if (opts.focus) focusWedge(ctx.activeId())
 
   return { close, refresh: () => { if (!closed) render() } }
 }
