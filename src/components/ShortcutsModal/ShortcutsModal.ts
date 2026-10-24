@@ -12,6 +12,7 @@ const GROUPS: Group[] = [
       { keys: ['R'],        label: 'Pomodoro timer' },
       { keys: ['H'],        label: 'Browsing history' },
       { keys: ['/'],        label: 'Search bookmarks' },
+      { keys: ['Ctrl', 'K'], label: 'Command palette — do anything' },
     ],
   },
   {

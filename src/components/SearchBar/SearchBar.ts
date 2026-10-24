@@ -86,6 +86,19 @@ export class SearchBar {
 
     // Any printable keypress on page → focus search
     document.addEventListener('keydown', this.globalKeyHandler)
+    // Commands from the command palette
+    window.addEventListener('scopiel:set-engine', (e) => {
+      const found = this.allEngines().find(x => x.id === (e as CustomEvent<string>).detail)
+      if (!found) return
+      this.engine = found
+      storageManager.set(KEY_ENGINE, found.id)
+      this.render()
+      toastManager.info(`Searching with ${found.name}`)
+    })
+    window.addEventListener('scopiel:search', (e) => {
+      const q = String((e as CustomEvent<string>).detail ?? '').trim()
+      if (q) this.navigate(q)
+    })
   }
 
   private async loadRemoteData(): Promise<void> {

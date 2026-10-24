@@ -25,6 +25,7 @@ import { subscriptionModule } from '@/modules/subscription'
 import { UserAvatar } from '@/components/UserAvatar/UserAvatar'
 import { openShortcuts } from '@/components/ShortcutsModal/ShortcutsModal'
 import { Launchpad } from '@/components/Launchpad/Launchpad'
+import { registerPalette, PaletteIcons as PI } from '@/components/CommandPalette/CommandPalette'
 import { openWelcome, isOnboarded } from '@/components/Welcome/Welcome'
 import { Bookmark, Focus, Keyboard, Timer, History, Image as ImageIcon, ListChecks, Settings2, StickyNote, X } from 'lucide'
 import type { IconNode } from 'lucide'
@@ -98,6 +99,17 @@ export class App {
     // 4. Interactions
     this.registerKeyboardShortcuts()
     new Launchpad()
+    registerPalette(() => [
+      { id: 'o-notes',    title: 'Open notes',          group: 'Open', node: PI.StickyNote, keywords: 'write note folder',    hint: 'N', run: () => this.toggleDrawer('notes-drawer') },
+      { id: 'o-tasks',    title: 'Open tasks',          group: 'Open', node: PI.ListChecks, keywords: 'todo list checklist',  hint: 'T', run: () => this.toggleDrawer('tasks-drawer') },
+      { id: 'o-timer',    title: 'Open Pomodoro timer', group: 'Open', node: PI.Timer,      keywords: 'focus pomodoro clock', hint: 'R', run: () => this.toggleDrawer('timer-drawer') },
+      { id: 'o-history',  title: 'Open history',        group: 'Open', node: PI.History,    keywords: 'browsing intelligence visited', hint: 'H', run: () => this.togglePanel('history-panel', 'history-panel--open') },
+      { id: 'o-bookmark', title: 'Search bookmarks',    group: 'Open', node: PI.Bookmark,   keywords: 'find saved',           hint: '/', run: () => this.bookmarkStrip?.openSearch() },
+      { id: 'o-focus',    title: 'Enter focus mode',    group: 'Open', node: PI.Focus,      keywords: 'distraction free zen fullscreen clock quote', hint: 'F', run: () => eventBus.emit('focus-mode:entered') },
+      { id: 'o-keys',     title: 'Show keyboard shortcuts', group: 'Open', node: PI.Keyboard, keywords: 'help keys',         hint: '?', run: () => openShortcuts() },
+      { id: 'o-tour',     title: 'Replay the welcome tour', group: 'Open', node: PI.Sparkles, keywords: 'onboarding intro help', run: () => openWelcome(true) },
+      { id: 'o-style',    title: 'Change wallpaper style',  group: 'Open', node: PI.ImageIcon, keywords: 'background theme appearance', run: () => document.getElementById('wallpaper-btn')?.click() },
+    ])
     this.registerBottomBarButtons()
     this.registerFocusMode()
     this.registerClickOutside()
