@@ -1,5 +1,7 @@
 import { notesModule } from '@/modules/notes'
 import { toastManager } from '@/utils/ToastManager'
+import { noteColorByCode } from '@/modules/noteColors'
+import type { NoteColor } from '@/modules/noteColors'
 import { icon } from '@/utils/icons'
 import {
   ChevronLeft, ChevronDown, ChevronsDownUp, ChevronsUpDown, Plus, FolderPlus, Folder, FileText, Trash, Copy, Download, X, Check, Loader,
@@ -355,8 +357,8 @@ class NoteCard {
         <button type="button" class="note-tool" data-cmd="underline"     aria-label="Underline" data-tooltip="Underline">${icon(Underline, 16)}</button>
         <button type="button" class="note-tool" data-cmd="strikeThrough" aria-label="Strikethrough" data-tooltip="Strikethrough">${icon(Strikethrough, 16)}</button>
         <span class="note-card__divider" aria-hidden="true"></span>
-        <button type="button" class="note-tool note-tool--color" id="nc-color" aria-label="Text colour" aria-haspopup="true" data-tooltip="Text colour">${icon(Palette, 16)}<i class="note-tool__bar" id="nc-color-bar"></i></button>
-        <button type="button" class="note-tool note-tool--color" id="nc-hilite" aria-label="Highlight" aria-haspopup="true" data-tooltip="Highlight">${icon(Highlighter, 16)}<i class="note-tool__bar" id="nc-hilite-bar"></i></button>
+        <button type="button" class="note-tool note-tool--color" id="nc-color" aria-label="Text colour" aria-haspopup="true" data-tooltip="Text colour  [Alt + letter]">${icon(Palette, 16)}<i class="note-tool__bar" id="nc-color-bar"></i></button>
+        <button type="button" class="note-tool note-tool--color" id="nc-hilite" aria-label="Highlight" aria-haspopup="true" data-tooltip="Highlight  [Alt + Shift + letter]">${icon(Highlighter, 16)}<i class="note-tool__bar" id="nc-hilite-bar"></i></button>
         <span class="note-card__divider" aria-hidden="true"></span>
         <button type="button" class="note-tool" data-cmd="insertUnorderedList" aria-label="Bulleted list" data-tooltip="Bulleted list">${icon(List, 16)}</button>
         <button type="button" class="note-tool" data-cmd="insertOrderedList"   aria-label="Numbered list" data-tooltip="Numbered list">${icon(ListOrdered, 16)}</button>
@@ -585,6 +587,63 @@ class NoteCard {
     const sizeSel = this.card.querySelector<HTMLSelectElement>('#nc-size')!
     sizeSel.addEventListener('mousedown', saveSel)
     sizeSel.addEventListener('change', () => run('fontSize', sizeSel.value))
+
+    // ── Colour shortcuts: Alt + letter = text colour, Alt + Shift + letter = highlight ────────────
+    //    With text selected the colour is applied at once. With nothing selected, holding the keys
+    //    "arms" paint mode: whatever you select next (mouse or Shift + arrows) is coloured, until you let go.
+    const badge = document.createElement('div')
+    badge.className = 'note-paint'
+    badge.hidden = true
+    this.card.querySelector('.note-card__footer')?.prepend(badge)
+
+    let armed: { color: NoteColor; mark: boolean } | null = null
+    const setArmed = (a: typeof armed) => {
+      armed = a
+      badge.hidden = !a
+      if (a) badge.innerHTML = `<i style="background:${a.mark ? a.color.mark : a.color.text}"></i>${a.mark ? 'Highlight' : 'Text'} ${a.color.name.toLowerCase()} — select text`
+    }
+    const selectionInEditor = (): Selection | null => {
+      const sel = window.getSelection()
+      return sel && sel.rangeCount && !sel.isCollapsed && editor.contains(sel.anchorNode) ? sel : null
+    }
+    const paint = (color: NoteColor, mark: boolean): boolean => {
+      if (!selectionInEditor()) return false
+      document.execCommand('styleWithCSS', false, 'true')
+      if (mark) {
+        document.execCommand('hiliteColor', false, color.mark)
+        document.execCommand('foreColor', false, color.onMark)
+      } else {
+        document.execCommand('foreColor', false, color.text)
+      }
+      changed()
+      return true
+    }
+    const clearPaint = () => {
+      if (!selectionInEditor()) return
+      document.execCommand('styleWithCSS', false, 'true')
+      document.execCommand('hiliteColor', false, 'transparent')
+      document.execCommand('foreColor', false, getComputedStyle(editor).color)
+      changed()
+    }
+
+    editor.addEventListener('keydown', (e) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey) return
+      if (e.code === 'Digit0') { e.preventDefault(); clearPaint(); return }
+      const color = noteColorByCode(e.code)
+      if (!color) return
+      e.preventDefault()                                    // never type a special character or open a browser menu
+      const mark = e.shiftKey
+      if (!paint(color, mark)) setArmed({ color, mark })
+    })
+    // Finish a selection while armed → colour it; stay armed while the keys are still held.
+    const paintArmed = () => { if (armed && selectionInEditor()) paint(armed.color, armed.mark) }
+    document.addEventListener('mouseup', () => { if (armed) setTimeout(paintArmed, 0) })
+    editor.addEventListener('keyup', (e) => {
+      if (armed && e.shiftKey && /Arrow|Home|End/.test(e.key)) paintArmed()
+      if (e.key === 'Alt' || (armed && e.code === armed.color.code)) setArmed(null)
+    })
+    editor.addEventListener('blur', () => setArmed(null))
+    window.addEventListener('blur', () => setArmed(null))
 
     // Close popovers on outside click / Esc
     document.addEventListener('mousedown', (e) => {

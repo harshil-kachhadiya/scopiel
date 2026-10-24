@@ -33,6 +33,14 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    title: 'Note colours',
+    rows: [
+      { keys: ['Alt', 'G / R / O / P / Y / U / K / C / W / B'], label: 'Text colour: green, red, orange, purple, yellow, blue, pink, cyan, white, black' },
+      { keys: ['Alt', 'Shift', 'letter'], label: 'Highlight in that colour (text turns black)' },
+      { keys: ['Alt', '0'],               label: 'Clear colour and highlight' },
+    ],
+  },
+  {
     title: 'Mouse',
     rows: [
       { keys: ['Click left edge'],   label: 'Open notes' },
