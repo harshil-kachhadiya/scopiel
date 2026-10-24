@@ -30,7 +30,7 @@ export class PinnedNote {
     const style = userPrefs.get().pinStyle
     this.el.hidden = notes.length === 0 || style === 'off'
     this.el.replaceChildren()
-    this.el.className = style === 'folder' ? 'pinned-folder' : 'pinned-stack'
+    this.el.className = (style === 'folder' ? 'pinned-folder' : 'pinned-stack') + (userPrefs.get().pinLook === 'glass' ? ' pin--glass' : '')
     this.el.style.removeProperty('--w')
     if (this.el.hidden) return
     if (style === 'folder') { this.renderFolder(notes); return }
@@ -74,7 +74,7 @@ export class PinnedNote {
     notes.forEach((n, i) => {
       const card = document.createElement('div')
       card.className = 'pf-card'; card.tabIndex = 0; card.setAttribute('role', 'button')
-      card.style.cssText = `--i:${i};--tilt:${(i % 2 ? 1 : -1) * 1.6}deg`
+      card.style.cssText = `--bg:${COLORS[hash(n.id) % COLORS.length][0]};--i:${i};--tilt:${(i % 2 ? 1 : -1) * 1.6}deg`
       const title = document.createElement('span'); title.className = 'pf-card__title'; title.textContent = n.title || 'Untitled'
       const body = document.createElement('span'); body.className = 'pf-card__body'; body.textContent = this.preview(n.content_html) || 'Empty note'
       const off = document.createElement('button'); off.type = 'button'; off.className = 'pf-card__off'

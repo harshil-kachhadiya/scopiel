@@ -1,5 +1,5 @@
 import { userPrefs } from '@/modules/userPrefs'
-import type { Prefs, DailyPool, PinStyle } from '@/modules/userPrefs'
+import type { Prefs, DailyPool, PinStyle, PinLook } from '@/modules/userPrefs'
 import { applyDailyWallpaper } from '@/modules/dailyWallpaper'
 import { authModule } from '@/modules/auth'
 import { escapeHtml } from '@/utils/domHelpers'
@@ -109,7 +109,9 @@ class SettingsPanel {
 
     const pins =
       this.row({ title: 'Pinned notes style', desc: 'How notes you pin appear on the home screen: a fan of coloured cards, or a folder whose notes pop out on hover.',
-        control: this.seg('pinStyle', p.pinStyle, [['fan', 'Fan'], ['folder', 'Folder'], ['off', 'Hidden']] as Array<[PinStyle, string]>, 'Pinned notes style') })
+        control: this.seg('pinStyle', p.pinStyle, [['fan', 'Fan'], ['folder', 'Folder'], ['off', 'Hidden']] as Array<[PinStyle, string]>, 'Pinned notes style') }) +
+      this.row({ title: 'Pinned notes look', desc: 'Bright coloured cards, or transparent frosted glass that blends into your wallpaper.',
+        control: this.seg('pinLook', p.pinLook, [['color', 'Colourful'], ['glass', 'Transparent']] as Array<[PinLook, string]>, 'Pinned notes look') })
 
     const gestures =
       this.row({ title: 'Click the page edges', desc: 'Left edge → Notes, right edge → Tasks (top) or Timer (bottom), bottom edge → History. Keys N, T, R and H keep working when this is off.',
