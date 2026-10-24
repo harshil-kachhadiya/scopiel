@@ -23,16 +23,25 @@ import { soundModule } from '@/modules/sound'
 import { syncManager } from '@/modules/syncManager'
 import { subscriptionModule } from '@/modules/subscription'
 import { UserAvatar } from '@/components/UserAvatar/UserAvatar'
-import { openShortcuts } from '@/components/ShortcutsModal/ShortcutsModal'
 import { Launchpad } from '@/components/Launchpad/Launchpad'
 import { registerPalette, PaletteIcons as PI } from '@/components/CommandPalette/CommandPalette'
-import { openWelcome, isOnboarded } from '@/components/Welcome/Welcome'
-import { openSettings } from '@/components/Settings/Settings'
 import { userPrefs } from '@/modules/userPrefs'
 import { applyDailyWallpaper } from '@/modules/dailyWallpaper'
 import { Bookmark, Focus, Keyboard, Timer, History, Image as ImageIcon, ListChecks, Settings2, StickyNote, X } from 'lucide'
 import type { IconNode } from 'lucide'
 import { icon } from '@/utils/icons'
+
+/** Rarely used panels load on demand, keeping the first paint small. */
+const openSettings  = (): void => { void import('@/components/Settings/Settings').then(m => m.openSettings()) }
+const openShortcuts = (): void => { void import('@/components/ShortcutsModal/ShortcutsModal').then(m => m.openShortcuts()) }
+const openWelcome   = (force = false): void => { void import('@/components/Welcome/Welcome').then(m => m.openWelcome(force)) }
+const isOnboarded   = (): boolean => storageManager.get<boolean>('scopiel_onboarded') === true
+
+/** Run after the first paint, when the browser is idle (falls back to a short timer). */
+const idle = (fn: () => void, timeout = 400): void => {
+  const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o: { timeout: number }) => number }).requestIdleCallback
+  ric ? ric(fn, { timeout }) : setTimeout(fn, 60)
+}
 
 /** Static buttons in index.html get their Lucide icon injected here. */
 const STATIC_ICONS: Array<[id: string, node: IconNode, size: number]> = [
@@ -77,29 +86,31 @@ export class App {
     wallpaperAdaptive.init(wallpaperModule.getCurrent())
     void applyDailyWallpaper()
 
-    // 2. Init data modules (non-blocking)
-    notesModule.init()
-    bookmarksModule.init().then(() => this.mountBookmarks()).catch(() => {})
-    todoModule.init().then(() => this.mountProductivity()).catch(() => {})
-    this.mountNotes()
-    this.mountHistoryPanel()
-
-    // 3. Mount visual components
+    // 2. The visible page first: search, clock, sign-in button, controls
     this.mountSearch()
     this.mountClock()
-    this.mountWeather()
     this.wireSettingsButton()
-
-    // 3. Sync + Auth (non-blocking)
-    syncManager.init()
     this.mountUserAvatar()
-    subscriptionModule.check().catch(() => {})
 
-    // Auth init then prompt — wait for init so we don't show modal for existing sessions
-    authModule.init()
-      .then(() => this.promptAuthIfNeeded())
-      .catch(() => this.promptAuthIfNeeded())
-      .finally(() => this.showWelcomeWhenReady())
+    // 3. Everything else after the first paint — panels, history, bookmarks, weather, sync
+    idle(() => {
+      notesModule.init()
+      bookmarksModule.init().then(() => this.mountBookmarks()).catch(() => {})
+      todoModule.init().then(() => this.mountProductivity()).catch(() => {})
+      this.mountNotes()
+      this.mountHistoryPanel()
+      this.mountWeather()
+      syncManager.init()
+      subscriptionModule.check().catch(() => {})
+    }, 250)
+
+    // Auth is quick (local session) and decides the account button, so it starts right away
+    setTimeout(() => {
+      authModule.init()
+        .then(() => this.promptAuthIfNeeded())
+        .catch(() => this.promptAuthIfNeeded())
+        .finally(() => this.showWelcomeWhenReady())
+    }, 0)
 
     // 4. Interactions
     this.registerKeyboardShortcuts()

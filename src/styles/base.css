@@ -89,3 +89,6 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+
+/* Boot preview: the <html> background (set by boot.js) shows until the wallpaper layers fade in over it */
+html.boot-bg body { background: transparent; }

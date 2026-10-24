@@ -110,6 +110,7 @@ class WallpaperAdaptive {
         this.last = p
         this.decide(p, entry.palette.isDark)
         this.publish(p)
+        saveLqip(entry.id, img)
         if (cacheable) {
           const store = storageManager.get<Record<string, Profile>>(CACHE_KEY) ?? {}
           const keys = Object.keys(store)
@@ -154,3 +155,21 @@ class WallpaperAdaptive {
 }
 
 export const wallpaperAdaptive = new WallpaperAdaptive()
+
+
+/** A ~2 KB blurred thumbnail, keyed by wallpaper id, used by boot.js for an instant first paint. */
+function saveLqip(id: string, img: HTMLImageElement): void {
+  try {
+    const c = document.createElement('canvas')
+    c.width = 64; c.height = 40
+    c.getContext('2d')!.drawImage(img, 0, 0, 64, 40)
+    const data = c.toDataURL('image/jpeg', 0.5)
+    const map = JSON.parse(localStorage.getItem('scopiel_lqip') || '{}') as Record<string, string>
+    map[id] = data
+    const keys = Object.keys(map)
+    if (keys.length > 12) delete map[keys[0]]
+    localStorage.setItem('scopiel_lqip', JSON.stringify(map))
+    // This is the wallpaper on screen right now — make it the boot preview too.
+    localStorage.setItem('scopiel_boot_bg', `url("${data}") center/cover no-repeat`)
+  } catch { /* tainted canvas or storage full: fine, just no preview */ }
+}

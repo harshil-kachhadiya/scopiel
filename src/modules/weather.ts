@@ -37,6 +37,9 @@ export function getWeatherIcon(code: number, hour = new Date().getHours()): { la
 class WeatherModule {
   private state: WeatherState | null = null
 
+  /** Last stored reading (any age) — shown instantly while a fresh one loads. */
+  peek(): WeatherState | null { return storageManager.get<WeatherState>(KEY_WEATHER) ?? null }
+
   async init(): Promise<WeatherState | null> {
     const cached = storageManager.get<WeatherState>(KEY_WEATHER)
     if (cached && Date.now() - cached.fetchedAt < CACHE_TTL) {

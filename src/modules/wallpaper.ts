@@ -82,6 +82,22 @@ export const PRESETS: WallpaperEntry[] = [
 let themeApplyHook: ((e: WallpaperEntry) => void) | null = null
 export function onUserWallpaperRestored(fn: (e: WallpaperEntry) => void): void { themeApplyHook = fn }
 
+/**
+ * boot.js paints this before the app loads. Gradients are tiny, so they are stored as they are;
+ * photos use a small blurred preview that wallpaperAdaptive saves once the image has been read.
+ */
+const KEY_BOOT_BG = 'scopiel_boot_bg'
+const KEY_LQIP    = 'scopiel_lqip'
+function rememberBoot(entry: WallpaperEntry): void {
+  try {
+    if (!entry.background.startsWith('url(')) { localStorage.setItem(KEY_BOOT_BG, entry.background); return }
+    const map = JSON.parse(localStorage.getItem(KEY_LQIP) || '{}') as Record<string, string>
+    const lqip = map[entry.id]
+    if (lqip) localStorage.setItem(KEY_BOOT_BG, `url("${lqip}") center/cover no-repeat`)
+    // no preview yet (first time this photo is shown): keep the previous one rather than a wrong image
+  } catch { /* storage full or unavailable */ }
+}
+
 // ─── Module ───────────────────────────────────────────────────────────────────
 const KEY_WALLPAPER = 'scopiel_wallpaper'
 const IDB_STORE     = 'wallpapers' as const
@@ -129,6 +145,7 @@ class WallpaperModule {
 
   private applyDirect(entry: WallpaperEntry): void {
     this.current = entry
+    rememberBoot(entry)
     const layer  = this.active === 'a' ? this.layerA : this.layerB
     layer.style.background = entry.background
     layer.classList.add('wallpaper--active')
@@ -144,6 +161,7 @@ class WallpaperModule {
    */
   private crossfade(entry: WallpaperEntry): void {
     this.current = entry
+    rememberBoot(entry)
     const my  = ++this.fadeToken
     const url = entry.background.match(/url\("(.+?)"\)/)?.[1]
 

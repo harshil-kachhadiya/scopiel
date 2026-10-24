@@ -11,7 +11,8 @@ export class WeatherWidget {
     this.el = document.createElement('div')
     this.el.className = 'weather-widget'
     this.el.setAttribute('aria-label', 'Weather')
-    this.renderLoading()
+    const last = weatherModule.peek()
+    if (last) this.render(last); else this.renderLoading()
     this.load()
   }
 

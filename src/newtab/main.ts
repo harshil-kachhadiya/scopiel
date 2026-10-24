@@ -24,16 +24,18 @@ import { logger } from '@/utils/Logger'
 import { App } from './App'
 
 async function bootstrap(): Promise<void> {
+  performance.mark('scopiel:boot')
   // Init centralized handlers first — order matters
   toastManager.init()
   registerToastFn((msg, type) => toastManager[type](msg))
   errorHandler.init()
   tooltipManager.init()
 
-  await storageManager.init()
+  void storageManager.init()      // opens in the background; idb calls wait for it internally
 
   const app = new App()
   await app.init()
+  performance.mark('scopiel:ready')
 
   logger.info('main', `SCOPIEL v${import.meta.env.VITE_APP_VERSION} ready`)
 }

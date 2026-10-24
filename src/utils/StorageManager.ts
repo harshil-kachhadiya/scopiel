@@ -8,7 +8,20 @@ const DB_VERSION = 1
 class StorageManager {
   private db: IDBDatabase | null = null
 
-  async init(): Promise<void> {
+  private initPromise: Promise<void> | null = null
+
+  /** Resolves when IndexedDB is open. Every idb* call awaits this, so callers never need to. */
+  private async whenReady(): Promise<void> {
+    if (this.initPromise) { try { await this.initPromise } catch { /* idb unavailable: calls below degrade gracefully */ } }
+  }
+
+  /** Start opening IndexedDB. Safe to call without awaiting. */
+  init(): Promise<void> {
+    if (!this.initPromise) this.initPromise = this.openDb()
+    return this.initPromise
+  }
+
+  private async openDb(): Promise<void> {
     return new Promise((resolve, reject) => {
       const req = indexedDB.open(DB_NAME, DB_VERSION)
 
@@ -73,6 +86,7 @@ class StorageManager {
   // ─── IndexedDB ──────────────────────────────────────────────────────────────
 
   async idbGet<T>(store: IDBStoreName, key: IDBValidKey): Promise<T | undefined> {
+    await this.whenReady()
     return new Promise((resolve, reject) => {
       if (!this.db) return resolve(undefined)
       const tx  = this.db.transaction(store, 'readonly')
@@ -83,6 +97,7 @@ class StorageManager {
   }
 
   async idbGetAll<T>(store: IDBStoreName): Promise<T[]> {
+    await this.whenReady()
     return new Promise((resolve, reject) => {
       if (!this.db) return resolve([])
       const tx  = this.db.transaction(store, 'readonly')
@@ -93,6 +108,7 @@ class StorageManager {
   }
 
   async idbPut(store: IDBStoreName, value: unknown): Promise<void> {
+    await this.whenReady()
     return new Promise((resolve, reject) => {
       if (!this.db) return reject(new Error('IDB not initialized'))
       const tx  = this.db.transaction(store, 'readwrite')
@@ -103,6 +119,7 @@ class StorageManager {
   }
 
   async idbDelete(store: IDBStoreName, key: IDBValidKey): Promise<void> {
+    await this.whenReady()
     return new Promise((resolve, reject) => {
       if (!this.db) return reject(new Error('IDB not initialized'))
       const tx  = this.db.transaction(store, 'readwrite')
@@ -113,6 +130,7 @@ class StorageManager {
   }
 
   async idbClear(store: IDBStoreName): Promise<void> {
+    await this.whenReady()
     return new Promise((resolve, reject) => {
       if (!this.db) return reject(new Error('IDB not initialized'))
       const tx  = this.db.transaction(store, 'readwrite')
