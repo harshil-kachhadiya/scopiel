@@ -1,4 +1,5 @@
 import { storageManager } from '@/utils/StorageManager'
+import { userPrefs } from '@/modules/userPrefs'
 
 export interface ClockState {
   hours:    string
@@ -42,14 +43,16 @@ class ClockModule {
   }
 
   private buildState(now: Date): ClockState {
-    const use24h = storageManager.get<{ clock_format: string }>('scopiel_settings')?.clock_format === '24h'
+    const prefs  = userPrefs.get()
+    const use24h = prefs.clock24
     const h24    = now.getHours()
     const h12    = h24 % 12 || 12
     const mm     = now.getMinutes()
     const ss     = now.getSeconds()
 
     const userName = storageManager.get<{ display_name: string }>('scopiel_user')?.display_name
-    const firstName = userName ? userName.trim().split(' ')[0] : ''
+    const accountName = userName ? userName.trim().split(' ')[0] : ''
+    const firstName = !prefs.showName ? '' : (prefs.greetingName || accountName)
 
     return {
       hours:   String(use24h ? h24 : h12).padStart(2, '0'),

@@ -12,6 +12,7 @@ export class ClockWidget {
     this.el.setAttribute('aria-live', 'off')
     this.render(clockModule.getState())
     clockModule.onChange((state) => this.render(state))
+    window.addEventListener('scopiel:prefs-changed', () => this.render(clockModule.getState()))
   }
 
   mount(target: HTMLElement): void {

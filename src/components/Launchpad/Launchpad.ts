@@ -1,4 +1,5 @@
 import { historyModule } from '@/modules/history'
+import { userPrefs } from '@/modules/userPrefs'
 import { escapeHtml, faviconImg, hydrateFavicons, hostOf } from '@/utils/domHelpers'
 import { icon } from '@/utils/icons'
 import { Flame, Clock } from 'lucide'
@@ -65,7 +66,7 @@ export class Launchpad {
   }
 
   private sync(target: Element | null): void {
-    const want = this.ctrl && this.overTrigger(target) && !this.blocked()
+    const want = userPrefs.get().ctrlLaunchpad && this.ctrl && this.overTrigger(target) && !this.blocked()
     if (want) {
       if (this.closeTimer) { clearTimeout(this.closeTimer); this.closeTimer = null }
       void this.show()

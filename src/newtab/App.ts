@@ -27,6 +27,9 @@ import { openShortcuts } from '@/components/ShortcutsModal/ShortcutsModal'
 import { Launchpad } from '@/components/Launchpad/Launchpad'
 import { registerPalette, PaletteIcons as PI } from '@/components/CommandPalette/CommandPalette'
 import { openWelcome, isOnboarded } from '@/components/Welcome/Welcome'
+import { openSettings } from '@/components/Settings/Settings'
+import { userPrefs } from '@/modules/userPrefs'
+import { applyDailyWallpaper } from '@/modules/dailyWallpaper'
 import { Bookmark, Focus, Keyboard, Timer, History, Image as ImageIcon, ListChecks, Settings2, StickyNote, X } from 'lucide'
 import type { IconNode } from 'lucide'
 import { icon } from '@/utils/icons'
@@ -42,6 +45,7 @@ const STATIC_ICONS: Array<[id: string, node: IconNode, size: number]> = [
   ['wallpaper-btn-icon', ImageIcon, 18],
   ['bookmarks-btn', Bookmark, 20],
   ['shortcuts-btn', Keyboard, 20],
+  ['settings-gear', Settings2, 20],
 ]
 
 const ZONE_HINTS = {
@@ -71,6 +75,7 @@ export class App {
     themeEngine.init()
     themeEngine.applyForWallpaper(wallpaperModule.getCurrent())
     wallpaperAdaptive.init(wallpaperModule.getCurrent())
+    void applyDailyWallpaper()
 
     // 2. Init data modules (non-blocking)
     notesModule.init()
@@ -108,6 +113,7 @@ export class App {
       { id: 'o-focus',    title: 'Enter focus mode',    group: 'Open', node: PI.Focus,      keywords: 'distraction free zen fullscreen clock quote', hint: 'F', run: () => eventBus.emit('focus-mode:entered') },
       { id: 'o-keys',     title: 'Show keyboard shortcuts', group: 'Open', node: PI.Keyboard, keywords: 'help keys',         hint: '?', run: () => openShortcuts() },
       { id: 'o-tour',     title: 'Replay the welcome tour', group: 'Open', node: PI.Sparkles, keywords: 'onboarding intro help', run: () => openWelcome(true) },
+      { id: 'o-settings', title: 'Open settings',      group: 'Open', node: PI.Settings, keywords: 'preferences options clock greeting gestures daily wallpaper', hint: 'Ctrl ,', run: () => openSettings() },
       { id: 'o-style',    title: 'Change wallpaper style',  group: 'Open', node: PI.ImageIcon, keywords: 'background theme appearance', run: () => document.getElementById('wallpaper-btn')?.click() },
     ])
     this.registerBottomBarButtons()
@@ -197,6 +203,7 @@ export class App {
       toggleStylePanel(document.getElementById('wallpaper-btn')!)
     })
     document.getElementById('shortcuts-btn')?.addEventListener('click', () => openShortcuts())
+    document.getElementById('settings-gear')?.addEventListener('click', () => openSettings())
     document.getElementById('bookmarks-btn')?.addEventListener('click', () => this.bookmarkStrip?.openSearch())
   }
 
@@ -235,6 +242,7 @@ export class App {
       const target = e.target as HTMLElement
       // Ctrl + .  → shortcut list, from anywhere (the Windows key itself is reserved by the OS)
       if ((e.ctrlKey || e.metaKey) && e.key === '.') { e.preventDefault(); openShortcuts(); return }
+      if ((e.ctrlKey || e.metaKey) && e.key === ',') { e.preventDefault(); openSettings(); return }
       if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) return
 
       switch (e.key.toLowerCase()) {
@@ -421,7 +429,7 @@ export class App {
       const yRatio = e.clientY / window.innerHeight
 
       const target = e.target as HTMLElement
-      if (target.closest(INTERACTIVE_SELECTOR) || document.querySelector('.modal-overlay')) { hide(); return }
+      if (!userPrefs.get().edgeZones || target.closest(INTERACTIVE_SELECTOR) || document.querySelector('.modal-overlay')) { hide(); return }
 
       const inLeft   = xRatio < 0.18
       const inRight  = xRatio > 0.82
@@ -485,7 +493,7 @@ export class App {
       // Only trigger when clicking on background (not on any interactive element)
       const isInteractive = target.closest(INTERACTIVE_SELECTOR) || !!document.querySelector('.modal-overlay')
       const inPanel = path.some(n => n instanceof Element && n.matches('.drawer, .history-panel'))
-      if (!isInteractive && !inPanel) {
+      if (!isInteractive && !inPanel && userPrefs.get().edgeZones) {
         const xRatio = e.clientX / window.innerWidth
         const yRatio = e.clientY / window.innerHeight
 

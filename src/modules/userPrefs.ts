@@ -1,0 +1,63 @@
+import { storageManager } from '@/utils/StorageManager'
+import { getEngineMenuStyle, setEngineMenuStyle } from '@/modules/searchPrefs'
+import type { EngineMenuStyle } from '@/modules/searchPrefs'
+
+/**
+ * User preferences shown on the Settings page.
+ * Stored on this device. Every change fires `scopiel:prefs-changed`, so the clock, gestures and
+ * wallpaper pick it up immediately — no reload.
+ */
+
+export type DailyPool = 'all' | 'dark' | 'light'
+
+export interface Prefs {
+  clock24:        boolean       // 24-hour clock
+  showName:       boolean       // show a name in the greeting
+  greetingName:   string        // '' = use the account's first name
+  edgeZones:      boolean       // click the page edges to open Notes / Tasks / Timer / History
+  ctrlEngineMenu: boolean       // Ctrl + hover the engine icon → round menu
+  ctrlLaunchpad:  boolean       // Ctrl + hover shortcuts → top & recent sites
+  dailyWallpaper: boolean       // a new wallpaper every day
+  dailyPool:      DailyPool
+  engineMenu:     EngineMenuStyle   // what a click on the engine icon opens
+}
+
+const KEY = 'scopiel_prefs'
+
+const DEFAULTS: Omit<Prefs, 'engineMenu'> = {
+  clock24: false,
+  showName: true,
+  greetingName: '',
+  edgeZones: true,
+  ctrlEngineMenu: true,
+  ctrlLaunchpad: true,
+  dailyWallpaper: false,
+  dailyPool: 'all',
+}
+
+function read(): Omit<Prefs, 'engineMenu'> {
+  const saved = storageManager.get<Partial<Prefs>>(KEY) ?? {}
+  // The clock format used to live in the synced settings object — honour it until the user changes it here.
+  const legacy24 = storageManager.get<{ clock_format?: string }>('scopiel_settings')?.clock_format === '24h'
+  return { ...DEFAULTS, clock24: legacy24, ...saved }
+}
+
+export const userPrefs = {
+  get(): Prefs {
+    return { ...read(), engineMenu: getEngineMenuStyle() }
+  },
+
+  set<K extends keyof Prefs>(key: K, value: Prefs[K]): void {
+    if (key === 'engineMenu') setEngineMenuStyle(value as EngineMenuStyle)
+    else storageManager.set(KEY, { ...(storageManager.get<Partial<Prefs>>(KEY) ?? {}), [key]: value })
+    window.dispatchEvent(new CustomEvent('scopiel:prefs-changed', { detail: { key, value } }))
+  },
+
+  reset(): void {
+    storageManager.remove(KEY)
+    setEngineMenuStyle('list')
+    window.dispatchEvent(new CustomEvent('scopiel:prefs-changed', { detail: { key: '*', value: null } }))
+  },
+}
+
+export const edgeZonesOn = () => userPrefs.get().edgeZones

@@ -11,7 +11,7 @@ import { icon } from '@/utils/icons'
 import type { IconNode } from 'lucide'
 import {
   Search, CornerDownLeft, StickyNote, ListChecks, Timer, History, Focus, Keyboard, Image as ImageIcon,
-  Play, Pause, RotateCcw, SkipForward, Globe, LogIn, LogOut, Sparkles, Bookmark, Palette, ArrowUp, ArrowDown,
+  Play, Pause, RotateCcw, SkipForward, Globe, LogIn, LogOut, Sparkles, Bookmark, Palette, ArrowUp, ArrowDown, Settings2,
 } from 'lucide'
 
 /**
@@ -258,4 +258,4 @@ class CommandPalette {
 }
 
 /** Icons used by the app when it registers its base commands. */
-export const PaletteIcons = { StickyNote, ListChecks, Timer, History, Focus, Keyboard, Bookmark, ImageIcon, Sparkles }
+export const PaletteIcons = { StickyNote, ListChecks, Timer, History, Focus, Keyboard, Bookmark, ImageIcon, Sparkles, Settings: Settings2 }

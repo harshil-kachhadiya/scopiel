@@ -13,6 +13,7 @@ const GROUPS: Group[] = [
       { keys: ['H'],        label: 'Browsing history' },
       { keys: ['/'],        label: 'Search bookmarks' },
       { keys: ['Ctrl', 'K'], label: 'Command palette — do anything' },
+      { keys: ['Ctrl', ','], label: 'Settings' },
     ],
   },
   {

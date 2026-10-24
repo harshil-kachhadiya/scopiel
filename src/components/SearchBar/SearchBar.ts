@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { icon } from '@/utils/icons'
 import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
 import { openEngineRadial } from './EngineRadial'
+import { userPrefs } from '@/modules/userPrefs'
 import { ArrowRight, Check, ChevronDown, Globe, Pin, PinOff, Plus, Search, Trash2, X } from 'lucide'
 
 export interface SearchEngine {
@@ -288,6 +289,7 @@ export class SearchBar {
     btn.addEventListener('pointerenter', (e) => {
       if (!hoverCapable || e.pointerType === 'touch') return
       if (!(e.ctrlKey || e.metaKey)) return
+      if (!userPrefs.get().ctrlEngineMenu) return
       if (this.engineRadial || this.engineDropdown) return
       this.radialHoverTimer = setTimeout(() => this.openEngineMenu(btn, 'radial', true), 60)
     })
@@ -298,7 +300,7 @@ export class SearchBar {
       e.stopPropagation()
       if (this.radialHoverTimer) { clearTimeout(this.radialHoverTimer); this.radialHoverTimer = null }
       if (this.engineDropdown || this.engineRadial) { this.closeEngineDropdown(); return }
-      this.openEngineMenu(btn, 'list', false)
+      this.openEngineMenu(btn, userPrefs.get().engineMenu, false)
     })
   }
 
