@@ -27,7 +27,7 @@ const ALWAYS_CHIPS: WallpaperCategory[] = ['anime']
 
 /** Hand-picked best-looking wallpapers, shown under "Featured". */
 const FEATURED = new Set([
-  'aurora-mesh', 'aura-crimson', 'aura-witch', 'aura-ninja', 'anime-twilight', 'anime-torii', 'anime-sakura-night', 'northern-lights', 'milky-ridge', 'pink-galaxy', 'neon-alley', 'crescent-dusk',
+  'aurora-mesh', 'northern-lights', 'milky-ridge', 'pink-galaxy', 'neon-alley', 'crescent-dusk',
   'fuji-pagoda', 'meguro-nights', 'cotton-sky', 'lavender-glow', 'sakura-mirror', 'aurora-lake',
 ])
 
