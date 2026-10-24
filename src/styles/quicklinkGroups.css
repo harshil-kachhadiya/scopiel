@@ -1,0 +1,64 @@
+/* ── Shortcut groups & drag-and-drop ───────────────────────────────────────────── */
+.ql-card-btn, .quick-links__add { position: relative; }
+.ql-card-btn { transition: transform 220ms var(--ease-out), opacity 160ms, border-color var(--transition-fast), background var(--transition-fast), box-shadow 220ms var(--ease-out); }
+.ql-card-btn.is-dragging { opacity: .35; transform: scale(.92); }
+
+/* Insert marker (reorder) and merge ring (make a group) */
+.ql-card-btn[data-drop="before"]::before, .ql-card-btn[data-drop="after"]::after {
+  content: ''; position: absolute; top: 8px; bottom: 8px; width: 4px; border-radius: 4px;
+  background: var(--color-accent-primary); box-shadow: 0 0 14px var(--color-accent-primary);
+}
+.ql-card-btn[data-drop="before"]::before { left: -10px; }
+.ql-card-btn[data-drop="after"]::after   { right: -10px; }
+.ql-card-btn[data-drop="merge"] {
+  transform: scale(1.1); border-color: var(--color-accent-primary);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent-primary) 38%, transparent), var(--shadow-float);
+}
+
+/* Group tile: a 2 x 2 grid of mini icons on frosted glass */
+.ql-group__tile {
+  display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 4px; padding: 6px; place-items: stretch;
+  background: color-mix(in srgb, #fff 26%, transparent); border: 1px solid rgba(255,255,255,.34);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.ql-mini { display: grid; place-items: center; overflow: hidden; border-radius: 8px; background: rgba(255,255,255,.95); box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+.ql-mini .fav { width: 72%; height: 72%; object-fit: contain; }
+.ql-mini .fav-fallback { width: 100%; height: 100%; border-radius: 0; }
+.ql-mini .fav-fallback svg { width: 62%; height: 62%; }
+
+/* Group popup */
+.ql-folder-overlay {
+  position: fixed; inset: 0; z-index: 600; display: grid; place-items: center; padding: 20px;
+  background: rgba(4, 5, 12, .5); backdrop-filter: blur(12px) saturate(120%); -webkit-backdrop-filter: blur(12px) saturate(120%);
+  opacity: 0; transition: opacity 240ms var(--ease-out);
+}
+[data-theme="light"] .ql-folder-overlay { background: rgba(236, 240, 250, .5); }
+.ql-folder-overlay.is-open { opacity: 1; }
+.ql-folder-overlay.is-dragging-out { background: rgba(4, 5, 12, .66); }
+.ql-folder-overlay.is-dragging-out::after {
+  content: 'Drop here to take it out of the group'; position: absolute; bottom: 36px; left: 50%; transform: translateX(-50%);
+  padding: 8px 18px; border-radius: 99px; background: var(--color-accent-primary); color: var(--color-on-accent, #fff); font: 650 13px var(--font-body);
+}
+.ql-folder {
+  width: min(560px, 100%); max-height: min(640px, 100%); display: flex; flex-direction: column; gap: 16px; padding: 22px 24px 18px; overflow: hidden auto;
+  border-radius: 32px; background: color-mix(in srgb, var(--color-bg-elevated) 78%, transparent); border: 1px solid var(--color-border-hover);
+  backdrop-filter: blur(34px) saturate(150%); -webkit-backdrop-filter: blur(34px) saturate(150%);
+  box-shadow: 0 50px 110px -30px rgba(var(--wp-shadow-rgb), .95), var(--glass-hairline);
+  transform: scale(.88) translateY(14px); transition: transform 340ms var(--ease-out);
+}
+.ql-folder-overlay.is-open .ql-folder { transform: none; }
+.ql-folder__head { display: flex; align-items: center; gap: 10px; }
+.ql-folder__name {
+  flex: 1; min-width: 0; padding: 6px 12px; border: 1px solid transparent; border-radius: 12px; background: transparent;
+  color: var(--color-text-primary); font: 750 22px var(--font-display); letter-spacing: -.02em;
+}
+.ql-folder__name:hover { background: var(--color-bg-surface); }
+.ql-folder__name:focus { outline: none; background: var(--color-bg-surface); border-color: var(--color-accent-primary); box-shadow: 0 0 0 3px var(--color-accent-glow); }
+.ql-folder__open { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 16px; border: 1px solid var(--color-border-hover); border-radius: 99px; background: var(--color-bg-surface); color: var(--color-text-primary); font: 600 13px var(--font-body); cursor: pointer; }
+.ql-folder__open:hover { background: var(--color-bg-surface-hover); }
+.ql-folder__close { width: 38px; height: 38px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--color-text-secondary); cursor: pointer; }
+.ql-folder__close:hover { background: var(--color-bg-surface-hover); color: var(--color-text-primary); }
+.ql-folder__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 14px; justify-items: center; padding: 6px 0; }
+.ql-folder__grid .ql-card-btn, .ql-folder__grid .quick-links__add { --ql-tile: 96px; --ql-icon: 54px; }
+.ql-folder__hint { margin: 0; text-align: center; font-size: 12px; color: var(--color-text-muted); }
+@media (prefers-reduced-motion: reduce) { .ql-folder, .ql-folder-overlay, .ql-card-btn { transition: none; } }

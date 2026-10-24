@@ -2,7 +2,7 @@ import { storageManager } from '@/utils/StorageManager'
 import { toastManager } from '@/utils/ToastManager'
 import { icon } from '@/utils/icons'
 import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
-import { ExternalLink, Link2, Plus, Trash2, X } from 'lucide'
+import { ExternalLink, FolderOutput, Link2, Pencil, Plus, Trash2, Ungroup, X, FolderPlus, FolderOpen } from 'lucide'
 
 interface QuickLink {
   id:         string
@@ -11,6 +11,7 @@ interface QuickLink {
   searchUrl?: string         // opened with query appended when search bar has text
   color:      string
   isDefault?: boolean        // user can remove defaults too
+  items?:     QuickLink[]    // present → this tile is a group (like a phone folder)
 }
 
 const KEY = 'scopiel_quick_links'
@@ -25,6 +26,44 @@ function saveLinks(links: QuickLink[]): void {
   storageManager.set(KEY, links)
 }
 
+const MAX_TOP   = 8        // tiles on the home screen
+const MAX_GROUP = 12       // apps inside one group
+const isGroup = (l: QuickLink): boolean => Array.isArray(l.items)
+
+/** A group with fewer than two apps is dissolved, like a phone folder. */
+function normalise(links: QuickLink[]): QuickLink[] {
+  const out: QuickLink[] = []
+  for (const l of links) {
+    if (!isGroup(l)) out.push(l)
+    else if (l.items!.length >= 2) out.push(l)
+    else if (l.items!.length === 1) out.push(l.items![0])
+  }
+  return out
+}
+
+function findAny(links: QuickLink[], id: string): QuickLink | undefined {
+  for (const l of links) {
+    if (l.id === id) return l
+    const c = l.items?.find(x => x.id === id)
+    if (c) return c
+  }
+  return undefined
+}
+
+/** Take a tile out of wherever it is (home screen or inside a group) and return it. */
+function detach(links: QuickLink[], id: string): QuickLink | null {
+  const i = links.findIndex(l => l.id === id)
+  if (i >= 0) return links.splice(i, 1)[0]
+  for (const g of links) {
+    const j = g.items?.findIndex(x => x.id === id) ?? -1
+    if (j >= 0) return g.items!.splice(j, 1)[0]
+  }
+  return null
+}
+
+type DropMode = 'before' | 'after' | 'merge'
+let dragId: string | null = null
+
 // Get current search query from the search bar
 function getSearchQuery(): string {
   return (document.getElementById('search-input') as HTMLInputElement | null)?.value?.trim() ?? ''
@@ -35,25 +74,63 @@ const COPY_SERVICES = new Set(['chatgpt', 'claude'])
 
 export class QuickLinks {
   private readonly el: HTMLElement
+  private folderId: string | null = null
+  private folderEl:  HTMLElement | null = null
+  private folderKey: ((e: KeyboardEvent) => void) | null = null
 
   constructor() {
     this.el = document.createElement('div')
     this.el.className = 'quick-links'
     this.el.setAttribute('aria-label', 'Quick links')
     this.render()
-    window.addEventListener('scopiel:quicklinks-changed', () => this.render())
+    window.addEventListener('scopiel:quicklinks-changed', () => { this.render(); if (this.folderId) this.renderFolder() })
   }
 
   mount(target: HTMLElement): void { target.appendChild(this.el) }
   getElement(): HTMLElement        { return this.el }
+
+  // ─── Opening ───────────────────────────────────────────────────────────────
+
+  private async openLink(link: QuickLink): Promise<void> {
+    const query = getSearchQuery()
+    if (query && link.searchUrl) {
+      if (COPY_SERVICES.has(link.id)) {
+        await navigator.clipboard.writeText(query).catch(() => {})
+        window.open(link.url, '_blank')
+        toastManager.info(`Opened ${link.title} — query copied to clipboard.`)
+      } else {
+        window.open(link.searchUrl + encodeURIComponent(query), '_blank')
+      }
+    } else {
+      window.open(link.url, '_blank')
+    }
+  }
+
+  private openAll(g: QuickLink): void {
+    const urls = (g.items ?? []).map(i => i.url)
+    urls.forEach((url, n) => {
+      if (n === 0) window.open(url, '_blank')
+      else if (typeof chrome !== 'undefined' && chrome.tabs?.create) chrome.tabs.create({ url, active: false })
+      else window.open(url, '_blank')
+    })
+    toastManager.info(`Opened ${urls.length} apps from “${g.title}”.`)
+  }
+
+  private commit(links: QuickLink[]): void {
+    saveLinks(normalise(links))
+    this.render()
+    if (this.folderId) this.renderFolder()
+  }
+
+  // ─── Home screen tiles ─────────────────────────────────────────────────────
 
   private render(): void {
     const links = getLinks()
 
     this.el.innerHTML = `
       <div class="quick-links__row" role="list">
-        ${links.map(l => this.linkCard(l)).join('')}
-        ${links.length < 8
+        ${links.map(l => isGroup(l) ? this.groupCard(l) : this.linkCard(l)).join('')}
+        ${links.length < MAX_TOP
           ? `<button class="quick-links__add" id="ql-add" type="button"
                     aria-label="Add shortcut" data-tooltip="Add a shortcut">
               <span class="quick-links__add-icon">${icon(Plus, 20, { stroke: 2 })}</span>
@@ -64,34 +141,14 @@ export class QuickLinks {
     `
     hydrateFavicons(this.el)
 
-    // Wire clicks
     this.el.querySelectorAll<HTMLButtonElement>('.ql-card-btn').forEach(btn => {
       const id = btn.dataset.id!
       const link = links.find(l => l.id === id)
       if (!link) return
 
-      btn.addEventListener('click', async () => {
-        const query = getSearchQuery()
-
-        if (query && link.searchUrl) {
-          // Has query in search bar — search on this service
-          if (COPY_SERVICES.has(link.id)) {
-            // Copy query to clipboard + open service (no URL-based search)
-            await navigator.clipboard.writeText(query).catch(() => {})
-            window.open(link.url, '_blank')
-            toastManager.info(`Opened ${link.title} — query copied to clipboard.`)
-          } else {
-            window.open(link.searchUrl + encodeURIComponent(query), '_blank')
-          }
-        } else {
-          window.open(link.url, '_blank')
-        }
-      })
-
-      btn.addEventListener('contextmenu', (e) => {
-        e.preventDefault()
-        this.showCtxMenu(id, e.clientX, e.clientY)
-      })
+      btn.addEventListener('click', () => { isGroup(link) ? this.openFolder(link.id) : void this.openLink(link) })
+      btn.addEventListener('contextmenu', (e) => { e.preventDefault(); this.showCtxMenu(id, e.clientX, e.clientY) })
+      this.wireDnd(btn, id, { allowMerge: true })
     })
 
     this.el.querySelector('#ql-add')?.addEventListener('click', () => this.showAddModal())
@@ -111,7 +168,205 @@ export class QuickLinks {
     `
   }
 
-  private showAddModal(): void {
+  private groupCard(g: QuickLink): string {
+    const items = g.items ?? []
+    const title = escapeHtml(g.title)
+    const minis = items.slice(0, 4).map(i => `<span class="ql-mini">${faviconImg(i.url, i.title, 'ql-mini__icon', 64)}</span>`).join('')
+    return `
+      <button class="ql-card-btn ql-group" type="button" data-id="${escapeHtml(g.id)}" role="listitem"
+              aria-label="${title}, group of ${items.length} apps" data-tooltip="${title} • ${items.length} apps"
+              style="--ql-color:${escapeHtml(g.color)}">
+        <span class="ql-card__tile ql-group__tile">${minis}</span>
+        <span class="ql-card__label">${title}</span>
+      </button>
+    `
+  }
+
+  // ─── Drag & drop: reorder, and drop on the middle of a tile to group ─────────
+
+  private wireDnd(el: HTMLElement, id: string, opts: { groupId?: string; allowMerge: boolean }): void {
+    el.draggable = true
+    el.addEventListener('dragstart', (e) => {
+      dragId = id
+      e.dataTransfer!.effectAllowed = 'move'
+      e.dataTransfer!.setData('text/plain', id)
+      setTimeout(() => el.classList.add('is-dragging'), 0)
+    })
+    el.addEventListener('dragend', () => {
+      dragId = null
+      document.querySelectorAll('.is-dragging').forEach(n => n.classList.remove('is-dragging'))
+      document.querySelectorAll<HTMLElement>('[data-drop]').forEach(n => delete n.dataset.drop)
+      this.folderEl?.classList.remove('is-dragging-out')
+    })
+    el.addEventListener('dragover', (e) => {
+      if (!dragId || dragId === id) return
+      e.preventDefault(); e.stopPropagation()
+      const dragged = findAny(getLinks(), dragId)
+      const rect = el.getBoundingClientRect()
+      const rel  = (e.clientX - rect.left) / rect.width
+      let mode: DropMode
+      if (opts.allowMerge && dragged && !isGroup(dragged)) mode = rel < 0.28 ? 'before' : rel > 0.72 ? 'after' : 'merge'
+      else mode = rel < 0.5 ? 'before' : 'after'
+      el.dataset.drop = mode
+    })
+    el.addEventListener('dragleave', (e) => {
+      if (!el.contains(e.relatedTarget as Node | null)) delete el.dataset.drop
+    })
+    el.addEventListener('drop', (e) => {
+      e.preventDefault(); e.stopPropagation()
+      const mode = (el.dataset.drop as DropMode | undefined) ?? 'after'
+      delete el.dataset.drop
+      if (dragId) this.applyDrop(dragId, id, mode, opts.groupId)
+      dragId = null
+    })
+  }
+
+  private applyDrop(dragged: string, targetId: string, mode: DropMode, groupId?: string): void {
+    if (dragged === targetId) return
+    const links = getLinks()
+    const item = findAny(links, dragged)
+    const target = findAny(links, targetId)
+    if (!item || !target) return
+    if (mode === 'merge' && isGroup(item)) mode = 'after'      // groups never nest
+
+    // Home-screen capacity: moving a tile in from a group needs a free slot unless it merges
+    const cameFromGroup = !links.some(l => l.id === dragged)
+    if (cameFromGroup && !groupId && mode !== 'merge' && links.length >= MAX_TOP) { toastManager.info('The home screen is full — remove a shortcut first.'); return }
+
+    detach(links, dragged)
+    let openGroup: string | null = null
+
+    if (groupId) {
+      const g = links.find(x => x.id === groupId)
+      const ti = g?.items?.findIndex(x => x.id === targetId) ?? -1
+      if (!g || ti < 0) return
+      g.items!.splice(mode === 'before' ? ti : ti + 1, 0, item)
+    } else {
+      const ti = links.findIndex(l => l.id === targetId)
+      if (ti < 0) return
+      if (mode === 'merge') {
+        const t = links[ti]
+        if (isGroup(t)) {
+          if (t.items!.length >= MAX_GROUP) { toastManager.info('That group is full.'); return }
+          t.items!.push(item)
+        } else {
+          const g: QuickLink = { id: crypto.randomUUID(), title: 'Group', url: '', color: t.color, items: [t, item] }
+          links[ti] = g
+          openGroup = g.id
+        }
+      } else {
+        links.splice(mode === 'before' ? ti : ti + 1, 0, item)
+      }
+    }
+
+    this.commit(links)
+    if (openGroup) this.openFolder(openGroup, true)       // name it straight away
+  }
+
+  /** Drop on the dimmed backdrop = take the app out of its group. */
+  private moveOut(id: string): void {
+    const links = getLinks()
+    if (links.some(l => l.id === id)) return
+    if (links.length >= MAX_TOP) { toastManager.info('The home screen is full — remove a shortcut first.'); return }
+    const item = detach(links, id)
+    if (!item) return
+    links.push(item)
+    this.commit(links)
+  }
+
+  // ─── Group popup (like a phone folder) ─────────────────────────────────────
+
+  private openFolder(groupId: string, rename = false): void {
+    this.closeFolder(true)
+    this.folderId = groupId
+
+    const overlay = document.createElement('div')
+    overlay.className = 'ql-folder-overlay'
+    overlay.innerHTML = '<div class="ql-folder" role="dialog" aria-modal="true"></div>'
+    document.body.appendChild(overlay)
+    this.folderEl = overlay
+
+    overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) this.closeFolder() })
+    overlay.addEventListener('dragover', (e) => {
+      if (!dragId || (e.target as HTMLElement).closest('.ql-folder')) return
+      e.preventDefault(); overlay.classList.add('is-dragging-out')
+    })
+    overlay.addEventListener('dragleave', (e) => { if (e.target === overlay) overlay.classList.remove('is-dragging-out') })
+    overlay.addEventListener('drop', (e) => {
+      if ((e.target as HTMLElement).closest('.ql-folder')) return
+      e.preventDefault(); overlay.classList.remove('is-dragging-out')
+      if (dragId) this.moveOut(dragId)
+      dragId = null
+    })
+
+    this.folderKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || document.querySelector('.ql-modal-overlay')) return
+      e.stopPropagation(); this.closeFolder()
+    }
+    document.addEventListener('keydown', this.folderKey, true)
+
+    this.renderFolder(rename)
+    void overlay.offsetWidth
+    overlay.classList.add('is-open')
+  }
+
+  private closeFolder(immediate = false): void {
+    const el = this.folderEl
+    if (this.folderKey) document.removeEventListener('keydown', this.folderKey, true)
+    this.folderKey = null; this.folderEl = null; this.folderId = null
+    if (!el) return
+    el.classList.remove('is-open')
+    if (immediate) el.remove(); else setTimeout(() => el.remove(), 260)
+  }
+
+  private renderFolder(focusName = false): void {
+    const overlay = this.folderEl
+    const g = getLinks().find(l => l.id === this.folderId && isGroup(l))
+    if (!overlay || !g) { this.closeFolder(); return }
+    const panel = overlay.querySelector<HTMLElement>('.ql-folder')!
+    const items = g.items ?? []
+    panel.setAttribute('aria-label', `${g.title} group`)
+    panel.innerHTML = `
+      <div class="ql-folder__head">
+        <input class="ql-folder__name" type="text" value="${escapeHtml(g.title)}" maxlength="24" aria-label="Group name" spellcheck="false" />
+        <button class="ql-folder__open" type="button" data-tooltip="Open every app in new tabs">${icon(FolderOpen, 16)}<span>Open all</span></button>
+        <button class="ql-folder__close" type="button" aria-label="Close">${icon(X, 18)}</button>
+      </div>
+      <div class="ql-folder__grid" role="list">
+        ${items.map(i => this.linkCard(i)).join('')}
+        ${items.length < MAX_GROUP ? `<button class="quick-links__add ql-folder__add" id="qf-add" type="button" aria-label="Add app to group"><span class="quick-links__add-icon">${icon(Plus, 20, { stroke: 2 })}</span><span class="quick-links__add-label">Add</span></button>` : ''}
+      </div>
+      <p class="ql-folder__hint">Drag apps to reorder · drag one outside this box to take it out</p>
+    `
+    hydrateFavicons(panel)
+
+    const name = panel.querySelector<HTMLInputElement>('.ql-folder__name')!
+    const saveName = () => {
+      const v = name.value.trim() || 'Group'
+      if (v === g.title) return
+      const links = getLinks()
+      const t = links.find(l => l.id === g.id)
+      if (t) { t.title = v.slice(0, 24); saveLinks(links); this.render() }
+    }
+    name.addEventListener('blur', saveName)
+    name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); name.blur() } })
+    if (focusName) setTimeout(() => { name.focus(); name.select() }, 60)
+
+    panel.querySelector('.ql-folder__close')?.addEventListener('click', () => this.closeFolder())
+    panel.querySelector('.ql-folder__open')?.addEventListener('click', () => this.openAll(g))
+    panel.querySelector('#qf-add')?.addEventListener('click', () => this.showAddModal(g.id))
+
+    panel.querySelectorAll<HTMLButtonElement>('.ql-card-btn').forEach(btn => {
+      const id = btn.dataset.id!
+      const link = items.find(i => i.id === id)
+      if (!link) return
+      btn.addEventListener('click', () => void this.openLink(link))
+      btn.addEventListener('contextmenu', (e) => { e.preventDefault(); this.showCtxMenu(id, e.clientX, e.clientY) })
+      this.wireDnd(btn, id, { groupId: g.id, allowMerge: false })
+    })
+  }
+
+  private showAddModal(groupId?: string): void {
     document.querySelector('.ql-modal-overlay')?.remove()
 
     const overlay = document.createElement('div')
@@ -124,7 +379,7 @@ export class QuickLinks {
     panel.setAttribute('aria-label', 'Add shortcut')
     panel.innerHTML = `
       <div class="modal__header">
-        <h3 class="modal__title">Add shortcut</h3>
+        <h3 class="modal__title">${groupId ? 'Add to group' : 'Add shortcut'}</h3>
         <button class="btn btn--icon modal__close" type="button" aria-label="Close">${icon(X, 18)}</button>
       </div>
       <div class="modal__body ql-form">
@@ -260,14 +515,17 @@ export class QuickLinks {
       try { new URL(url) } catch { toastManager.error('Invalid URL.'); return }
 
       const links = getLinks()
-      links.push({
+      const created: QuickLink = {
         id:        crypto.randomUUID(),
         title, url, color: selectedColor,
         searchUrl: searchInput.value.trim() || undefined,
-      })
+      }
+      const group = groupId ? links.find(l => l.id === groupId) : undefined
+      if (group?.items) group.items.push(created); else links.push(created)
       saveLinks(links)
       closeModal()
       this.render()
+      if (this.folderId) this.renderFolder()
       toastManager.success(`"${title}" added.`)
     })
 
@@ -276,15 +534,48 @@ export class QuickLinks {
 
   private showCtxMenu(id: string, x: number, y: number): void {
     document.querySelector('.ql-ctx')?.remove()
-    const link = getLinks().find(l => l.id === id)
+    const links = getLinks()
+    const link = findAny(links, id)
+    if (!link) return
+    const inGroup = !links.some(l => l.id === id)
+    type Item = { label: string; ico: typeof Trash2; danger?: boolean; run: () => void }
+    const items: Item[] = []
+
+    if (isGroup(link)) {
+      items.push({ label: 'Open all in new tabs', ico: FolderOpen, run: () => this.openAll(link) })
+      items.push({ label: 'Rename group', ico: Pencil, run: () => this.openFolder(link.id, true) })
+      items.push({ label: 'Ungroup', ico: Ungroup, run: () => {
+        const ls = getLinks(); const i = ls.findIndex(l => l.id === id)
+        if (i < 0) return
+        const kids = ls[i].items ?? []
+        if (ls.length - 1 + kids.length > MAX_TOP) { toastManager.info('Not enough room on the home screen to ungroup.'); return }
+        ls.splice(i, 1, ...kids); this.commit(ls)
+      } })
+      items.push({ label: 'Remove group', ico: Trash2, danger: true, run: () => { this.commit(getLinks().filter(l => l.id !== id)); toastManager.info('Group removed.') } })
+    } else {
+      items.push({ label: 'Open in new tab', ico: ExternalLink, run: () => { window.open(link.url, '_blank') } })
+      if (inGroup) {
+        items.push({ label: 'Take out of group', ico: FolderOutput, run: () => this.moveOut(id) })
+      } else {
+        // Group without dragging: join an existing group, or pair up with another tile
+        links.filter(l => isGroup(l)).slice(0, 3).forEach(g => items.push({
+          label: `Add to “${g.title}”`, ico: FolderPlus, run: () => this.applyDrop(id, g.id, 'merge'),
+        }))
+        links.filter(l => !isGroup(l) && l.id !== id).slice(0, 4).forEach(o => items.push({
+          label: `Group with ${o.title}`, ico: FolderPlus, run: () => this.applyDrop(id, o.id, 'merge'),
+        }))
+      }
+      items.push({ label: 'Remove', ico: Trash2, danger: true, run: () => {
+        const ls = getLinks(); detach(ls, id); this.commit(ls); toastManager.info('Shortcut removed.')
+      } })
+    }
+
     const menu = document.createElement('div')
     menu.className = 'ql-ctx card ctx-menu'
     menu.setAttribute('role', 'menu')
-    menu.style.cssText = `position:fixed;left:${Math.min(x, window.innerWidth - 200)}px;top:${Math.min(y, window.innerHeight - 110)}px;z-index:500;`
-    menu.innerHTML = `
-      ${link ? `<button class="ql-ctx-item" role="menuitem" data-action="open">${icon(ExternalLink, 16)}<span>Open in new tab</span></button>` : ''}
-      <button class="ql-ctx-item ql-ctx-item--danger" role="menuitem" data-action="remove">${icon(Trash2, 16)}<span>Remove</span></button>
-    `
+    menu.style.cssText = `position:fixed;left:${Math.min(x, window.innerWidth - 230)}px;top:${Math.min(y, window.innerHeight - (items.length * 40 + 16))}px;z-index:900;`
+    menu.innerHTML = items.map((it, n) =>
+      `<button class="ql-ctx-item${it.danger ? ' ql-ctx-item--danger' : ''}" role="menuitem" data-n="${n}">${icon(it.ico, 16)}<span>${escapeHtml(it.label)}</span></button>`).join('')
     document.body.appendChild(menu)
     menu.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true })
 
@@ -293,18 +584,12 @@ export class QuickLinks {
       document.removeEventListener('click', dismiss)
       document.removeEventListener('keydown', onKey)
     }
-    menu.querySelector<HTMLButtonElement>('[data-action="open"]')?.addEventListener('click', () => {
-      if (link) window.open(link.url, '_blank')
-      close()
-    })
-    menu.querySelector<HTMLButtonElement>('[data-action="remove"]')?.addEventListener('click', () => {
-      saveLinks(getLinks().filter(l => l.id !== id))
-      this.render()
-      close()
-      toastManager.info('Shortcut removed.')
-    })
+    menu.querySelectorAll<HTMLButtonElement>('.ql-ctx-item').forEach(b => b.addEventListener('click', () => {
+      const it = items[Number(b.dataset.n)]
+      close(); it.run()
+    }))
     const dismiss = (e: MouseEvent) => { if (!menu.contains(e.target as Node)) close() }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close() } }
     setTimeout(() => document.addEventListener('click', dismiss), 0)
     document.addEventListener('keydown', onKey)
   }
