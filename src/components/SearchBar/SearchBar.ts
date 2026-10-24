@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { icon } from '@/utils/icons'
 import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
 import { openEngineRadial } from './EngineRadial'
-import { getEngineMenuStyle, effectiveEngineMenuStyle } from '@/modules/searchPrefs'
+import { getEngineMenuStyle } from '@/modules/searchPrefs'
 import { ArrowRight, Check, ChevronDown, Globe, Pin, PinOff, Plus, Search, Trash2, X } from 'lucide'
 
 export interface SearchEngine {
@@ -87,7 +87,6 @@ export class SearchBar {
 
     // Any printable keypress on page → focus search
     document.addEventListener('keydown', this.globalKeyHandler)
-    document.addEventListener('keydown', this.onCtrlSwap)
   }
 
   private async loadRemoteData(): Promise<void> {
@@ -272,37 +271,28 @@ export class SearchBar {
     if (!btn) return
     const hoverCapable = window.matchMedia('(hover: hover)').matches
 
-    // Hover → the menu opens right here. Ctrl held = the other style (list ↔ round).
+    // Hover WITH Ctrl already held → the round menu appears in place. Hover alone does nothing,
+    // and pressing Ctrl by itself does nothing either.
     btn.addEventListener('pointerenter', (e) => {
       if (!hoverCapable || e.pointerType === 'touch') return
+      if (!(e.ctrlKey || e.metaKey)) return
       if (this.engineRadial || this.engineDropdown) return
-      const ctrl = e.ctrlKey || e.metaKey
-      this.radialHoverTimer = setTimeout(() => this.openEngineMenu(btn, effectiveEngineMenuStyle(ctrl), true), 90)
+      this.radialHoverTimer = setTimeout(() => this.openEngineMenu(btn, 'radial', true), 60)
     })
     btn.addEventListener('pointerleave', () => { if (this.radialHoverTimer) { clearTimeout(this.radialHoverTimer); this.radialHoverTimer = null } })
 
-    // Click / Enter → open or close (keyboard and touch users). Ctrl+click = the other style.
+    // Click / Enter → the list (or whichever style the saved setting says). Click again to close.
     btn.addEventListener('click', (e) => {
       e.stopPropagation()
       if (this.radialHoverTimer) { clearTimeout(this.radialHoverTimer); this.radialHoverTimer = null }
       if (this.engineDropdown || this.engineRadial) { this.closeEngineDropdown(); return }
-      this.openEngineMenu(btn, effectiveEngineMenuStyle(e.ctrlKey || e.metaKey), false)
+      this.openEngineMenu(btn, getEngineMenuStyle(), false)
     })
   }
 
   private openEngineMenu(anchor: HTMLElement, style: 'list' | 'radial', hover: boolean): void {
     if (style === 'radial') this.openEngineRadial(anchor, !hover)
     else this.openEngineDropdown({ hover })
-  }
-
-  /** Pressing Ctrl while the pointer is over the engine button or its menu swaps list ↔ round. */
-  private onCtrlSwap = (e: KeyboardEvent) => {
-    if (e.key !== 'Control' && e.key !== 'Meta') return
-    if (!document.querySelector('#engine-btn:hover, .search-engine-dropdown:hover, .erad:hover')) return
-    const btn = this.el.querySelector<HTMLElement>('#engine-btn')
-    if (!btn) return
-    if (this.engineDropdown && !this.engineRadial) { this.closeEngineDropdown(); this.openEngineRadial(btn, false) }
-    else if (this.engineRadial && !this.engineDropdown) { this.closeEngineDropdown(); this.openEngineDropdown({ hover: true }) }
   }
 
   // ─── Suggestions ────────────────────────────────────────────────────────────
@@ -485,7 +475,7 @@ export class SearchBar {
       },
       onRemove: async (id) => { await this.deleteEngine(id); this.engineRadial?.refresh() },
       onNewTab: (v) => { this.openNew = v; storageManager.set(KEY_NEWTAB, v) },
-      onListView: () => { this.closeEngineDropdown(); requestAnimationFrame(() => this.openEngineDropdown({ hover: true })) },
+      onListView: () => { this.closeEngineDropdown(); requestAnimationFrame(() => this.openEngineDropdown()) },
       onClose: () => { this.engineRadial = null },
     }, anchor, { focus })
     this.engineRadial = radial
@@ -563,7 +553,7 @@ export class SearchBar {
         <span>Add engine${!canAddMore ? ` (${this.customList.length}/${this.maxCustom})` : ''}</span>
       </button>
       <div class="search-engine-dropdown__divider"></div>
-      <p class="search-engine-ctrlhint"><kbd>Ctrl</kbd> + hover for the round menu</p>
+      <p class="search-engine-ctrlhint">Hold <kbd>Ctrl</kbd> and hover the icon for the round menu</p>
       <label class="search-engine-newtab-toggle">
         <span>Open results in new tab</span>
         <span class="toggle"><input type="checkbox" ${this.openNew ? 'checked' : ''} /><span class="toggle__track"></span></span>
