@@ -61,13 +61,6 @@ export const PRESETS: WallpaperEntry[] = [
   { id:'sakura-pink', name:'Sakura Pink', background:PW('1522383225653-ed111181a951'), thumb:PT('1522383225653-ed111181a951'), palette:LIGHT('#be185d','#db2777','rgba(190,24,93,0.22)'), type:'preset', theme:'light', category:'japan' },
   { id:'sakura-sky', name:'Sakura Sky', background:PW('1516205651411-aef33a44f7c2'), thumb:PT('1516205651411-aef33a44f7c2'), palette:LIGHT('#0e7490','#0891b2','rgba(14,116,144,0.22)'), type:'preset', theme:'light', category:'japan' },
 
-  // ── Original anime-style watercolour portraits (Unsplash licence) ─────────────────
-  { id:'anime-watercolor-1', name:'Watercolour Muse', background:PW('1644417089758-54153e3a7a6b'), thumb:PT('1644417089758-54153e3a7a6b'), palette:LIGHT('#a21caf','#c026d3','rgba(162,28,175,0.22)'), type:'preset', theme:'light', category:'anime' },
-  { id:'anime-watercolor-2', name:'Emerald Eyes', background:PW('1644417089793-f2145c957736'), thumb:PT('1644417089793-f2145c957736'), palette:LIGHT('#b45309','#d97706','rgba(180,83,9,0.22)'), type:'preset', theme:'light', category:'anime' },
-
-  // ── Licensed illustration (Wikimedia Commons) ──────────────────────────────────────
-  { id:'anime-sakura-girl', name:'Sakura Breeze', background:`url("https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Anime_Girl.png/1920px-Anime_Girl.png") center/cover no-repeat`, thumb:'https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Anime_Girl.png/500px-Anime_Girl.png', palette:LIGHT('#be185d','#db2777','rgba(190,24,93,0.22)'), type:'preset', theme:'light', category:'anime', credit:{ text:'“Anime Girl” by Niabot, CC BY 3.0', url:'https://commons.wikimedia.org/wiki/File:Anime_Girl.png' } },
-
   // ── Gradients (offline, always work) ──────────────────────────────────────
   { id:'grad-midnight', name:'Midnight', background:'linear-gradient(135deg,#0f0c29 0%,#302b63 50%,#24243e 100%)', thumb:'', palette:DARK('#7c6eff','#a78bfa','rgba(124,110,255,0.28)'), type:'preset', theme:'dark', category:'gradient' },
   { id:'grad-galaxy',   name:'Galaxy',   background:'linear-gradient(135deg,#030014 0%,#1e1b4b 45%,#2e1065 100%)', thumb:'', palette:DARK('#c084fc','#e879f9','rgba(192,132,252,0.25)'), type:'preset', theme:'dark', category:'gradient' },
