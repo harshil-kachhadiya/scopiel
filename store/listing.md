@@ -28,18 +28,18 @@ WHAT YOU GET
 • Pin up to six notes to your home screen as colourful or transparent glass cards, in a fan or a folder layout.
 • Tasks and a Pomodoro focus timer, each in its own drawer. The timer notifies you when it's time for a break.
 • Command palette (Ctrl+K): open any panel, switch search engines, change wallpapers, start a timer, search your bookmarks or the web.
-• Quick links with real site icons, custom search engines, and a Ctrl-hover launchpad showing your most visited and recently visited sites.
-• A wallpaper library plus your own uploads (kept on your device), optional daily wallpaper, weather, and a first-run tour.
+• Quick links with real site icons you can drag, group like phone folders and edit, custom search engines, and a Ctrl-hover launchpad showing your most visited and recently visited sites.
+• A wallpaper library plus your own uploads (kept on your device), optional daily wallpaper, weather, an optional age countdown under the clock, and a first-run tour.
 • Settings for clock format, greeting name, search-menu style, edge-click gestures and more — every gesture can be switched off.
 
 PRIVATE BY DESIGN
-• Your notes and tasks are stored on your device first. Signing in with Google is optional and only needed to sync across devices and manage a subscription.
+• No account and no sign-in. Your notes, tasks and settings are stored on your device.
 • Bookmarks, history and top sites are read on your device only, to show them to you. They are never uploaded.
-• No ads, no trackers, no selling of data.
+• No ads, no trackers, no analytics.
 • Location is used only if you press "Enable location", only for the weather.
 
-PRICING
-Try everything free for one month. After that: $4 per month or $30 per year (prices in INR are shown at checkout in India).
+FREE
+SCOPIEL is free to use.
 
 SHORTCUTS TO TRY
 ? — all shortcuts · Ctrl+K — command palette · Ctrl+, — settings · N / T / R / H — notes, tasks, timer, history · / — search bookmarks

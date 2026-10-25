@@ -40,22 +40,7 @@ Schedules the end of a Pomodoro focus or break session (chrome.alarms) so the ti
 Shows a single desktop notification when a Pomodoro focus session or break ends (chrome.notifications.create), so the user knows when to take a break or return to work. No other notifications are sent.
 ```
 
-**identity**
-```
-Used for the optional "Continue with Google" sign-in (chrome.identity.launchWebAuthFlow) so users can sync notes and tasks and manage a subscription. Only basic profile information (email, name, picture) is requested. The user can skip sign-in and use SCOPIEL without an account.
-```
-
 ## Host permission justifications
-
-**https://*.supabase.co/***
-```
-Backend for the optional account: authentication, syncing the user's own notes, tasks and settings, and subscription status. Only used after the user signs in; requests are protected by row-level security.
-```
-
-**https://oauth2.googleapis.com/***
-```
-Exchanges the Google OAuth authorization code for a session during the optional Google sign-in.
-```
 
 **https://api.open-meteo.com/***
 ```
@@ -90,15 +75,15 @@ Tick **only** these categories under "What user data do you plan to collect from
 
 | Category | Tick? | Why |
 |---|---|---|
-| Personally identifiable information | **Yes** | Email and name from the optional Google sign-in |
+| Personally identifiable information | No | No account; nothing identifying is collected |
 | Health information | No | |
-| Financial and payment information | No | Payments are handled by Razorpay/Stripe/PayPal/UPI; SCOPIEL never sees card, bank or UPI credentials (only an order/payment reference) |
-| Authentication information | **Yes** | Session tokens for the optional account |
+| Financial and payment information | No | The extension has no payments |
+| Authentication information | No | No sign-in |
 | Personal communications | No | |
 | Location | **Yes** | Optional coordinates for weather, only on user action |
 | Web history | **Yes** | Reads history, top sites and bookmarks locally (declared conservatively; not transmitted) |
 | User activity | No | No analytics, no click or keystroke tracking |
-| Website content | **Yes** | Notes and tasks text the user writes (synced only when signed in) |
+| Website content | **Yes** | The text typed in the search box is sent to the chosen engine's suggestion service (Google or DuckDuckGo); notes and tasks stay on the device |
 
 ## Certifications — tick all three
 
@@ -115,5 +100,5 @@ Tick **only** these categories under "What user data do you plan to collect from
 ```
 No account is needed: SCOPIEL works fully after install. Open a new tab to see the dashboard.
 Try: press Ctrl+K (command palette), press "?" (shortcuts), click the left screen edge for Notes, create a note and press the pin button to pin it to the home screen, open Settings with Ctrl+, .
-Sign-in with Google is optional and only needed for cloud sync and subscriptions.
+There is no sign-in.
 ```
