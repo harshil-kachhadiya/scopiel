@@ -62,3 +62,5 @@
 .ql-folder__grid .ql-card-btn, .ql-folder__grid .quick-links__add { --ql-tile: 96px; --ql-icon: 54px; }
 .ql-folder__hint { margin: 0; text-align: center; font-size: 12px; color: var(--color-text-muted); }
 @media (prefers-reduced-motion: reduce) { .ql-folder, .ql-folder-overlay, .ql-card-btn { transition: none; } }
+.ql-modal-overlay { z-index: 700; }   /* above the group popup (600) so "Add" opens in front of it */
+.toast-container { z-index: 800; }   /* "added" / "removed" toasts stay visible over the group popup */
