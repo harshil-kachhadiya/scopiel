@@ -10,19 +10,29 @@ export interface PomodoroSettings {
 }
 
 export interface PomodoroState {
-  status:      'idle' | 'running' | 'paused'
-  session:     PomodoroSessionType
-  elapsed:     number  // seconds
-  workCount:   number  // completed work sessions in current cycle
+  status:     'idle' | 'running' | 'paused'
+  session:    PomodoroSessionType
+  endsAt:     number | null      // epoch ms the running session ends
+  pausedLeft: number | null      // seconds left while paused
+  workCount:  number             // completed focus sessions
 }
 
+export const POMODORO_LIMITS = { work: [1, 90], shortBreak: [1, 30], longBreak: [1, 60] } as const
+
 const DEFAULT_SETTINGS: PomodoroSettings = { work: 25, shortBreak: 5, longBreak: 15 }
+const IDLE: PomodoroState = { status: 'idle', session: 'work', endsAt: null, pausedLeft: null, workCount: 0 }
 const KEY_STATE    = 'scopiel_pomodoro_state'
 const KEY_SETTINGS = 'scopiel_pomodoro_settings'
 const KEY_LOG      = 'scopiel_pomodoro_log'
+const BASE_TITLE   = document.title
 
 type TickCallback = (state: PomodoroState, secondsLeft: number) => void
 
+/**
+ * Pomodoro timer. It keeps time with a real end timestamp (not a counter), so it stays correct when the tab
+ * is in the background, when you reload, and when you close the new tab. The "time's up" notification is
+ * scheduled with chrome.alarms and shown by the background service worker, so it fires even with no tab open.
+ */
 class PomodoroModule {
   private state:    PomodoroState
   private settings: PomodoroSettings
@@ -30,17 +40,26 @@ class PomodoroModule {
   private callbacks: TickCallback[] = []
 
   constructor() {
-    this.settings = storageManager.get<PomodoroSettings>(KEY_SETTINGS) ?? DEFAULT_SETTINGS
-    this.state    = storageManager.get<PomodoroState>(KEY_STATE) ?? {
-      status: 'idle', session: 'work', elapsed: 0, workCount: 0,
+    this.settings = { ...DEFAULT_SETTINGS, ...(storageManager.get<Partial<PomodoroSettings>>(KEY_SETTINGS) ?? {}) }
+    const saved = storageManager.get<Partial<PomodoroState>>(KEY_STATE)
+    const valid = saved && typeof saved === 'object' && 'endsAt' in saved && ['idle', 'running', 'paused'].includes(String(saved.status))
+    this.state = valid ? { ...IDLE, ...saved } as PomodoroState : { ...IDLE }
+
+    if (this.state.status === 'running') {
+      if ((this.state.endsAt ?? 0) <= Date.now()) this.complete()        // it ended while the tab was closed
+      else this.startTimer()
     }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && this.state.status === 'running') this.tick() })
+    this.updateTitle()
   }
 
   getState():    PomodoroState    { return { ...this.state } }
   getSettings(): PomodoroSettings { return { ...this.settings } }
 
   getSecondsLeft(): number {
-    return this.durationSeconds() - this.state.elapsed
+    if (this.state.status === 'running') return Math.max(0, Math.ceil(((this.state.endsAt ?? 0) - Date.now()) / 1000))
+    if (this.state.status === 'paused') return this.state.pausedLeft ?? this.durationSeconds()
+    return this.durationSeconds()
   }
 
   onTick(cb: TickCallback): () => void {
@@ -50,19 +69,24 @@ class PomodoroModule {
 
   start(): void {
     if (this.state.status === 'running') return
-    this.state.status = 'running'
+    const left = this.state.status === 'paused' ? (this.state.pausedLeft ?? this.durationSeconds()) : this.durationSeconds()
+    this.state = { ...this.state, status: 'running', endsAt: Date.now() + left * 1000, pausedLeft: null }
     this.persist()
+    this.setAlarm(this.state.endsAt!)
+    this.startTimer()
     eventBus.emit('pomodoro:started')
-    this.timer = setInterval(() => this.tick(), 1000)
+    this.notify()
     logger.info('Pomodoro', `Started: ${this.state.session}`)
   }
 
   pause(): void {
     if (this.state.status !== 'running') return
-    this.state.status = 'paused'
-    this.stopTimer()
+    const left = this.getSecondsLeft()
+    this.stopTimer(); this.clearAlarm()
+    this.state = { ...this.state, status: 'paused', endsAt: null, pausedLeft: left }
     this.persist()
     eventBus.emit('pomodoro:paused')
+    this.notify()
   }
 
   resume(): void {
@@ -72,17 +96,25 @@ class PomodoroModule {
   }
 
   reset(): void {
-    this.stopTimer()
-    this.state = { status: 'idle', session: 'work', elapsed: 0, workCount: 0 }
+    this.stopTimer(); this.clearAlarm()
+    this.state = { ...IDLE }
+    this.persist()
+    this.notify()
+  }
+
+  /** Switch to Focus / Short break / Long break (stops the current countdown). */
+  setSession(session: PomodoroSessionType): void {
+    if (session === this.state.session && this.state.status === 'idle') return
+    this.stopTimer(); this.clearAlarm()
+    this.state = { ...this.state, session, status: 'idle', endsAt: null, pausedLeft: null }
     this.persist()
     this.notify()
   }
 
   skip(): void {
-    this.stopTimer()
-    this.state.elapsed = 0
+    this.stopTimer(); this.clearAlarm()
     this.advanceSession()
-    this.state.status = 'idle'
+    this.state = { ...this.state, status: 'idle', endsAt: null, pausedLeft: null }
     this.persist()
     this.notify()
   }
@@ -90,50 +122,43 @@ class PomodoroModule {
   updateSettings(s: Partial<PomodoroSettings>): void {
     this.settings = { ...this.settings, ...s }
     storageManager.set(KEY_SETTINGS, this.settings)
-    if (this.state.status === 'idle') {
-      this.state.elapsed = 0
-      this.persist()
-      this.notify()
-    }
+    this.notify()
   }
 
   // ─── Private ────────────────────────────────────────────────────────────────
 
-  private tick(): void {
-    this.state.elapsed++
-    this.persist()
-    this.notify()
-
-    if (this.state.elapsed >= this.durationSeconds()) {
-      this.onSessionComplete()
-    }
+  private startTimer(): void {
+    this.stopTimer()
+    this.timer = setInterval(() => this.tick(), 500)       // twice a second: never skips a number, cheap enough
   }
 
-  private onSessionComplete(): void {
+  private tick(): void {
+    if (this.state.status !== 'running') return
+    if (this.getSecondsLeft() <= 0) { this.complete(); return }
+    this.notify()
+  }
+
+  /** The session ran out. The notification itself comes from the alarm in the background worker. */
+  private complete(): void {
     this.stopTimer()
     const completed = this.state.session
-
-    if (completed === 'work') {
-      this.state.workCount++
-      this.logSession(completed)
-    }
-
-    eventBus.emit('pomodoro:session-complete', { type: completed })
-    this.sendNotification(completed)
-
-    this.state.elapsed = 0
+    let workCount = this.state.workCount
+    if (completed === 'work') { workCount++; this.logSession() }
+    this.state = { ...this.state, workCount }
     this.advanceSession()
-    this.state.status  = 'idle'
+    this.state = { ...this.state, status: 'idle', endsAt: null, pausedLeft: null }
     this.persist()
+    eventBus.emit('pomodoro:session-complete', { type: completed })
     this.notify()
     logger.info('Pomodoro', `Session complete: ${completed}`)
   }
 
   private advanceSession(): void {
     if (this.state.session === 'work') {
-      this.state.session = this.state.workCount % 4 === 0 ? 'long_break' : 'short_break'
+      const n = this.state.workCount
+      this.state = { ...this.state, session: n > 0 && n % 4 === 0 ? 'long_break' : 'short_break' }
     } else {
-      this.state.session = 'work'
+      this.state = { ...this.state, session: 'work' }
     }
   }
 
@@ -150,31 +175,37 @@ class PomodoroModule {
     if (this.timer) { clearInterval(this.timer); this.timer = null }
   }
 
-  private persist(): void {
-    storageManager.set(KEY_STATE, this.state)
-  }
+  private persist(): void { storageManager.set(KEY_STATE, this.state) }
 
   private notify(): void {
     const left = this.getSecondsLeft()
-    this.callbacks.forEach(cb => cb(this.getState(), left))
+    this.updateTitle(left)
+    const snapshot = this.getState()
+    this.callbacks.forEach(cb => cb(snapshot, left))
   }
 
-  private logSession(type: PomodoroSessionType): void {
-    const log = storageManager.get<Array<{ type: string; duration: number; at: string }>>(KEY_LOG) ?? []
-    log.push({ type, duration: this.settings.work, at: new Date().toISOString() })
-    storageManager.set(KEY_LOG, log.slice(-100))
-  }
-
-  private sendNotification(completed: PomodoroSessionType): void {
-    const msgs: Record<PomodoroSessionType, string> = {
-      work:        'Focus session done! Time for a break.',
-      short_break: 'Break over — back to focus.',
-      long_break:  'Long break done — ready for the next round?',
+  /** Tab title shows the countdown while it runs. */
+  private updateTitle(left = this.getSecondsLeft()): void {
+    if (this.state.status === 'running') {
+      const label = this.state.session === 'work' ? 'Focus' : 'Break'
+      document.title = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')} · ${label}`
+    } else if (document.title !== BASE_TITLE) {
+      document.title = BASE_TITLE
     }
-    chrome.notifications.create({
-      type: 'basic', iconUrl: 'icons/icon128.png',
-      title: 'SCOPIEL', message: msgs[completed], silent: false,
-    })
+  }
+
+  private setAlarm(when: number): void {
+    try { chrome.alarms?.create(`pomodoro:${this.state.session}`, { when }) } catch { /* not running as an extension */ }
+  }
+
+  private clearAlarm(): void {
+    try { for (const n of ['work', 'short_break', 'long_break']) void chrome.alarms?.clear(`pomodoro:${n}`) } catch { /* not running as an extension */ }
+  }
+
+  private logSession(): void {
+    const log = storageManager.get<Array<{ type: string; duration: number; at: string }>>(KEY_LOG) ?? []
+    log.push({ type: 'work', duration: this.settings.work, at: new Date().toISOString() })
+    storageManager.set(KEY_LOG, log.slice(-100))
   }
 }
 

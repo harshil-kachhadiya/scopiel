@@ -17,9 +17,11 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 
   const label = alarm.name === 'pomodoro:work'
     ? 'Focus session complete — time for a break.'
+    : alarm.name === 'pomodoro:long_break'
+    ? 'Long break done — ready for the next round?'
     : 'Break over — back to focus.'
 
-  chrome.notifications.create({
+  chrome.notifications.create('scopiel-pomodoro', {     // one fixed id: a second alert replaces the first instead of stacking
     type:    'basic',
     iconUrl: 'icons/icon128.png',
     title:   'SCOPIEL',

@@ -509,3 +509,11 @@
   .pom-ring-wrap--running::before, .note-status--saving svg { animation: none; }
   .todo-check svg, .wp-card__check, .todo-progress__bar span, .pom-ring__progress { transition: none !important; }
 }
+
+/* Pomodoro: session tabs are buttons now; three duration boxes */
+button.pom-mode { border: 0; background: transparent; font-family: inherit; cursor: pointer; }
+button.pom-mode:not(.pom-mode--active):hover { color: var(--color-text-primary); background: color-mix(in srgb, var(--color-text-primary) 6%, transparent); }
+button.pom-mode:focus-visible { outline: 2px solid var(--color-accent-primary); outline-offset: 2px; }
+.pom-settings { grid-template-columns: repeat(3, 1fr); }
+.pom-setting { padding: 0 var(--space-2); gap: 4px; }
+.pom-setting em { font-size: 11px; }
