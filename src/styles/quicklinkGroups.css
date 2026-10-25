@@ -74,3 +74,7 @@
 .ql-card-btn:hover .ql-card__edit, .ql-card-btn:focus-visible .ql-card__edit { opacity: 1; transform: none; }
 .ql-card__edit:hover { background: var(--color-accent-primary); border-color: transparent; color: var(--color-on-accent, #fff); }
 @media (hover: none) { .ql-card__edit { opacity: .9; transform: none; } }
+
+/* Edit mode: pencils are hidden unless it is switched on in Settings */
+html:not([data-edit-shortcuts]) .ql-card__edit { display: none; }
+html[data-edit-shortcuts] .ql-card__edit { opacity: 1; transform: none; }

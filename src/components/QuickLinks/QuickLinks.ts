@@ -1,6 +1,7 @@
 import { storageManager } from '@/utils/StorageManager'
 import { toastManager } from '@/utils/ToastManager'
 import { icon } from '@/utils/icons'
+import { userPrefs } from '@/modules/userPrefs'
 import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
 import { ExternalLink, FolderOutput, Link2, Pencil, Plus, Trash2, Ungroup, X, FolderPlus, FolderOpen } from 'lucide'
 
@@ -87,8 +88,15 @@ export class QuickLinks {
     this.el = document.createElement('div')
     this.el.className = 'quick-links'
     this.el.setAttribute('aria-label', 'Quick links')
+    this.applyEditMode()
     this.render()
+    window.addEventListener('scopiel:prefs-changed', () => this.applyEditMode())
     window.addEventListener('scopiel:quicklinks-changed', () => { this.render(); if (this.folderId) this.renderFolder() })
+  }
+
+  /** The edit pencil on tiles only shows while Settings → Shortcuts → Edit mode is on. */
+  private applyEditMode(): void {
+    document.documentElement.toggleAttribute('data-edit-shortcuts', userPrefs.get().editShortcuts)
   }
 
   mount(target: HTMLElement): void { target.appendChild(this.el) }
