@@ -1,6 +1,7 @@
 import { PinnedNote } from '@/components/PinnedNote/PinnedNote'
 import { AgeCountdown } from '@/components/AgeCountdown/AgeCountdown'
 import { SpotifyCard } from '@/components/SpotifyCard/SpotifyCard'
+import { SPOTIFY_FEATURE } from '@/modules/spotify'
 import { authModule } from '@/modules/auth'
 import { wallpaperModule, onUserWallpaperRestored } from '@/modules/wallpaper'
 import { themeEngine } from '@/modules/themeEngine'
@@ -103,7 +104,7 @@ export class App {
       this.mountNotes()
       this.mountPinnedNote()
       document.getElementById('clock-mount')?.insertAdjacentElement('afterend', new AgeCountdown().element)   // sits right under the time
-      new SpotifyCard().mount(document.getElementById('app')!)
+      if (SPOTIFY_FEATURE) new SpotifyCard().mount(document.getElementById('app')!)
       this.mountHistoryPanel()
       this.mountWeather()
       syncManager.init()

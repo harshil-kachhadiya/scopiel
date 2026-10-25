@@ -9,6 +9,9 @@ import { storageManager } from '@/utils/StorageManager'
  *   • Play / pause / skip need Spotify Premium (a Spotify rule); showing the song and liking it work for everyone.
  */
 
+/** Spotify is switched off for now (needs a Premium developer account). Set to true, restore the two Spotify hosts in manifest.json, and rebuild to bring it back. */
+export const SPOTIFY_FEATURE = false
+
 const BUILD_CLIENT_ID = ((import.meta.env.VITE_SPOTIFY_CLIENT_ID as string | undefined) ?? '').trim()
 const KEY = 'scopiel_spotify'
 const KEY_CLIENT = 'scopiel_spotify_client_id'

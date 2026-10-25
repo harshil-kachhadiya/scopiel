@@ -3,7 +3,7 @@ import type { Prefs, DailyPool, PinStyle, PinLook } from '@/modules/userPrefs'
 import { applyDailyWallpaper } from '@/modules/dailyWallpaper'
 import { AGE_UNITS, MAX_TARGET_AGE, MIN_TARGET_AGE, UNIT_LABEL, clampAge, currentAge, formatDate, parseBirth, remaining, targetDate } from '@/modules/ageCountdown'
 import type { AgeUnit } from '@/modules/ageCountdown'
-import { spotify, spotifyClientId, spotifyClientIdFromBuild, setSpotifyClientId, spotifyRedirectUri, SpotifyError } from '@/modules/spotify'
+import { SPOTIFY_FEATURE, spotify, spotifyClientId, spotifyClientIdFromBuild, setSpotifyClientId, spotifyRedirectUri, SpotifyError } from '@/modules/spotify'
 import { authModule } from '@/modules/auth'
 import { escapeHtml } from '@/utils/domHelpers'
 import { toastManager } from '@/utils/ToastManager'
@@ -187,7 +187,7 @@ class SettingsPanel {
           ${this.section(Search, 'Search', search)}
           ${this.section(Pin, 'Pinned notes', pins)}
           ${this.section(Hourglass, 'Age countdown', ageSection)}
-          ${this.section(AudioLines, 'Spotify', spotifySection)}
+          ${SPOTIFY_FEATURE ? this.section(AudioLines, 'Spotify', spotifySection) : ''}
           ${this.section(MousePointer2, 'Gestures', gestures)}
           ${this.section(CircleDot, 'Help', help)}
           <p class="settings__note">${icon(PanelLeft, 14)}<span>Settings are saved on this device and apply instantly.</span></p>
