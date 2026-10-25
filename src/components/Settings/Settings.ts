@@ -95,7 +95,7 @@ class SettingsPanel {
     const acct = authModule.getUser()?.display_name?.split(' ')[0] ?? ''
 
     const appearance =
-      this.row({ title: 'Interface size', desc: 'How large everything looks. Compact fits more on screen; Large is the classic size.',
+      this.row({ title: 'Interface size', desc: 'How large everything looks. Medium (90%) is the default. Compact fits more on screen; Large is the classic size.',
         control: this.seg('uiScale', p.uiScale, [['0.8', 'Compact'], ['0.9', 'Medium'], ['1', 'Large']] as Array<[UiScale, string]>, 'Interface size') }) +
       this.row({ title: 'Clock format', desc: 'Show the time as 12-hour (3:45 PM) or 24-hour (15:45).',
         control: this.seg('clock24', p.clock24 ? '24' : '12', [['12', '12-hour'], ['24', '24-hour']], 'Clock format') }) +

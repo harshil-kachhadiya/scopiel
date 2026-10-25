@@ -31,7 +31,7 @@ import { userPrefs } from '@/modules/userPrefs'
 /** Interface size: boot.js applies it before first paint; this keeps it live when changed in Settings. */
 window.addEventListener('scopiel:prefs-changed', () => {
   const v = parseFloat(userPrefs.get().uiScale)
-  document.documentElement.style.zoom = String(v >= 0.6 && v <= 1.2 ? v : 0.8)
+  document.documentElement.style.zoom = String(v >= 0.6 && v <= 1.2 ? v : 0.9)
 })
 
 async function bootstrap(): Promise<void> {
