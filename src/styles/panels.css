@@ -517,3 +517,20 @@ button.pom-mode:focus-visible { outline: 2px solid var(--color-accent-primary); 
 .pom-settings { grid-template-columns: repeat(3, 1fr); }
 .pom-setting { padding: 0 var(--space-2); gap: 4px; }
 .pom-setting em { font-size: 11px; }
+
+/* Pomodoro: duration boxes (label above a big number) and clearer session dots */
+.pom-settings { gap: 10px; }
+.pom-setting { flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 82px; padding: 10px 6px 8px; text-align: center; }
+.pom-setting > span { font: 650 10.5px var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-muted); }
+.pom-setting input { flex: none; width: 100%; text-align: center; font: 750 26px/1.1 var(--font-display); letter-spacing: -.02em; -moz-appearance: textfield; appearance: textfield; }
+.pom-setting input::-webkit-outer-spin-button, .pom-setting input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.pom-setting em { font-size: 11px; line-height: 1; }
+.pom-dots { gap: 12px; margin-bottom: var(--space-5); }
+.pom-dot { width: 12px; height: 12px; border-width: 2px; border-color: color-mix(in srgb, var(--color-text-primary) 38%, transparent); }
+.pom-dot--filled { background: var(--color-accent-primary); border-color: var(--color-accent-primary); box-shadow: 0 0 10px var(--color-accent-glow); }
+
+/* Tasks: colour dots on their own line so the tag box keeps its width */
+.todo-add__extra { flex-wrap: wrap; row-gap: 8px; }
+.todo-add__extra .tag-color-picker { flex: 1 1 100%; flex-wrap: wrap; }
+.todo-add__tag { flex: 1 1 140px; min-width: 120px; }
+.todo-add-form:focus-within .todo-add__extra { max-height: 110px; }
