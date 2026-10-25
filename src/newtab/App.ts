@@ -1,4 +1,5 @@
 import { PinnedNote } from '@/components/PinnedNote/PinnedNote'
+import { AgeCountdown } from '@/components/AgeCountdown/AgeCountdown'
 import { authModule } from '@/modules/auth'
 import { wallpaperModule, onUserWallpaperRestored } from '@/modules/wallpaper'
 import { themeEngine } from '@/modules/themeEngine'
@@ -68,7 +69,7 @@ const ZONE_HINTS = {
 /** Elements that must never trigger edge-zone clicks / the cursor hint. */
 const INTERACTIVE_SELECTOR =
   'a,button,input,textarea,select,label,[contenteditable],[data-note-id],.btn,.card,.search-bar,' +
-  '.pinned-stack,.pinned-folder,.bookmark-card,.ql-card-btn,.sound-player,.bottom-bar,.header-bar,.drawer,.history-panel,' +
+  '.pinned-stack,.pinned-folder,.age-countdown,.bookmark-card,.ql-card-btn,.sound-player,.bottom-bar,.header-bar,.drawer,.history-panel,' +
   '.modal-overlay,.modal,.ua-dropdown,.search-engine-dropdown,.search-suggestions,.ctx-menu,' +
   '.bookmark-ctx-menu,.ql-ctx,.toast,.note-card-overlay,.focus-overlay,.weather-widget'
 
@@ -100,6 +101,7 @@ export class App {
       todoModule.init().then(() => this.mountProductivity()).catch(() => {})
       this.mountNotes()
       this.mountPinnedNote()
+      new AgeCountdown().mount(document.getElementById('app')!)
       this.mountHistoryPanel()
       this.mountWeather()
       syncManager.init()
@@ -335,7 +337,7 @@ export class App {
       `
     }
 
-    const UI_IDS = ['notes-drawer','tasks-drawer','timer-drawer','history-panel','bottom-bar','header-bar','bookmarks-mount','search-mount','clock-mount','weather-mount','theme-toggle-mount','sound-player-mount','user-avatar-mount']
+    const UI_IDS = ['notes-drawer','tasks-drawer','timer-drawer','history-panel','bottom-bar','header-bar','bookmarks-mount','search-mount','clock-mount','weather-mount','theme-toggle-mount','sound-player-mount','user-avatar-mount','age-countdown']
 
     const enter = () => {
       if (isActive) return

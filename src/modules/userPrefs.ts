@@ -1,6 +1,7 @@
 import { storageManager } from '@/utils/StorageManager'
 import { getEngineMenuStyle, setEngineMenuStyle } from '@/modules/searchPrefs'
 import type { EngineMenuStyle } from '@/modules/searchPrefs'
+import type { AgeUnit } from '@/modules/ageCountdown'
 
 /**
  * User preferences shown on the Settings page.
@@ -24,6 +25,10 @@ export interface Prefs {
   engineMenu:     EngineMenuStyle   // what a click on the engine icon opens
   pinStyle:       PinStyle          // how pinned notes are arranged on the home screen
   pinLook:        PinLook           // coloured cards or transparent glass
+  ageOn:          boolean           // show the age countdown on the home screen
+  birthDate:      string            // YYYY-MM-DD, '' = not set (stored on this device only)
+  targetAge:      number            // the birthday to count down to
+  ageUnits:       AgeUnit[]         // which units the countdown shows
 }
 
 const KEY = 'scopiel_prefs'
@@ -39,6 +44,10 @@ const DEFAULTS: Omit<Prefs, 'engineMenu'> = {
   dailyPool: 'all',
   pinStyle: 'fan',
   pinLook: 'color',
+  ageOn: false,
+  birthDate: '',
+  targetAge: 30,
+  ageUnits: ['days', 'hours', 'minutes', 'seconds'],
 }
 
 function read(): Omit<Prefs, 'engineMenu'> {

@@ -1,12 +1,15 @@
 import { userPrefs } from '@/modules/userPrefs'
 import type { Prefs, DailyPool, PinStyle, PinLook } from '@/modules/userPrefs'
 import { applyDailyWallpaper } from '@/modules/dailyWallpaper'
+import { AGE_UNITS, MAX_TARGET_AGE, MIN_TARGET_AGE, UNIT_LABEL, clampAge, currentAge, formatDate, parseBirth, remaining, targetDate } from '@/modules/ageCountdown'
+import type { AgeUnit } from '@/modules/ageCountdown'
 import { authModule } from '@/modules/auth'
 import { escapeHtml } from '@/utils/domHelpers'
+import { toastManager } from '@/utils/ToastManager'
 import { icon } from '@/utils/icons'
 import {
   X, Clock, UserRound, Image as ImageIcon, MousePointer2, Search, Keyboard, Sparkles, RotateCcw, Command,
-  PanelLeft, LayoutGrid, CircleDot, Pin,
+  PanelLeft, LayoutGrid, CircleDot, Pin, Hourglass, Check, Minus, Plus,
 } from 'lucide'
 
 /**
@@ -113,6 +116,33 @@ class SettingsPanel {
       this.row({ title: 'Pinned notes look', desc: 'Bright coloured cards, or transparent frosted glass that blends into your wallpaper.',
         control: this.seg('pinLook', p.pinLook, [['color', 'Colourful'], ['glass', 'Transparent']] as Array<[PinLook, string]>, 'Pinned notes look') })
 
+    const ageSection =
+      this.row({ title: 'Show age countdown', desc: 'A live countdown on the home screen to the birthday you choose. Your date of birth stays on this device.',
+        control: this.toggle('ageOn', p.ageOn, 'Show age countdown') }) +
+      (p.ageOn ? `<div class="age-set">
+        <div class="age-set__field">
+          <label class="age-set__label" for="set-birth">Date of birth</label>
+          <input class="set-date" id="set-birth" type="date" value="${escapeHtml(p.birthDate)}" min="1900-01-01" max="${this.todayISO()}" />
+          <div class="age-set__hint" id="set-birth-hint"></div>
+        </div>
+        <div class="age-set__field">
+          <span class="age-set__label" id="set-target-label">Count down to age</span>
+          <div class="age-step" role="group" aria-labelledby="set-target-label">
+            <button type="button" data-age-step="-1" aria-label="Younger target age">${icon(Minus, 18)}</button>
+            <input id="set-target" type="number" inputmode="numeric" min="${MIN_TARGET_AGE}" max="${MAX_TARGET_AGE}" value="${p.targetAge}" aria-label="Target age" />
+            <button type="button" data-age-step="1" aria-label="Older target age">${icon(Plus, 18)}</button>
+          </div>
+          <div class="age-chips" role="group" aria-label="Quick target ages">${[18, 21, 25, 30, 40, 50, 60].map(n =>
+            `<button type="button" class="age-chip ${p.targetAge === n ? 'is-on' : ''}" data-age-pick="${n}">${n}</button>`).join('')}</div>
+        </div>
+        <div class="age-set__field">
+          <span class="age-set__label">Show these units</span>
+          <div class="age-chips" role="group" aria-label="Time units">${AGE_UNITS.map(u =>
+            `<button type="button" class="age-unit-pick" role="checkbox" aria-checked="${p.ageUnits.includes(u)}" data-age-unit="${u}"><span class="box">${icon(Check, 14, { stroke: 3 })}</span>${UNIT_LABEL[u]}</button>`).join('')}</div>
+        </div>
+        <div class="age-preview" id="set-age-preview" aria-live="polite"></div>
+      </div>` : '')
+
     const gestures =
       this.row({ title: 'Click the page edges', desc: 'Left edge → Notes, right edge → Tasks (top) or Timer (bottom), bottom edge → History. Keys N, T, R and H keep working when this is off.',
         control: this.toggle('edgeZones', p.edgeZones, 'Click the page edges') }) +
@@ -141,6 +171,7 @@ class SettingsPanel {
           ${this.section(UserRound, 'Greeting', greeting)}
           ${this.section(Search, 'Search', search)}
           ${this.section(Pin, 'Pinned notes', pins)}
+          ${this.section(Hourglass, 'Age countdown', ageSection)}
           ${this.section(MousePointer2, 'Gestures', gestures)}
           ${this.section(CircleDot, 'Help', help)}
           <p class="settings__note">${icon(PanelLeft, 14)}<span>Settings are saved on this device and apply instantly.</span></p>
@@ -175,6 +206,8 @@ class SettingsPanel {
     const name = r.querySelector<HTMLInputElement>('#set-name')
     name?.addEventListener('input', () => userPrefs.set('greetingName', name.value.trim()))
 
+    this.wireAge()
+
     r.querySelector('[data-act="tour"]')?.addEventListener('click', async () => {
       this.close(); const { openWelcome } = await import('@/components/Welcome/Welcome'); setTimeout(() => openWelcome(true), 260)
     })
@@ -187,6 +220,72 @@ class SettingsPanel {
     r.querySelector('[data-act="reset"]')?.addEventListener('click', () => {
       userPrefs.reset(); this.rerender()
     })
+  }
+
+  private todayISO(): string {
+    const d = new Date()
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+
+  /** Age countdown controls update in place (no re-render), so typing and keyboard focus are never interrupted. */
+  private wireAge(): void {
+    const r = this.root
+    const birth = r.querySelector<HTMLInputElement>('#set-birth')
+    if (!birth) return
+    const hint = r.querySelector<HTMLElement>('#set-birth-hint')!
+    const target = r.querySelector<HTMLInputElement>('#set-target')!
+    const preview = r.querySelector<HTMLElement>('#set-age-preview')!
+
+    const refresh = () => {
+      const p = userPrefs.get()
+      const valid = p.birthDate ? parseBirth(p.birthDate) : null
+      const age = valid ? currentAge(p.birthDate) : null
+      hint.removeAttribute('data-bad')
+      hint.textContent = !p.birthDate ? 'Pick the day you were born.' : valid ? `You are ${age} years old today.` : ''
+      if (p.birthDate && !valid) { hint.dataset.bad = 'true'; hint.textContent = 'Choose a real date in the past (1900 or later).' }
+
+      const t = valid ? targetDate(p.birthDate, p.targetAge) : null
+      const units = AGE_UNITS.filter(u => p.ageUnits.includes(u))
+      let msg = 'Add your date of birth to see your countdown.'
+      if (t) {
+        const rem = remaining(p.birthDate, p.targetAge, units.length ? units : ['days'])
+        msg = rem?.done
+          ? `You reached ${p.targetAge} on ${formatDate(t)}. Pick an older age to keep counting.`
+          : `Your ${p.targetAge}th birthday is ${formatDate(t)} · ${Math.max(0, rem?.parts.days ?? Math.ceil((t.getTime() - Date.now()) / 86400000)).toLocaleString()} days away.`
+        if (!units.length) msg = 'Choose at least one time unit to show the countdown.'
+      }
+      preview.innerHTML = `${icon(Hourglass, 16)}<span></span>`
+      preview.querySelector('span')!.textContent = msg
+      r.querySelectorAll<HTMLElement>('[data-age-pick]').forEach(b => b.classList.toggle('is-on', Number(b.dataset.agePick) === p.targetAge))
+    }
+
+    birth.addEventListener('change', () => {
+      userPrefs.set('birthDate', parseBirth(birth.value) ? birth.value : '')
+      if (birth.value && !parseBirth(birth.value)) { hint.dataset.bad = 'true'; hint.textContent = 'Choose a real date in the past (1900 or later).'; preview.querySelector('span')!.textContent = 'Add your date of birth to see your countdown.'; return }
+      refresh()
+    })
+
+    const setAge = (n: number, syncInput = true) => {
+      const v = clampAge(n)
+      userPrefs.set('targetAge', v)
+      if (syncInput) target.value = String(v)
+      refresh()
+    }
+    target.addEventListener('input', () => { if (target.value !== '' && Number(target.value) >= MIN_TARGET_AGE) setAge(Number(target.value), false) })
+    target.addEventListener('blur', () => { target.value = String(userPrefs.get().targetAge) })
+    r.querySelectorAll<HTMLButtonElement>('[data-age-step]').forEach(b => b.addEventListener('click', () => setAge(userPrefs.get().targetAge + Number(b.dataset.ageStep))))
+    r.querySelectorAll<HTMLButtonElement>('[data-age-pick]').forEach(b => b.addEventListener('click', () => setAge(Number(b.dataset.agePick))))
+
+    r.querySelectorAll<HTMLButtonElement>('[data-age-unit]').forEach(b => b.addEventListener('click', () => {
+      const u = b.dataset.ageUnit as AgeUnit
+      const cur = userPrefs.get().ageUnits
+      const next = cur.includes(u) ? cur.filter(x => x !== u) : [...cur, u]
+      if (!next.length) { toastManager.info('Keep at least one unit — or switch the countdown off.'); return }
+      userPrefs.set('ageUnits', AGE_UNITS.filter(x => next.includes(x)))
+      b.setAttribute('aria-checked', String(next.includes(u)))
+      refresh()
+    }))
+    refresh()
   }
 
   /** Re-draw but keep the scroll position and focus on the control that was used. */

@@ -1,0 +1,74 @@
+/* Age countdown — glass card on the home screen + its Settings controls */
+.age-countdown {
+  position: fixed; left: 0; right: 0; margin: 0 auto; bottom: 26px; z-index: 35; width: min(460px, calc(100vw - 32px));   /* centred without transform: the entrance animation owns transform */
+  display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 14px; border-radius: 24px;
+  background: color-mix(in srgb, var(--color-bg-elevated) 62%, transparent); border: 1px solid var(--color-border-hover);
+  backdrop-filter: blur(24px) saturate(150%); -webkit-backdrop-filter: blur(24px) saturate(150%);
+  box-shadow: 0 24px 56px -22px rgba(var(--wp-shadow-rgb), .9), var(--glass-hairline); color: var(--color-text-primary); font-family: var(--font-body);
+  animation: rise-in 360ms var(--ease-out) both;
+}
+.age-countdown[hidden] { display: none; }
+.age-countdown__head { display: flex; align-items: center; gap: 10px; }
+.age-countdown__title { display: inline-flex; align-items: center; gap: 7px; font: 700 11.5px var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-secondary); }
+.age-countdown__date { margin-left: auto; font-size: 12px; color: var(--color-text-secondary); white-space: nowrap; }
+.age-countdown__gear { width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--color-text-muted); cursor: pointer; opacity: 0; transition: opacity 160ms, background 160ms; }
+.age-countdown:hover .age-countdown__gear, .age-countdown__gear:focus-visible, .age-countdown--done .age-countdown__gear { opacity: 1; }
+.age-countdown__gear:hover { background: var(--color-bg-surface-hover); color: var(--color-text-primary); }
+.age-countdown__gear:focus-visible { outline: 2px solid var(--color-accent-primary); outline-offset: 2px; }
+
+.age-countdown__units { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, auto)); gap: 8px; justify-content: stretch; }
+.age-countdown__units { grid-template-columns: repeat(var(--n, 4), 1fr); }
+.age-unit { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px 8px; border-radius: 16px; background: color-mix(in srgb, var(--color-text-primary) 7%, transparent); border: 1px solid var(--color-border); min-width: 0; }
+.age-unit__num { font: 750 clamp(24px, 6.4vw, 34px)/1.05 var(--font-display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.age-unit--wide .age-unit__num { font-size: clamp(20px, 5.4vw, 28px); }
+.age-unit__lbl { font: 650 10.5px var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--color-text-secondary); }
+.age-unit--seconds .age-unit__num { color: var(--color-accent-secondary); }
+
+.age-countdown__foot { display: flex; align-items: center; gap: 10px; }
+.age-countdown__bar { flex: 1; height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--color-text-primary) 12%, transparent); overflow: hidden; }
+.age-countdown__bar span { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--color-accent-primary), var(--color-accent-secondary)); transition: width 600ms var(--ease-out); }
+.age-countdown__pct { font-size: 11.5px; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.age-countdown--empty { padding: 8px; width: fit-content; border-radius: 99px; }
+.age-countdown__setup { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border: 0; border-radius: 99px; background: transparent; color: var(--color-text-secondary); font: 600 13px var(--font-body); cursor: pointer; }
+.age-countdown__setup:hover { color: var(--color-text-primary); }
+.age-countdown__setup:focus-visible { outline: 2px solid var(--color-accent-primary); outline-offset: 2px; }
+.age-countdown__done { display: flex; align-items: center; gap: 12px; }
+.age-countdown__done > div { display: flex; flex-direction: column; }
+.age-countdown__done strong { font: 750 16px var(--font-display); }
+.age-countdown__done span { font-size: 12.5px; color: var(--color-text-secondary); }
+.age-countdown__done .age-countdown__gear { margin-left: auto; }
+.age-countdown__done > svg { color: var(--color-accent-secondary); }
+
+@media (max-height: 640px) { .age-countdown { display: none; } }
+@media (max-width: 480px) { .age-countdown { bottom: 78px; padding: 12px; gap: 10px; } .age-countdown__date { display: none; } .age-countdown__gear { opacity: 1; margin-left: auto; } }
+@media (prefers-reduced-motion: reduce) { .age-countdown { animation: none; } .age-countdown__bar span { transition: none; } }
+
+/* ── Settings controls ───────────────────────────────────────────────────────── */
+.age-set { display: flex; flex-direction: column; gap: 14px; padding: 6px 0 4px; }
+.age-set__field { display: flex; flex-direction: column; gap: 8px; }
+.age-set__label { font: 650 15px var(--font-body); color: var(--color-text-primary); }
+.age-set__hint { font-size: 13px; line-height: 1.5; color: var(--color-text-secondary); }
+.age-set__hint[data-bad="true"] { color: var(--color-error); }
+.set-date { width: 100%; max-width: 260px; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--color-border); background: var(--color-bg-surface); color: var(--color-text-primary); font: 550 15px var(--font-body); color-scheme: dark; }
+[data-theme="light"] .set-date { color-scheme: light; }
+.set-date:focus { outline: none; border-color: var(--color-accent-primary); box-shadow: 0 0 0 3px var(--color-accent-glow); }
+.age-step { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 16px; border: 1px solid var(--color-border); background: var(--color-bg-surface); width: fit-content; }
+.age-step button { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 12px; background: transparent; color: var(--color-text-primary); font: 600 20px var(--font-body); cursor: pointer; }
+.age-step button:hover { background: var(--color-bg-surface-hover); }
+.age-step input { width: 64px; height: 40px; border: 0; background: transparent; color: var(--color-text-primary); text-align: center; font: 750 22px var(--font-display); -moz-appearance: textfield; appearance: textfield; }
+.age-step input::-webkit-outer-spin-button, .age-step input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.age-step input:focus { outline: none; }
+.age-step:focus-within { border-color: var(--color-accent-primary); box-shadow: 0 0 0 3px var(--color-accent-glow); }
+.age-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.age-chip { height: 36px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--color-border); background: var(--color-bg-surface); color: var(--color-text-primary); font: 600 13.5px var(--font-body); cursor: pointer; transition: background var(--transition-fast), border-color var(--transition-fast); }
+.age-chip:hover { background: var(--color-bg-surface-hover); }
+.age-chip.is-on { background: var(--color-accent-primary); border-color: transparent; color: var(--color-on-accent, #fff); }
+.age-unit-pick { display: inline-flex; align-items: center; gap: 9px; height: 40px; padding: 0 16px 0 12px; border-radius: 14px; border: 1px solid var(--color-border); background: var(--color-bg-surface); color: var(--color-text-primary); font: 600 14px var(--font-body); cursor: pointer; }
+.age-unit-pick .box { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 6px; border: 1.5px solid var(--color-border-hover); color: transparent; transition: background var(--transition-fast), border-color var(--transition-fast); }
+.age-unit-pick .box svg { width: 14px; height: 14px; }
+.age-unit-pick[aria-checked="true"] { border-color: var(--color-accent-primary); }
+.age-unit-pick[aria-checked="true"] .box { background: var(--color-accent-primary); border-color: transparent; color: var(--color-on-accent, #fff); }
+.age-unit-pick:focus-visible, .age-chip:focus-visible, .age-step button:focus-visible { outline: 2px solid var(--color-accent-primary); outline-offset: 2px; }
+.age-preview { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--color-accent-primary) 12%, transparent); border: 1px solid color-mix(in srgb, var(--color-accent-primary) 30%, transparent); font-size: 13.5px; color: var(--color-text-primary); }
+.age-preview svg { flex: none; color: var(--color-accent-secondary); }

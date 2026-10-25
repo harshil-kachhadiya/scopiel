@@ -1,6 +1,6 @@
 import { notesModule, MAX_PINNED } from '@/modules/notes'
 import { toastManager } from '@/utils/ToastManager'
-import { noteColorByCode } from '@/modules/noteColors'
+import { noteColorByCode, NOTE_COLORS } from '@/modules/noteColors'
 import type { NoteColor } from '@/modules/noteColors'
 import { icon } from '@/utils/icons'
 import {
@@ -427,7 +427,7 @@ class NoteCard {
     this.overlay.classList.remove('note-card-overlay--visible')
     this.overlay.addEventListener('transitionend', () => {
       this.overlay.remove()
-      document.removeEventListener('keydown', this.escHandler)
+      document.removeEventListener('keydown', this.escHandler); if (this.altKeys) document.removeEventListener('keydown', this.altKeys, true)
       this.onClose()
     }, { once: true })
   }
@@ -437,8 +437,10 @@ class NoteCard {
     this.untuck()
     this.saveNow()
     this.overlay.remove()
-    document.removeEventListener('keydown', this.escHandler)
+    document.removeEventListener('keydown', this.escHandler); if (this.altKeys) document.removeEventListener('keydown', this.altKeys, true)
   }
+
+  private altKeys: ((e: KeyboardEvent) => void) | null = null
 
   private escHandler = (e: KeyboardEvent) => {
     if (e.key !== 'Escape') return
@@ -503,17 +505,18 @@ class NoteCard {
       pop.style.left = `${Math.max(8, Math.min(a.left - t.left, t.width - pop.offsetWidth - 8))}px`
       pop.style.top  = `${a.bottom - t.top + 6}px`
     }
-    const SWATCHES = ['#111827', '#6b7280', '#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899', '#ffffff']
-    const HILITES  = ['#fef08a', '#bbf7d0', '#bae6fd', '#e9d5ff', '#fbcfe8', '#fed7aa', '#fecaca', '#d1d5db']
 
     const openColorPop = (kind: 'color' | 'hilite', anchor: HTMLElement) => {
       if (pop.dataset.kind === kind && !pop.hidden) { closePop(); return }
       saveSel()
-      const list = kind === 'color' ? SWATCHES : HILITES
+      const keys = kind === 'color' ? 'Alt + ' : 'Alt + Shift + '
       pop.innerHTML = `
         <div class="note-pop__title">${kind === 'color' ? 'Text colour' : 'Highlight'}</div>
         <div class="note-pop__grid">
-          ${list.map(c => `<button type="button" class="note-swatch" data-c="${c}" style="--sw:${c}" aria-label="${c}"></button>`).join('')}
+          ${NOTE_COLORS.map(c => {
+            const tip = `${c.name}${kind === 'color' ? '' : ' highlight'}  ·  ${keys}${c.key}`
+            return `<button type="button" class="note-swatch" data-c="${c.code}" style="--sw:${kind === 'color' ? c.text : c.mark}" aria-label="${tip}" data-tooltip="${tip}"></button>`
+          }).join('')}
         </div>
         <div class="note-pop__row">
           <button type="button" class="note-pop__btn" data-c="${kind === 'color' ? 'default' : 'none'}">${kind === 'color' ? 'Default colour' : 'No highlight'}</button>
@@ -524,7 +527,10 @@ class NoteCard {
         </div>`
       pop.dataset.kind = kind; pop.hidden = false
       placePop(anchor)
-      const apply = (c: string) => {
+      const apply = (code: string) => {
+        const named = noteColorByCode(code)
+        const c = named ? (kind === 'color' ? named.text : named.mark) : code
+        if (kind === 'hilite' && named) { run('hiliteColor', named.mark); run('foreColor', named.onMark); this.card.querySelector<HTMLElement>('#nc-hilite-bar')!.style.background = named.mark; return }
         if (kind === 'color') {
           if (c === 'default') {                       // back to the theme text colour, keep other formatting
             restoreSel()
@@ -659,8 +665,11 @@ class NoteCard {
       if (!had) toastManager.info('Whole note reset to normal — Ctrl + Z to undo')
     }
 
-    editor.addEventListener('keydown', (e) => {
-      if (!e.altKey || e.ctrlKey || e.metaKey) return
+    this.altKeys = (e: KeyboardEvent) => {
+      const altGr = e.ctrlKey && e.altKey && e.getModifierState?.('AltGraph')       // Right Alt on many layouts
+      if (!e.altKey || e.metaKey || (e.ctrlKey && !altGr)) return
+      if (!this.overlay.isConnected) return
+      if (!(editor.contains(document.activeElement) || selectionInEditor())) return   // only while writing in this note
       if (e.code === 'KeyX' && !e.shiftKey) { e.preventDefault(); makeNormal(); return }
       if (e.code === 'Digit0') { e.preventDefault(); clearPaint(); return }
       const color = noteColorByCode(e.code)
@@ -668,7 +677,8 @@ class NoteCard {
       e.preventDefault()                                    // never type a special character or open a browser menu
       const mark = e.shiftKey
       if (!paint(color, mark)) setArmed({ color, mark })
-    })
+    }
+    document.addEventListener('keydown', this.altKeys, true)
     // Finish a selection while armed → colour it; stay armed while the keys are still held.
     const paintArmed = () => { if (armed && selectionInEditor()) paint(armed.color, armed.mark) }
     document.addEventListener('mouseup', () => { if (armed) setTimeout(paintArmed, 0) })
@@ -759,7 +769,7 @@ class NoteCard {
       notesModule.deleteNote(this.note.id)
       this.onClose()
       this.overlay.remove()
-      document.removeEventListener('keydown', this.escHandler)
+      document.removeEventListener('keydown', this.escHandler); if (this.altKeys) document.removeEventListener('keydown', this.altKeys, true)
     })
   }
 
