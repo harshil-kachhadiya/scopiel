@@ -67,6 +67,16 @@ Fetches current weather for the weather widget, using coordinates only after the
 Converts the user's coordinates to a city name for the weather widget (reverse geocoding), only after the user presses "Enable location".
 ```
 
+**https://accounts.spotify.com/***
+```
+Optional "Connect Spotify" feature: exchanges the Spotify authorization code for access tokens (OAuth PKCE) and refreshes them. Used only after the user chooses to connect Spotify.
+```
+
+**https://api.spotify.com/***
+```
+Optional "Connect Spotify" feature: reads the user's currently playing song to show a now-playing card, saves/removes the song in the user's Liked Songs when they press the heart, and sends play/pause/next/previous when they press those buttons. Only used after the user connects Spotify; nothing is sent to our servers.
+```
+
 **https://suggestqueries.google.com/***
 ```
 Fetches search suggestions as the user types in the new-tab search box when Google is the selected search engine.
@@ -93,7 +103,7 @@ Tick **only** these categories under "What user data do you plan to collect from
 | Personally identifiable information | **Yes** | Email and name from the optional Google sign-in |
 | Health information | No | |
 | Financial and payment information | No | Payments are handled by Razorpay/Stripe/PayPal/UPI; SCOPIEL never sees card, bank or UPI credentials (only an order/payment reference) |
-| Authentication information | **Yes** | Session tokens for the optional account |
+| Authentication information | **Yes** | Session tokens for the optional account and for the optional Spotify connection (kept on the device) |
 | Personal communications | No | |
 | Location | **Yes** | Optional coordinates for weather, only on user action |
 | Web history | **Yes** | Reads history, top sites and bookmarks locally (declared conservatively; not transmitted) |

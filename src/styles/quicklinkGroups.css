@@ -64,3 +64,13 @@
 @media (prefers-reduced-motion: reduce) { .ql-folder, .ql-folder-overlay, .ql-card-btn { transition: none; } }
 .ql-modal-overlay { z-index: 700; }   /* above the group popup (600) so "Add" opens in front of it */
 .toast-container { z-index: 800; }   /* "added" / "removed" toasts stay visible over the group popup */
+
+/* Edit pencil on each shortcut tile */
+.ql-card__edit {
+  position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%;
+  background: color-mix(in srgb, var(--color-bg-elevated) 82%, transparent); border: 1px solid var(--color-border-hover); color: var(--color-text-primary);
+  opacity: 0; transform: scale(.8); transition: opacity 140ms, transform 140ms var(--ease-out), background 140ms;
+}
+.ql-card-btn:hover .ql-card__edit, .ql-card-btn:focus-visible .ql-card__edit { opacity: 1; transform: none; }
+.ql-card__edit:hover { background: var(--color-accent-primary); border-color: transparent; color: var(--color-on-accent, #fff); }
+@media (hover: none) { .ql-card__edit { opacity: .9; transform: none; } }

@@ -29,6 +29,7 @@ export interface RadialCtx {
   onSelect:    (id: string) => void
   onAdd:       () => void
   onTogglePin: (id: string) => void
+  onEdit?:     (id: string) => void
   onRemove:    (id: string) => Promise<void> | void
   onNewTab:    (v: boolean) => void
   onClose:     () => void
@@ -124,6 +125,7 @@ export function openEngineRadial(ctx: RadialCtx, anchor: HTMLElement, opts: { fo
       <div class="erad__editbar">
         ${sel ? `
           <button type="button" class="erad__pill" data-act="pin">${icon(pinned.has(sel.id) ? PinOff : Pin, 14)}<span>${pinned.has(sel.id) ? 'Unpin' : 'Pin'}</span></button>
+          ${sel.isCustom ? `<button type="button" class="erad__pill" data-act="rename">${icon(Pencil, 14)}<span>Edit</span></button>` : ''}
           ${sel.isCustom ? `<button type="button" class="erad__pill erad__pill--danger" data-act="del">${icon(Trash2, 14)}<span>Delete</span></button>` : ''}
         ` : `<span class="erad__hint">Choose an engine</span>`}
       </div>` : ''
@@ -181,6 +183,7 @@ export function openEngineRadial(ctx: RadialCtx, anchor: HTMLElement, opts: { fo
         if (a === 'add') ctx.onAdd()
         else if (a === 'edit') { editing = !editing; editId = null; render() }
         else if (a === 'newtab') { ctx.onNewTab(!ctx.openNew()); render() }
+        else if (a === 'rename' && editId) { ctx.onEdit?.(editId) }
         else if (a === 'pin' && editId) { ctx.onTogglePin(editId); render(); focusWedge(editId) }
         else if (a === 'del' && editId) { const id = editId; editId = null; await ctx.onRemove(id); if (!closed) render() }
       })

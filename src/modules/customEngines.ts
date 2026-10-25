@@ -111,6 +111,28 @@ class CustomEnginesModule {
     return { engine: rowToEngine(row), error: null }
   }
 
+  async update(dbId: string, changes: { name: string; search_url: string }): Promise<{ engine: SearchEngine | null; error: string | null }> {
+    const rows = this.readLocal()
+    const row = rows.find(r => r.id === dbId)
+    if (!row) return { engine: null, error: 'That engine no longer exists.' }
+    row.name = changes.name
+    row.search_url = changes.search_url
+    row.icon = changes.name.charAt(0).toUpperCase()
+    this.writeLocal(rows)
+    void this.updateInCloud(row)        // fire-and-forget
+    return { engine: rowToEngine(row), error: null }
+  }
+
+  private async updateInCloud(row: CustomEngineRow): Promise<void> {
+    try {
+      const { data: { user } } = await withTimeout(supabase.auth.getUser())
+      if (!user) return
+      await withTimeout(supabase.from('custom_search_engines').update({ name: row.name, search_url: row.search_url, icon: row.icon }).eq('id', row.id))
+    } catch (err) {
+      logger.debug('CustomEngines', 'Cloud sync (update) skipped', err)
+    }
+  }
+
   async remove(dbId: string): Promise<{ error: string | null }> {
     this.writeLocal(this.readLocal().filter(r => r.id !== dbId))
     void this.deleteFromCloud(dbId)     // fire-and-forget

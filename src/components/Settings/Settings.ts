@@ -3,13 +3,14 @@ import type { Prefs, DailyPool, PinStyle, PinLook } from '@/modules/userPrefs'
 import { applyDailyWallpaper } from '@/modules/dailyWallpaper'
 import { AGE_UNITS, MAX_TARGET_AGE, MIN_TARGET_AGE, UNIT_LABEL, clampAge, currentAge, formatDate, parseBirth, remaining, targetDate } from '@/modules/ageCountdown'
 import type { AgeUnit } from '@/modules/ageCountdown'
+import { spotify, spotifyConfigured, spotifyRedirectUri, SpotifyError } from '@/modules/spotify'
 import { authModule } from '@/modules/auth'
 import { escapeHtml } from '@/utils/domHelpers'
 import { toastManager } from '@/utils/ToastManager'
 import { icon } from '@/utils/icons'
 import {
   X, Clock, UserRound, Image as ImageIcon, MousePointer2, Search, Keyboard, Sparkles, RotateCcw, Command,
-  PanelLeft, LayoutGrid, CircleDot, Pin, Hourglass, Check, Minus, Plus,
+  PanelLeft, LayoutGrid, CircleDot, Pin, Hourglass, Check, Minus, Plus, AudioLines,
 } from 'lucide'
 
 /**
@@ -116,6 +117,19 @@ class SettingsPanel {
       this.row({ title: 'Pinned notes look', desc: 'Bright coloured cards, or transparent frosted glass that blends into your wallpaper.',
         control: this.seg('pinLook', p.pinLook, [['color', 'Colourful'], ['glass', 'Transparent']] as Array<[PinLook, string]>, 'Pinned notes look') })
 
+    const spConnected = spotify.isConnected()
+    const spotifySection = !spotifyConfigured()
+      ? this.row({ title: 'Spotify', desc: 'Spotify is not set up in this build yet. Add your Spotify Client ID (see .env.example) and rebuild to turn it on.',
+          control: '<span class="set-note-pill">Not set up</span>' })
+      : this.row({ title: 'Spotify account', desc: spConnected
+            ? 'Connected. The song you are playing appears on your home screen, and you can like it or skip from there.'
+            : 'Connect to see what you are playing, save songs to Liked Songs, and control playback. Play, pause and skip need Spotify Premium.',
+          control: spConnected
+            ? `<button type="button" class="set-btn" data-act="spotify-off">Disconnect</button>`
+            : `<button type="button" class="set-btn set-btn--accent" data-act="spotify-on">${icon(AudioLines, 16)}<span>Connect Spotify</span></button>` }) +
+        (spConnected ? this.row({ title: 'Show Spotify card', desc: 'Show the now-playing card while something is playing.', control: this.toggle('spotifyCard', p.spotifyCard, 'Show Spotify card') }) : '') +
+        (spotifyRedirectUri() ? `<p class="age-set__hint" style="margin:0 0 6px">Redirect URI for your Spotify app: <code>${escapeHtml(spotifyRedirectUri())}</code></p>` : '')
+
     const ageSection =
       this.row({ title: 'Show age countdown', desc: 'A live countdown on the home screen to the birthday you choose. Your date of birth stays on this device.',
         control: this.toggle('ageOn', p.ageOn, 'Show age countdown') }) +
@@ -172,6 +186,7 @@ class SettingsPanel {
           ${this.section(Search, 'Search', search)}
           ${this.section(Pin, 'Pinned notes', pins)}
           ${this.section(Hourglass, 'Age countdown', ageSection)}
+          ${this.section(AudioLines, 'Spotify', spotifySection)}
           ${this.section(MousePointer2, 'Gestures', gestures)}
           ${this.section(CircleDot, 'Help', help)}
           <p class="settings__note">${icon(PanelLeft, 14)}<span>Settings are saved on this device and apply instantly.</span></p>
@@ -207,6 +222,15 @@ class SettingsPanel {
     name?.addEventListener('input', () => userPrefs.set('greetingName', name.value.trim()))
 
     this.wireAge()
+
+    r.querySelector('[data-act="spotify-on"]')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget as HTMLButtonElement
+      btn.disabled = true
+      try { await spotify.connect(); toastManager.success('Spotify connected.') }
+      catch (err) { toastManager.info(err instanceof SpotifyError ? err.message : 'Could not connect to Spotify.') }
+      this.rerender()
+    })
+    r.querySelector('[data-act="spotify-off"]')?.addEventListener('click', () => { spotify.disconnect(); toastManager.info('Spotify disconnected.'); this.rerender() })
 
     r.querySelector('[data-act="tour"]')?.addEventListener('click', async () => {
       this.close(); const { openWelcome } = await import('@/components/Welcome/Welcome'); setTimeout(() => openWelcome(true), 260)

@@ -7,7 +7,7 @@ import { icon } from '@/utils/icons'
 import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
 import { openEngineRadial } from './EngineRadial'
 import { userPrefs } from '@/modules/userPrefs'
-import { ArrowRight, Check, ChevronDown, Globe, Pin, PinOff, Plus, Search, Trash2, X } from 'lucide'
+import { ArrowRight, Check, ChevronDown, Globe, Pin, PinOff, Plus, Search, Trash2, X, Pencil } from 'lucide'
 
 export interface SearchEngine {
   id:          string
@@ -479,6 +479,7 @@ export class SearchBar {
         requestAnimationFrame(() => this.getInput()?.focus())
       },
       onAdd: () => { this.closeEngineDropdown(); this.openAddEngineModal() },
+      onEdit: (id) => { const eng = findEngine(id); this.closeEngineDropdown(); if (eng?.isCustom) this.openAddEngineModal(eng) },
       onTogglePin: (id) => {
         const was = this.getPinnedIds().includes(id)
         if (!was && this.getPinnedIds().length >= this.maxPinned) { toastManager.warning(`The bar is full (max ${this.maxPinned}).`); return }
@@ -539,6 +540,7 @@ export class SearchBar {
               ${icon(isPinned ? PinOff : Pin, 15)}
             </button>
             ${e.isCustom ? `
+              <button class="search-pin-btn" type="button" data-edit="${escapeHtml(e.dbId ?? '')}" data-tooltip="Edit engine" aria-label="Edit ${escapeHtml(e.name)}">${icon(Pencil, 15)}</button>
               <button class="search-remove-btn" type="button" data-remove="${escapeHtml(e.dbId ?? '')}"
                       data-tooltip="Remove engine" aria-label="Remove ${escapeHtml(e.name)}">
                 ${icon(Trash2, 15)}
@@ -610,6 +612,16 @@ export class SearchBar {
         this.closeEngineDropdown()
         this.render()
         requestAnimationFrame(() => this.openEngineDropdown())
+      })
+    })
+
+    // Edit custom engine
+    dd.querySelectorAll<HTMLButtonElement>('[data-edit]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation()
+        const eng = this.customList.find(c => c.dbId === btn.dataset.edit)
+        this.closeEngineDropdown()
+        if (eng) this.openAddEngineModal(eng)
       })
     })
 
@@ -689,13 +701,13 @@ export class SearchBar {
 
   // ─── Add Engine Modal ────────────────────────────────────────────────────────
 
-  private openAddEngineModal(): void {
+  private openAddEngineModal(edit?: SearchEngine): void {
     const overlay = document.createElement('div')
     overlay.className = 'modal-overlay search-add-engine-overlay'
     overlay.innerHTML = `
       <div class="modal modal--sm search-add-engine-modal" role="dialog" aria-modal="true" aria-label="Add search engine">
         <div class="modal__header">
-          <h3 class="modal__title">Add search engine</h3>
+          <h3 class="modal__title">${edit ? 'Edit search engine' : 'Add search engine'}</h3>
           <button class="btn btn--icon modal__close" id="add-engine-close" type="button" aria-label="Close">
             ${icon(X, 18)}
           </button>
@@ -708,7 +720,7 @@ export class SearchBar {
           </div>
           <div class="search-add-engine-field">
             <label class="search-add-engine-label" for="ae-name">Name</label>
-            <input class="input" id="ae-name" type="text" placeholder="e.g. Wikipedia" maxlength="30" autocomplete="off" />
+            <input class="input" id="ae-name" type="text" placeholder="e.g. Wikipedia" maxlength="30" autocomplete="off" value="${escapeHtml(edit?.name ?? '')}" />
           </div>
           <div class="search-add-engine-field">
             <label class="search-add-engine-label" for="ae-url">
@@ -717,14 +729,14 @@ export class SearchBar {
             </label>
             <input class="input" id="ae-url" type="url"
                    placeholder="https://en.wikipedia.org/w/index.php?search=%s"
-                   autocomplete="off" />
+                   autocomplete="off" value="${escapeHtml(edit ? edit.searchUrl + '%s' : '')}" />
           </div>
           <div id="ae-error" class="search-add-engine-error" role="alert" style="display:none"></div>
         </div>
 
         <div class="search-add-engine-modal__footer">
           <button class="btn btn--ghost" id="ae-cancel" type="button">Cancel</button>
-          <button class="btn btn--primary" id="ae-save" type="button">Add engine</button>
+          <button class="btn btn--primary" id="ae-save" type="button">${edit ? 'Save changes' : 'Add engine'}</button>
         </div>
       </div>
     `
@@ -766,6 +778,7 @@ export class SearchBar {
     nameInput.addEventListener('input', updatePreview)
     urlInput.addEventListener('change', updatePreview)
     urlInput.addEventListener('blur', updatePreview)
+    if (edit) updatePreview()
 
     overlay.querySelector('#add-engine-close')?.addEventListener('click', close)
     overlay.querySelector('#ae-cancel')?.addEventListener('click', close)
@@ -788,6 +801,18 @@ export class SearchBar {
         searchUrl = rawUrl.replace('%s', '')
       } catch {
         this.showAddError(errEl, 'Enter a valid URL.'); return
+      }
+
+      if (edit) {
+        const { engine: updated, error: updateError } = await customEngines.update(edit.dbId!, { name, search_url: searchUrl })
+        if (updateError || !updated) { this.showAddError(errEl, updateError ?? 'Could not save changes.'); return }
+        this.customList = this.customList.map(c => (c.dbId === edit.dbId ? updated : c))
+        if (this.engine.dbId === edit.dbId) this.engine = updated
+        close()
+        toastManager.success(`"${name}" updated.`)
+        this.render()
+        requestAnimationFrame(() => this.openEngineDropdown())
+        return
       }
 
       saveBtn.disabled    = true

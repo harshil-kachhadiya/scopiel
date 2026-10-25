@@ -148,6 +148,7 @@ export class QuickLinks {
 
       btn.addEventListener('click', () => { isGroup(link) ? this.openFolder(link.id) : void this.openLink(link) })
       btn.addEventListener('contextmenu', (e) => { e.preventDefault(); this.showCtxMenu(id, e.clientX, e.clientY) })
+      this.wireEdit(btn, id)
       this.wireDnd(btn, id, { allowMerge: true })
     })
 
@@ -164,6 +165,7 @@ export class QuickLinks {
               style="--ql-color:${escapeHtml(l.color)}">
         <span class="ql-card__tile">${faviconImg(l.url, l.title, 'ql-card__icon', 64)}</span>
         <span class="ql-card__label">${title}</span>
+        <span class="ql-card__edit" data-edit="${escapeHtml(l.id)}" role="button" aria-label="Edit ${title}" data-tooltip="Edit">${icon(Pencil, 13)}</span>
       </button>
     `
   }
@@ -178,8 +180,26 @@ export class QuickLinks {
               style="--ql-color:${escapeHtml(g.color)}">
         <span class="ql-card__tile ql-group__tile">${minis}</span>
         <span class="ql-card__label">${title}</span>
+        <span class="ql-card__edit" data-edit="${escapeHtml(g.id)}" role="button" aria-label="Rename ${title}" data-tooltip="Rename">${icon(Pencil, 13)}</span>
       </button>
     `
+  }
+
+  // ─── Edit ──────────────────────────────────────────────────────────────────
+
+  private wireEdit(btn: HTMLElement, id: string): void {
+    const pencil = btn.querySelector<HTMLElement>('[data-edit]')
+    pencil?.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); this.editLink(id) })
+    pencil?.setAttribute('draggable', 'false')
+  }
+
+  private editLink(id: string): void {
+    const links = getLinks()
+    const link = findAny(links, id)
+    if (!link) return
+    if (isGroup(link)) { this.openFolder(link.id, true); return }
+    const parent = links.find(g => g.items?.some(x => x.id === id))
+    this.showAddModal(parent?.id, id)
   }
 
   // ─── Drag & drop: reorder, and drop on the middle of a tile to group ─────────
@@ -362,11 +382,12 @@ export class QuickLinks {
       if (!link) return
       btn.addEventListener('click', () => void this.openLink(link))
       btn.addEventListener('contextmenu', (e) => { e.preventDefault(); this.showCtxMenu(id, e.clientX, e.clientY) })
+      this.wireEdit(btn, id)
       this.wireDnd(btn, id, { groupId: g.id, allowMerge: false })
     })
   }
 
-  private showAddModal(groupId?: string): void {
+  private showAddModal(groupId?: string, editId?: string): void {
     document.querySelector('.ql-modal-overlay')?.remove()
 
     const overlay = document.createElement('div')
@@ -379,7 +400,7 @@ export class QuickLinks {
     panel.setAttribute('aria-label', 'Add shortcut')
     panel.innerHTML = `
       <div class="modal__header">
-        <h3 class="modal__title">${groupId ? 'Add to group' : 'Add shortcut'}</h3>
+        <h3 class="modal__title">${editId ? 'Edit shortcut' : groupId ? 'Add to group' : 'Add shortcut'}</h3>
         <button class="btn btn--icon modal__close" type="button" aria-label="Close">${icon(X, 18)}</button>
       </div>
       <div class="modal__body ql-form">
@@ -399,10 +420,6 @@ export class QuickLinks {
           <span class="ql-field__label">Name</span>
           <input class="input" id="ql-title" type="text" placeholder="Auto-detected from the site" maxlength="20" autocomplete="off" />
         </label>
-        <label class="ql-field">
-          <span class="ql-field__label">Search URL <em>optional</em></span>
-          <input class="input" id="ql-search" type="url" placeholder="https://site.com/search?q=" autocomplete="off" />
-        </label>
         <div class="ql-field">
           <span class="ql-field__label">Accent colour</span>
           <div class="ql-colors" role="radiogroup" aria-label="Accent colour">
@@ -412,7 +429,7 @@ export class QuickLinks {
             `).join('')}
           </div>
         </div>
-        <button class="btn btn--primary ql-save" id="ql-save" type="button">Add shortcut</button>
+        <button class="btn btn--primary ql-save" id="ql-save" type="button">${editId ? 'Save changes' : 'Add shortcut'}</button>
       </div>
     `
 
@@ -423,7 +440,6 @@ export class QuickLinks {
     let selectedColor = PALETTE[0]
     const urlInput    = panel.querySelector<HTMLInputElement>('#ql-url')!
     const titleInput  = panel.querySelector<HTMLInputElement>('#ql-title')!
-    const searchInput = panel.querySelector<HTMLInputElement>('#ql-search')!
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.stopPropagation(); closeModal() }
@@ -508,6 +524,20 @@ export class QuickLinks {
 
     urlInput.addEventListener('blur', () => autoFetch(urlInput.value))
 
+    // Editing: start from what is saved
+    const existing = editId ? findAny(getLinks(), editId) : undefined
+    if (existing) {
+      urlInput.value = existing.url
+      titleInput.value = existing.title
+      selectedColor = existing.color
+      panel.querySelectorAll<HTMLElement>('.ql-color-dot').forEach(d => {
+        const on = d.dataset.color === existing.color
+        d.classList.toggle('ql-color-dot--active', on)
+        d.setAttribute('aria-checked', String(on))
+      })
+      void autoFetch(existing.url)
+    }
+
     panel.querySelector('#ql-save')?.addEventListener('click', () => {
       const url   = urlInput.value.trim()
       const title = titleInput.value.trim()
@@ -515,10 +545,25 @@ export class QuickLinks {
       try { new URL(url) } catch { toastManager.error('Invalid URL.'); return }
 
       const links = getLinks()
+      if (editId) {
+        const target = findAny(links, editId)
+        if (target) {
+          const sameSite = (() => { try { return new URL(target.url).hostname === new URL(url).hostname } catch { return false } })()
+          target.title = title
+          target.color = selectedColor
+          if (!sameSite) delete target.searchUrl          // an old "search on this site" link no longer applies
+          target.url = url
+        }
+        saveLinks(links)
+        closeModal()
+        this.render()
+        if (this.folderId) this.renderFolder()
+        toastManager.success(`"${title}" updated.`)
+        return
+      }
       const created: QuickLink = {
         id:        crypto.randomUUID(),
         title, url, color: selectedColor,
-        searchUrl: searchInput.value.trim() || undefined,
       }
       const group = groupId ? links.find(l => l.id === groupId) : undefined
       if (group?.items) group.items.push(created); else links.push(created)
@@ -553,6 +598,7 @@ export class QuickLinks {
       } })
       items.push({ label: 'Remove group', ico: Trash2, danger: true, run: () => { this.commit(getLinks().filter(l => l.id !== id)); toastManager.info('Group removed.') } })
     } else {
+      items.push({ label: 'Edit shortcut', ico: Pencil, run: () => this.editLink(id) })
       items.push({ label: 'Open in new tab', ico: ExternalLink, run: () => { window.open(link.url, '_blank') } })
       if (inGroup) {
         items.push({ label: 'Take out of group', ico: FolderOutput, run: () => this.moveOut(id) })
