@@ -25,7 +25,7 @@ export interface Prefs {
   engineMenu:     EngineMenuStyle   // what a click on the engine icon opens
   pinStyle:       PinStyle          // how pinned notes are arranged on the home screen
   pinLook:        PinLook           // coloured cards or transparent glass
-  spotifyCard:    boolean           // show the Spotify now-playing card when connected
+  spotifyOn:      boolean           // use Spotify: show the Spotify card on the home screen
   ageOn:          boolean           // show the age countdown on the home screen
   birthDate:      string            // YYYY-MM-DD, '' = not set (stored on this device only)
   targetAge:      number            // the birthday to count down to
@@ -45,7 +45,7 @@ const DEFAULTS: Omit<Prefs, 'engineMenu'> = {
   dailyPool: 'all',
   pinStyle: 'fan',
   pinLook: 'color',
-  spotifyCard: true,
+  spotifyOn: false,
   ageOn: false,
   birthDate: '',
   targetAge: 30,

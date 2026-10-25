@@ -102,7 +102,7 @@ export class App {
       todoModule.init().then(() => this.mountProductivity()).catch(() => {})
       this.mountNotes()
       this.mountPinnedNote()
-      new AgeCountdown().mount(document.getElementById('app')!)
+      document.getElementById('clock-mount')?.insertAdjacentElement('afterend', new AgeCountdown().element)   // sits right under the time
       new SpotifyCard().mount(document.getElementById('app')!)
       this.mountHistoryPanel()
       this.mountWeather()

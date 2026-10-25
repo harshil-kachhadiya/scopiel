@@ -857,6 +857,9 @@ export class SearchBar {
   private navigate(query: string): void {
     this.closeDropdown()
     const url = this.engine.searchUrl + encodeURIComponent(query)
+    // Clear the box first, so it is empty in this tab after the search opens (and when the user comes Back)
+    const input = this.getInput()
+    if (input) { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })) }
     this.openNew ? window.open(url, '_blank') : (window.location.href = url)
   }
 

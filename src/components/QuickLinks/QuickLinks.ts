@@ -69,6 +69,11 @@ function getSearchQuery(): string {
   return (document.getElementById('search-input') as HTMLInputElement | null)?.value?.trim() ?? ''
 }
 
+function clearSearchBox(): void {
+  const input = document.getElementById('search-input') as HTMLInputElement | null
+  if (input) { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })) }
+}
+
 // Services where the query can't be appended to URL — copy to clipboard instead
 const COPY_SERVICES = new Set(['chatgpt', 'claude'])
 
@@ -104,6 +109,7 @@ export class QuickLinks {
     } else {
       window.open(link.url, '_blank')
     }
+    if (query && link.searchUrl) clearSearchBox()          // the text was used, so leave the box empty
   }
 
   private openAll(g: QuickLink): void {
@@ -420,15 +426,6 @@ export class QuickLinks {
           <span class="ql-field__label">Name</span>
           <input class="input" id="ql-title" type="text" placeholder="Auto-detected from the site" maxlength="20" autocomplete="off" />
         </label>
-        <div class="ql-field">
-          <span class="ql-field__label">Accent colour</span>
-          <div class="ql-colors" role="radiogroup" aria-label="Accent colour">
-            ${PALETTE.map((c, i) => `
-              <button type="button" class="ql-color-dot" role="radio" aria-checked="${i === 0}"
-                      data-color="${c}" style="background:${c}" aria-label="Colour ${i + 1}"></button>
-            `).join('')}
-          </div>
-        </div>
         <button class="btn btn--primary ql-save" id="ql-save" type="button">${editId ? 'Save changes' : 'Add shortcut'}</button>
       </div>
     `
@@ -437,7 +434,7 @@ export class QuickLinks {
     document.body.appendChild(overlay)
     requestAnimationFrame(() => overlay.classList.add('modal-overlay--visible'))
 
-    let selectedColor = PALETTE[0]
+    let selectedColor = PALETTE[getLinks().length % PALETTE.length]
     const urlInput    = panel.querySelector<HTMLInputElement>('#ql-url')!
     const titleInput  = panel.querySelector<HTMLInputElement>('#ql-title')!
 
@@ -457,19 +454,6 @@ export class QuickLinks {
 
     panel.querySelector('.modal__close')?.addEventListener('click', closeModal)
     overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) closeModal() })
-
-    panel.querySelectorAll<HTMLButtonElement>('.ql-color-dot').forEach(dot => {
-      dot.addEventListener('click', () => {
-        panel.querySelectorAll('.ql-color-dot').forEach(d => {
-          d.classList.remove('ql-color-dot--active')
-          d.setAttribute('aria-checked', 'false')
-        })
-        dot.classList.add('ql-color-dot--active')
-        dot.setAttribute('aria-checked', 'true')
-        selectedColor = dot.dataset.color!
-      })
-    })
-    panel.querySelector<HTMLButtonElement>('.ql-color-dot')?.classList.add('ql-color-dot--active')
 
     const previewRow   = panel.querySelector<HTMLElement>('#ql-preview')!
     const previewIcon  = panel.querySelector<HTMLElement>('#ql-preview-icon')!
@@ -529,12 +513,7 @@ export class QuickLinks {
     if (existing) {
       urlInput.value = existing.url
       titleInput.value = existing.title
-      selectedColor = existing.color
-      panel.querySelectorAll<HTMLElement>('.ql-color-dot').forEach(d => {
-        const on = d.dataset.color === existing.color
-        d.classList.toggle('ql-color-dot--active', on)
-        d.setAttribute('aria-checked', String(on))
-      })
+      selectedColor = existing.color      // the tile colour is not user-facing; keep whatever it already has
       void autoFetch(existing.url)
     }
 

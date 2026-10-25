@@ -3,7 +3,7 @@ import type { Prefs, DailyPool, PinStyle, PinLook } from '@/modules/userPrefs'
 import { applyDailyWallpaper } from '@/modules/dailyWallpaper'
 import { AGE_UNITS, MAX_TARGET_AGE, MIN_TARGET_AGE, UNIT_LABEL, clampAge, currentAge, formatDate, parseBirth, remaining, targetDate } from '@/modules/ageCountdown'
 import type { AgeUnit } from '@/modules/ageCountdown'
-import { spotify, spotifyConfigured, spotifyRedirectUri, SpotifyError } from '@/modules/spotify'
+import { spotify, spotifyClientId, spotifyClientIdFromBuild, setSpotifyClientId, spotifyRedirectUri, SpotifyError } from '@/modules/spotify'
 import { authModule } from '@/modules/auth'
 import { escapeHtml } from '@/utils/domHelpers'
 import { toastManager } from '@/utils/ToastManager'
@@ -118,17 +118,18 @@ class SettingsPanel {
         control: this.seg('pinLook', p.pinLook, [['color', 'Colourful'], ['glass', 'Transparent']] as Array<[PinLook, string]>, 'Pinned notes look') })
 
     const spConnected = spotify.isConnected()
-    const spotifySection = !spotifyConfigured()
-      ? this.row({ title: 'Spotify', desc: 'Spotify is not set up in this build yet. Add your Spotify Client ID (see .env.example) and rebuild to turn it on.',
-          control: '<span class="set-note-pill">Not set up</span>' })
-      : this.row({ title: 'Spotify account', desc: spConnected
-            ? 'Connected. The song you are playing appears on your home screen, and you can like it or skip from there.'
-            : 'Connect to see what you are playing, save songs to Liked Songs, and control playback. Play, pause and skip need Spotify Premium.',
-          control: spConnected
-            ? `<button type="button" class="set-btn" data-act="spotify-off">Disconnect</button>`
-            : `<button type="button" class="set-btn set-btn--accent" data-act="spotify-on">${icon(AudioLines, 16)}<span>Connect Spotify</span></button>` }) +
-        (spConnected ? this.row({ title: 'Show Spotify card', desc: 'Show the now-playing card while something is playing.', control: this.toggle('spotifyCard', p.spotifyCard, 'Show Spotify card') }) : '') +
-        (spotifyRedirectUri() ? `<p class="age-set__hint" style="margin:0 0 6px">Redirect URI for your Spotify app: <code>${escapeHtml(spotifyRedirectUri())}</code></p>` : '')
+    const spId = spotifyClientId()
+    const spotifySection =
+      this.row({ title: 'Use Spotify', desc: 'Show a Spotify card on your home screen. Sign in with Spotify to see what you are playing, your playlists and Liked Songs.',
+        control: this.toggle('spotifyOn', p.spotifyOn, 'Use Spotify') }) +
+      (p.spotifyOn && !spotifyClientIdFromBuild() ? `<div class="age-set">
+        <div class="age-set__field">
+          <label class="age-set__label" for="set-sp-id">Spotify Client ID</label>
+          <div class="set-inline"><input class="set-input set-input--wide" id="set-sp-id" type="text" spellcheck="false" autocomplete="off" placeholder="Paste your Client ID" value="${escapeHtml(spId)}" /><button type="button" class="set-btn" data-act="spotify-id">Save</button></div>
+          <div class="age-set__hint">Create a free app at <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">developer.spotify.com/dashboard</a> and add this Redirect URI: <code>${escapeHtml(spotifyRedirectUri() || 'https://<extension-id>.chromiumapp.org/')}</code>. Then paste its Client ID here.</div>
+        </div></div>` : '') +
+      (p.spotifyOn && spId ? this.row({ title: 'Spotify account', desc: spConnected ? 'Signed in. Your playlists and Liked Songs are on the card.' : 'Not signed in yet. You can also sign in from the card on your home screen.',
+          control: spConnected ? `<button type="button" class="set-btn" data-act="spotify-off">Sign out</button>` : `<button type="button" class="set-btn set-btn--accent" data-act="spotify-on">${icon(AudioLines, 16)}<span>Sign in with Spotify</span></button>` }) : '')
 
     const ageSection =
       this.row({ title: 'Show age countdown', desc: 'A live countdown on the home screen to the birthday you choose. Your date of birth stays on this device.',
@@ -230,7 +231,12 @@ class SettingsPanel {
       catch (err) { toastManager.info(err instanceof SpotifyError ? err.message : 'Could not connect to Spotify.') }
       this.rerender()
     })
-    r.querySelector('[data-act="spotify-off"]')?.addEventListener('click', () => { spotify.disconnect(); toastManager.info('Spotify disconnected.'); this.rerender() })
+    r.querySelector('[data-act="spotify-off"]')?.addEventListener('click', () => { spotify.disconnect(); toastManager.info('Signed out of Spotify.'); this.rerender() })
+    r.querySelector('[data-act="spotify-id"]')?.addEventListener('click', () => {
+      const v = (r.querySelector<HTMLInputElement>('#set-sp-id')?.value ?? '').trim()
+      if (v && !/^[a-f0-9]{32}$/i.test(v)) { toastManager.info('That does not look like a Spotify Client ID (32 letters and numbers).'); return }
+      setSpotifyClientId(v); toastManager.success(v ? 'Client ID saved.' : 'Client ID removed.'); this.rerender()
+    })
 
     r.querySelector('[data-act="tour"]')?.addEventListener('click', async () => {
       this.close(); const { openWelcome } = await import('@/components/Welcome/Welcome'); setTimeout(() => openWelcome(true), 260)

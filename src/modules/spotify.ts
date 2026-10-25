@@ -9,15 +9,23 @@ import { storageManager } from '@/utils/StorageManager'
  *   • Play / pause / skip need Spotify Premium (a Spotify rule); showing the song and liking it work for everyone.
  */
 
-const CLIENT_ID = ((import.meta.env.VITE_SPOTIFY_CLIENT_ID as string | undefined) ?? '').trim()
+const BUILD_CLIENT_ID = ((import.meta.env.VITE_SPOTIFY_CLIENT_ID as string | undefined) ?? '').trim()
 const KEY = 'scopiel_spotify'
+const KEY_CLIENT = 'scopiel_spotify_client_id'
 const API = 'https://api.spotify.com/v1'
 const SCOPES = [
   'user-read-currently-playing', 'user-read-playback-state', 'user-modify-playback-state',
-  'user-library-read', 'user-library-modify',
+  'user-library-read', 'user-library-modify', 'playlist-read-private', 'playlist-read-collaborative',
 ].join(' ')
 
-export const spotifyConfigured = (): boolean => CLIENT_ID !== '' && CLIENT_ID !== 'undefined'
+/** The Client ID baked into the build wins; otherwise the one pasted in Settings. */
+export const spotifyClientId = (): string => (BUILD_CLIENT_ID && BUILD_CLIENT_ID !== 'undefined' ? BUILD_CLIENT_ID : (storageManager.get<string>(KEY_CLIENT) ?? '').trim())
+export const spotifyClientIdFromBuild = (): boolean => BUILD_CLIENT_ID !== '' && BUILD_CLIENT_ID !== 'undefined'
+export const spotifyConfigured = (): boolean => spotifyClientId() !== ''
+export function setSpotifyClientId(id: string): void {
+  storageManager.set(KEY_CLIENT, id.trim())
+  window.dispatchEvent(new CustomEvent('scopiel:spotify-changed'))
+}
 export const spotifyRedirectUri = (): string => (typeof chrome !== 'undefined' && chrome.identity?.getRedirectURL ? chrome.identity.getRedirectURL() : '')
 
 interface Tokens { access: string; refresh: string; expiresAt: number }
@@ -26,6 +34,9 @@ export interface SpotifyTrack {
   id: string; uri: string; name: string; artists: string; album: string; art: string; url: string
   durationMs: number; isEpisode: boolean
 }
+export interface SpotifyPlaylist { id: string; uri: string; name: string; url: string; image: string; count: number | null; owner: string }
+export interface SpotifyLiked { id: string; uri: string; name: string; artists: string; image: string; url: string }
+
 export interface SpotifyState {
   connected: boolean
   track: SpotifyTrack | null
@@ -64,13 +75,13 @@ class SpotifyModule {
   // ─── Connect / disconnect ───────────────────────────────────────────────────
 
   async connect(): Promise<void> {
-    if (!spotifyConfigured()) throw new SpotifyError('other', 'Spotify is not set up in this build.')
+    if (!spotifyConfigured()) throw new SpotifyError('other', 'Add your Spotify Client ID in Settings first.')
     const verifier = randomString(96)
     const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)))
     const stateParam = randomString(16)
     const url = new URL('https://accounts.spotify.com/authorize')
     url.search = new URLSearchParams({
-      client_id: CLIENT_ID, response_type: 'code', redirect_uri: spotifyRedirectUri(),
+      client_id: spotifyClientId(), response_type: 'code', redirect_uri: spotifyRedirectUri(),
       code_challenge_method: 'S256', code_challenge: challenge, scope: SCOPES, state: stateParam,
     }).toString()
 
@@ -187,6 +198,45 @@ class SpotifyModule {
     }
   }
 
+  /** The user's playlists (needs the playlist scopes; older connections must reconnect). */
+  async playlists(): Promise<SpotifyPlaylist[]> {
+    const res = await this.api('/me/playlists?limit=30')
+    if (res.status === 401 || res.status === 403) throw new SpotifyError('scope', 'Reconnect Spotify to see your playlists.')
+    if (!res.ok) throw new SpotifyError('other', 'Could not load your playlists.')
+    const j = await res.json() as { items?: Array<{ id: string; uri: string; name: string; images?: Array<{ url: string }>; tracks?: { total?: number }; items?: { total?: number }; owner?: { display_name?: string }; external_urls?: { spotify?: string } } | null> }
+    return (j.items ?? []).filter((p): p is NonNullable<typeof p> => !!p).map(p => ({
+      id: p.id, uri: p.uri, name: p.name, image: p.images?.[p.images.length - 1]?.url ?? p.images?.[0]?.url ?? '',
+      count: p.tracks?.total ?? p.items?.total ?? null, owner: p.owner?.display_name ?? '',
+      url: p.external_urls?.spotify ?? `https://open.spotify.com/playlist/${p.id}`,
+    }))
+  }
+
+  /** The user's most recently liked songs. */
+  async liked(): Promise<SpotifyLiked[]> {
+    const res = await this.api('/me/tracks?limit=25')
+    if (res.status === 401 || res.status === 403) throw new SpotifyError('scope', 'Reconnect Spotify to see your Liked Songs.')
+    if (!res.ok) throw new SpotifyError('other', 'Liked Songs could not be loaded right now.')
+    const j = await res.json() as { items?: Array<{ track?: { id: string; uri: string; name: string; artists?: Array<{ name: string }>; album?: { images?: Array<{ url: string }> }; external_urls?: { spotify?: string } } | null }> }
+    return (j.items ?? []).map(i => i.track).filter((t): t is NonNullable<typeof t> => !!t).map(t => ({
+      id: t.id, uri: t.uri, name: t.name, artists: (t.artists ?? []).map(a => a.name).join(', '),
+      image: t.album?.images?.[t.album.images.length - 1]?.url ?? '', url: t.external_urls?.spotify ?? `https://open.spotify.com/track/${t.id}`,
+    }))
+  }
+
+  /** Start a playlist or a song. Needs Premium and an open Spotify device. */
+  async playItem(target: { contextUri?: string; uri?: string }): Promise<void> {
+    const body = target.contextUri ? { context_uri: target.contextUri } : { uris: [target.uri] }
+    let res: Response
+    try { res = await this.api('/me/player/play', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) }
+    catch (e) { if (e instanceof SpotifyError) throw e; throw new SpotifyError('network', 'Could not reach Spotify.') }
+    if (!res.ok && res.status !== 204) {
+      if (res.status === 403) throw new SpotifyError('premium', 'Playing from here needs Spotify Premium.')
+      if (res.status === 404) throw new SpotifyError('device', 'Open Spotify on a device first, then try again.')
+      throw new SpotifyError('other', 'Spotify could not start that right now.')
+    }
+    setTimeout(() => void this.poll(), 700)
+  }
+
   async control(action: SpotifyAction): Promise<void> {
     const map: Record<SpotifyAction, [string, string]> = {
       play: ['PUT', '/me/player/play'], pause: ['PUT', '/me/player/pause'],
@@ -247,7 +297,7 @@ class SpotifyModule {
     try {
       res = await fetch('https://accounts.spotify.com/api/token', {
         method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ client_id: CLIENT_ID, ...body }),
+        body: new URLSearchParams({ client_id: spotifyClientId(), ...body }),
       })
     } catch { throw new SpotifyError('network', 'Could not reach Spotify.') }
     if (!res.ok) throw new SpotifyError(res.status === 400 || res.status === 401 ? 'auth' : 'other', 'Spotify sign-in expired. Connect again.')
