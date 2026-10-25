@@ -1,5 +1,5 @@
 import { userPrefs } from '@/modules/userPrefs'
-import type { Prefs, DailyPool, PinStyle, PinLook } from '@/modules/userPrefs'
+import type { Prefs, DailyPool, PinStyle, PinLook, UiScale } from '@/modules/userPrefs'
 import { applyDailyWallpaper } from '@/modules/dailyWallpaper'
 import { AGE_UNITS, MAX_TARGET_AGE, MIN_TARGET_AGE, UNIT_LABEL, clampAge, currentAge, formatDate, parseBirth, remaining, targetDate } from '@/modules/ageCountdown'
 import type { AgeUnit } from '@/modules/ageCountdown'
@@ -95,6 +95,8 @@ class SettingsPanel {
     const acct = authModule.getUser()?.display_name?.split(' ')[0] ?? ''
 
     const appearance =
+      this.row({ title: 'Interface size', desc: 'How large everything looks. Compact fits more on screen; Large is the classic size.',
+        control: this.seg('uiScale', p.uiScale, [['0.8', 'Compact'], ['0.9', 'Medium'], ['1', 'Large']] as Array<[UiScale, string]>, 'Interface size') }) +
       this.row({ title: 'Clock format', desc: 'Show the time as 12-hour (3:45 PM) or 24-hour (15:45).',
         control: this.seg('clock24', p.clock24 ? '24' : '12', [['12', '12-hour'], ['24', '24-hour']], 'Clock format') }) +
       this.row({ title: 'Wallpaper of the day', desc: 'A new wallpaper each day, chosen for you. Your own pick stays until tomorrow.',
@@ -104,7 +106,7 @@ class SettingsPanel {
 
     const greeting =
       this.row({ title: 'Show my name', desc: 'Greet you by name under the clock.', control: this.toggle('showName', p.showName, 'Show my name') }) +
-      (p.showName ? this.row({ id: 'name', title: 'Name to show', desc: acct ? `Leave empty to use “${escapeHtml(acct)}” from your account.` : 'Leave empty and sign in to use your account name.',
+      (p.showName ? this.row({ id: 'name', title: 'Name to show', desc: acct ? `Leave empty to use “${escapeHtml(acct)}” from your account.` : 'Leave empty to show just the greeting.',
         control: `<input class="set-input" id="set-name" type="text" maxlength="24" value="${escapeHtml(p.greetingName)}" placeholder="${escapeHtml(acct || 'Your name')}" autocomplete="off" aria-label="Name to show" />` }) : '')
 
     const search =

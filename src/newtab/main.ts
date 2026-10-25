@@ -26,6 +26,13 @@ import { errorHandler, registerToastFn } from '@/utils/ErrorHandler'
 import { tooltipManager } from '@/utils/TooltipManager'
 import { logger } from '@/utils/Logger'
 import { App } from './App'
+import { userPrefs } from '@/modules/userPrefs'
+
+/** Interface size: boot.js applies it before first paint; this keeps it live when changed in Settings. */
+window.addEventListener('scopiel:prefs-changed', () => {
+  const v = parseFloat(userPrefs.get().uiScale)
+  document.documentElement.style.zoom = String(v >= 0.6 && v <= 1.2 ? v : 0.8)
+})
 
 async function bootstrap(): Promise<void> {
   performance.mark('scopiel:boot')

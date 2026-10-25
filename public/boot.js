@@ -10,6 +10,9 @@
       if (pal.secondary) d.style.setProperty('--color-accent-secondary', pal.secondary)
       if (pal.glow)      d.style.setProperty('--color-accent-glow', pal.glow)
     }
+    var prefs = JSON.parse(localStorage.getItem('scopiel_prefs') || 'null')
+    var scale = parseFloat(prefs && prefs.uiScale)
+    d.style.zoom = String(scale >= 0.6 && scale <= 1.2 ? scale : 0.8)      // interface size: compact (80%) unless the user chose otherwise
     var bg = localStorage.getItem('scopiel_boot_bg')
     if (bg) {
       d.style.background = bg

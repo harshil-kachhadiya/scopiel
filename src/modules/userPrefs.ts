@@ -12,8 +12,10 @@ import type { AgeUnit } from '@/modules/ageCountdown'
 export type DailyPool = 'all' | 'dark' | 'light'
 export type PinStyle = 'fan' | 'folder' | 'off'
 export type PinLook  = 'color' | 'glass'
+export type UiScale  = '0.8' | '0.9' | '1'
 
 export interface Prefs {
+  uiScale:        UiScale           // interface size: 0.8 compact (default), 0.9, 1 large
   clock24:        boolean       // 24-hour clock
   showName:       boolean       // show a name in the greeting
   greetingName:   string        // '' = use the account's first name
@@ -35,6 +37,7 @@ export interface Prefs {
 const KEY = 'scopiel_prefs'
 
 const DEFAULTS: Omit<Prefs, 'engineMenu'> = {
+  uiScale: '0.8',
   clock24: false,
   showName: true,
   greetingName: '',
