@@ -1,63 +1,74 @@
 import { Modal } from '@/components/Modal/Modal'
 
 type Row = { keys: string[]; label: string }
-type Group = { title: string; rows: Row[] }
+type Group = { title: string; rows: Row[]; wide?: boolean }
 
 const GROUPS: Group[] = [
   {
     title: 'Open',
     rows: [
-      { keys: ['N'],        label: 'Notes' },
-      { keys: ['T'],        label: 'Tasks' },
-      { keys: ['R'],        label: 'Pomodoro timer' },
-      { keys: ['H'],        label: 'Browsing history' },
-      { keys: ['/'],        label: 'Search bookmarks' },
+      { keys: ['N'],         label: 'Notes' },
+      { keys: ['T'],         label: 'Tasks' },
+      { keys: ['R'],         label: 'Pomodoro timer' },
+      { keys: ['H'],         label: 'Browsing history' },
+      { keys: ['/'],         label: 'Search bookmarks' },
       { keys: ['Ctrl', 'K'], label: 'Command palette — do anything' },
       { keys: ['Ctrl', ','], label: 'Settings' },
     ],
   },
   {
-    title: 'Focus',
+    title: 'Focus & timer',
     rows: [
-      { keys: ['F'],        label: 'Focus mode' },
-      { keys: ['P'],        label: 'Start / pause the timer' },
-      { keys: ['Esc'],      label: 'Close the open panel or exit focus mode' },
+      { keys: ['F'],   label: 'Focus mode' },
+      { keys: ['P'],   label: 'Start / pause the timer' },
+      { keys: ['Esc'], label: 'Close the open panel, dialog or focus mode' },
     ],
   },
   {
     title: 'Search',
     rows: [
-      { keys: ['Type'],     label: 'Start typing anywhere to search' },
-      { keys: ['Enter'],    label: 'Search (Ctrl + Enter opens in a new tab)' },
-      { keys: ['↑', '↓'],   label: 'Move through suggestions' },
+      { keys: ['Type'],            label: 'Start typing anywhere to search' },
+      { keys: ['Enter'],           label: 'Search' },
+      { keys: ['Ctrl', 'Enter'],   label: 'Search in a new tab' },
+      { keys: ['↑', '↓'],          label: 'Move through suggestions' },
     ],
   },
   {
-    title: 'Note colours',
+    title: 'Notes',
     rows: [
-      { keys: ['Alt', 'G / R / O / P / Y / U / K / C / W / B'], label: 'Text colour: green, red, orange, purple, yellow, blue, pink, cyan, white, black' },
-      { keys: ['Alt', 'Shift', 'letter'], label: 'Highlight in that colour (text turns black)' },
-      { keys: ['Alt', '0'],               label: 'Clear colour and highlight' },
-      { keys: ['Alt', 'X'],               label: 'Make text normal (no colour, bold, size…); no selection = whole note' },
+      { keys: ['Alt', 'letter'],               label: 'Text colour' },
+      { keys: ['Alt', 'Shift', 'letter'],     label: 'Highlight colour (text turns dark)' },
+      { keys: [], label: 'G green · R red · O orange · P purple · Y yellow · U blue · K pink · C cyan · W white · B black' },
+      { keys: ['Alt', '0'],                    label: 'Clear colour and highlight' },
+      { keys: ['Alt', 'X'],                    label: 'Make text normal — nothing selected = whole note' },
+      { keys: ['Ctrl', 'B / I / U'],          label: 'Bold, italic, underline' },
     ],
   },
   {
-    title: 'Mouse',
+    title: 'Mouse & touch',
     rows: [
-      { keys: ['Click left edge'],   label: 'Open notes' },
-      { keys: ['Click top right'],    label: 'Open tasks' },
-      { keys: ['Click bottom right'], label: 'Open timer' },
-      { keys: ['Click bottom edge'], label: 'Open history' },
+      { keys: ['Click left edge'],            label: 'Open notes' },
+      { keys: ['Click top right'],            label: 'Open tasks' },
+      { keys: ['Click bottom right'],         label: 'Open timer' },
+      { keys: ['Click bottom edge'],          label: 'Open history' },
+      { keys: ['Ctrl', 'hover search icon'],  label: 'Round search-engine menu' },
+      { keys: ['Ctrl', 'hover shortcuts'],    label: 'Most visited and recent sites' },
+      { keys: ['Drag a tile'],                label: 'Reorder shortcuts; drop on another to make a group' },
+      { keys: ['Right-click a tile'],         label: 'Edit, group or remove a shortcut' },
     ],
   },
   {
     title: 'Help',
     rows: [
-      { keys: ['?'],                label: 'Show this list' },
-      { keys: ['Ctrl', '.'],        label: 'Show this list (works from any field)' },
+      { keys: ['?'],         label: 'Show this list' },
+      { keys: ['Ctrl', '.'], label: 'Show this list (works from any field)' },
     ],
   },
 ]
+
+/** On a Mac the same keys are written with their Mac symbols. */
+const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform)
+const keyLabel = (k: string): string => (MAC ? k.replace(/^Ctrl$/, '⌘').replace(/^Alt$/, '⌥').replace(/^Shift$/, '⇧') : k)
 
 let current: Modal | null = null
 
@@ -66,13 +77,13 @@ export function openShortcuts(): void {
   const body = document.createElement('div')
   body.className = 'shortcuts'
   body.innerHTML = GROUPS.map(g => `
-    <section class="shortcuts__group">
+    <section class="shortcuts__group${g.wide ? ' shortcuts__group--wide' : ''}">
       <h4 class="shortcuts__title">${g.title}</h4>
       <ul class="shortcuts__list">
-        ${g.rows.map(r => `
+        ${g.rows.map(r => r.keys.length === 0 ? `<li class="shortcuts__hint">${r.label}</li>` : `
           <li class="shortcuts__row">
             <span class="shortcuts__label">${r.label}</span>
-            <span class="shortcuts__keys">${r.keys.map(k => `<kbd>${k}</kbd>`).join('<span class="shortcuts__plus">+</span>')}</span>
+            <span class="shortcuts__keys">${r.keys.map(k => `<kbd>${keyLabel(k)}</kbd>`).join('<span class="shortcuts__plus">+</span>')}</span>
           </li>`).join('')}
       </ul>
     </section>`).join('')

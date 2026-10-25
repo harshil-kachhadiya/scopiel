@@ -623,11 +623,25 @@ class NoteCard {
       if (mark) {
         document.execCommand('hiliteColor', false, color.mark)
         document.execCommand('foreColor', false, color.onMark)
+        enforce('backgroundColor', color.mark); enforce('color', color.onMark)
       } else {
         document.execCommand('foreColor', false, color.text)
+        enforce('color', color.text)
       }
       changed()
       return true
+    }
+    /** Links, code, bold etc. have their own colour rules, so a colour set only on an outer wrapper would not show on them. */
+    const enforce = (prop: 'color' | 'backgroundColor', value: string) => {
+      const sel = window.getSelection()
+      if (!sel || !sel.rangeCount) return
+      editor.querySelectorAll<HTMLElement>('a, code, mark, b, strong, i, em, u, s, strike, font').forEach(el => {
+        // only when every piece of text inside the element is selected (a half-selected link keeps its own colour)
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+        let n: Node | null, any = false, all = true
+        while ((n = walker.nextNode())) { any = true; if (!sel.containsNode(n, false)) { all = false; break } }
+        if (any && all) el.style[prop] = value
+      })
     }
     const clearPaint = () => {
       if (!selectionInEditor()) return
@@ -670,9 +684,11 @@ class NoteCard {
       if (!e.altKey || e.metaKey || (e.ctrlKey && !altGr)) return
       if (!this.overlay.isConnected) return
       if (!(editor.contains(document.activeElement) || selectionInEditor())) return   // only while writing in this note
-      if (e.code === 'KeyX' && !e.shiftKey) { e.preventDefault(); makeNormal(); return }
-      if (e.code === 'Digit0') { e.preventDefault(); clearPaint(); return }
-      const color = noteColorByCode(e.code)
+      // `code` is the physical key; fall back to the typed letter if the system leaves it empty (remote desktop, some IMEs)
+      const code = e.code && e.code !== 'Unidentified' ? e.code : (/^[a-z]$/i.test(e.key) ? `Key${e.key.toUpperCase()}` : e.key === '0' ? 'Digit0' : '')
+      if (code === 'KeyX' && !e.shiftKey) { e.preventDefault(); makeNormal(); return }
+      if (code === 'Digit0') { e.preventDefault(); clearPaint(); return }
+      const color = noteColorByCode(code)
       if (!color) return
       e.preventDefault()                                    // never type a special character or open a browser menu
       const mark = e.shiftKey

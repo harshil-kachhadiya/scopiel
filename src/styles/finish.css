@@ -409,3 +409,10 @@
 @media (max-width: 640px) { .shortcuts { grid-template-columns: minmax(0, 1fr); } }
 .modal--md:has(.shortcuts) { max-width: 640px; }
 .drawer--timer .pomodoro-widget { margin-top: 0; }
+
+/* Shortcuts popup: groups flow in two balanced columns */
+.shortcuts { display: block; column-count: 2; column-gap: var(--space-8); }
+.shortcuts__group { break-inside: avoid; margin-bottom: var(--space-6); }
+.shortcuts__group:last-child { grid-column: auto; }
+.shortcuts__hint { padding: 2px var(--space-3) 8px; font-size: 12px; line-height: 1.6; color: var(--color-text-muted); list-style: none; }
+@media (max-width: 640px) { .shortcuts { column-count: 1; } }

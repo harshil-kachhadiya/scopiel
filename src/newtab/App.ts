@@ -267,7 +267,11 @@ export class App {
       // Ctrl + .  → shortcut list, from anywhere (the Windows key itself is reserved by the OS)
       if ((e.ctrlKey || e.metaKey) && e.key === '.') { e.preventDefault(); openShortcuts(); return }
       if ((e.ctrlKey || e.metaKey) && e.key === ',') { e.preventDefault(); openSettings(); return }
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) return
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable) return
+      // Plain keys only: Ctrl/Cmd/Alt + a letter belongs to the browser (Ctrl+R reload, Ctrl+F find, Ctrl+P print...)
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
+      // A dialog is open (Settings, palette, group, tour...): letters must not open panels behind it
+      if (document.querySelector('.settings, .modal-overlay, .ql-folder-overlay, .cmdk, .welcome')) return
 
       switch (e.key.toLowerCase()) {
         case 'f':  e.preventDefault(); eventBus.emit('focus-mode:entered'); break
@@ -277,7 +281,6 @@ export class App {
         case 'h':  e.preventDefault(); this.togglePanel('history-panel', 'history-panel--open'); break
         case '/':  e.preventDefault(); this.bookmarkStrip?.openSearch(); break
         case '?':  e.preventDefault(); openShortcuts(); break
-        case 'm':  e.preventDefault(); this.soundPlayer?.toggleMute(); break
         case 'p':  e.preventDefault(); {
           const s = pomodoroModule.getState()
           if (s.status === 'running') pomodoroModule.pause()

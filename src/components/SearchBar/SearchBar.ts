@@ -255,7 +255,7 @@ export class SearchBar {
         const query = this.activeIdx >= 0
           ? this.suggestions[this.activeIdx]
           : input.value.trim()
-        if (query) this.navigate(query)
+        if (query) this.navigate(query, (e.ctrlKey || e.metaKey) ? true : undefined)
       } else if (e.key === 'Escape') {
         if (this.dropdown) {
           this.closeDropdown()
@@ -854,13 +854,13 @@ export class SearchBar {
 
   // ─── Navigation ─────────────────────────────────────────────────────────────
 
-  private navigate(query: string): void {
+  private navigate(query: string, newTab: boolean = this.openNew): void {
     this.closeDropdown()
     const url = this.engine.searchUrl + encodeURIComponent(query)
     // Clear the box first, so it is empty in this tab after the search opens (and when the user comes Back)
     const input = this.getInput()
     if (input) { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })) }
-    this.openNew ? window.open(url, '_blank') : (window.location.href = url)
+    newTab ? window.open(url, '_blank') : (window.location.href = url)
   }
 
   // ─── Global key handler ──────────────────────────────────────────────────────
