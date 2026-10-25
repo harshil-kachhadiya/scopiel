@@ -25,7 +25,6 @@ export interface Prefs {
   engineMenu:     EngineMenuStyle   // what a click on the engine icon opens
   pinStyle:       PinStyle          // how pinned notes are arranged on the home screen
   pinLook:        PinLook           // coloured cards or transparent glass
-  editShortcuts:  boolean           // show the edit pencil on shortcut tiles
   spotifyOn:      boolean           // use Spotify: show the Spotify card on the home screen
   ageOn:          boolean           // show the age countdown on the home screen
   birthDate:      string            // YYYY-MM-DD, '' = not set (stored on this device only)
@@ -46,7 +45,6 @@ const DEFAULTS: Omit<Prefs, 'engineMenu'> = {
   dailyPool: 'all',
   pinStyle: 'fan',
   pinLook: 'color',
-  editShortcuts: false,
   spotifyOn: false,
   ageOn: false,
   birthDate: '',

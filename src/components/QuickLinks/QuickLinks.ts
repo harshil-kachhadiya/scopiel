@@ -1,7 +1,6 @@
 import { storageManager } from '@/utils/StorageManager'
 import { toastManager } from '@/utils/ToastManager'
 import { icon } from '@/utils/icons'
-import { userPrefs } from '@/modules/userPrefs'
 import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
 import { ExternalLink, FolderOutput, Link2, Pencil, Plus, Trash2, Ungroup, X, FolderPlus, FolderOpen } from 'lucide'
 
@@ -88,15 +87,8 @@ export class QuickLinks {
     this.el = document.createElement('div')
     this.el.className = 'quick-links'
     this.el.setAttribute('aria-label', 'Quick links')
-    this.applyEditMode()
     this.render()
-    window.addEventListener('scopiel:prefs-changed', () => this.applyEditMode())
     window.addEventListener('scopiel:quicklinks-changed', () => { this.render(); if (this.folderId) this.renderFolder() })
-  }
-
-  /** The edit pencil on tiles only shows while Settings → Shortcuts → Edit mode is on. */
-  private applyEditMode(): void {
-    document.documentElement.toggleAttribute('data-edit-shortcuts', userPrefs.get().editShortcuts)
   }
 
   mount(target: HTMLElement): void { target.appendChild(this.el) }
@@ -162,7 +154,6 @@ export class QuickLinks {
 
       btn.addEventListener('click', () => { isGroup(link) ? this.openFolder(link.id) : void this.openLink(link) })
       btn.addEventListener('contextmenu', (e) => { e.preventDefault(); this.showCtxMenu(id, e.clientX, e.clientY) })
-      this.wireEdit(btn, id)
       this.wireDnd(btn, id, { allowMerge: true })
     })
 
@@ -179,7 +170,6 @@ export class QuickLinks {
               style="--ql-color:${escapeHtml(l.color)}">
         <span class="ql-card__tile">${faviconImg(l.url, l.title, 'ql-card__icon', 64)}</span>
         <span class="ql-card__label">${title}</span>
-        <span class="ql-card__edit" data-edit="${escapeHtml(l.id)}" role="button" aria-label="Edit ${title}" data-tooltip="Edit">${icon(Pencil, 13)}</span>
       </button>
     `
   }
@@ -194,18 +184,11 @@ export class QuickLinks {
               style="--ql-color:${escapeHtml(g.color)}">
         <span class="ql-card__tile ql-group__tile">${minis}</span>
         <span class="ql-card__label">${title}</span>
-        <span class="ql-card__edit" data-edit="${escapeHtml(g.id)}" role="button" aria-label="Rename ${title}" data-tooltip="Rename">${icon(Pencil, 13)}</span>
       </button>
     `
   }
 
   // ─── Edit ──────────────────────────────────────────────────────────────────
-
-  private wireEdit(btn: HTMLElement, id: string): void {
-    const pencil = btn.querySelector<HTMLElement>('[data-edit]')
-    pencil?.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); this.editLink(id) })
-    pencil?.setAttribute('draggable', 'false')
-  }
 
   private editLink(id: string): void {
     const links = getLinks()
@@ -396,7 +379,6 @@ export class QuickLinks {
       if (!link) return
       btn.addEventListener('click', () => void this.openLink(link))
       btn.addEventListener('contextmenu', (e) => { e.preventDefault(); this.showCtxMenu(id, e.clientX, e.clientY) })
-      this.wireEdit(btn, id)
       this.wireDnd(btn, id, { groupId: g.id, allowMerge: false })
     })
   }

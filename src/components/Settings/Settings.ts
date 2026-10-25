@@ -158,10 +158,6 @@ class SettingsPanel {
         <div class="age-preview" id="set-age-preview" aria-live="polite"></div>
       </div>` : '')
 
-    const shortcutsSec =
-      this.row({ title: 'Edit mode', desc: 'Show a pencil on each shortcut so you can change its name or address. Off keeps your tiles clean. You can still right-click a tile and choose Edit.',
-        control: this.toggle('editShortcuts', p.editShortcuts, 'Edit mode for shortcuts') })
-
     const gestures =
       this.row({ title: 'Click the page edges', desc: 'Left edge → Notes, right edge → Tasks (top) or Timer (bottom), bottom edge → History. Keys N, T, R and H keep working when this is off.',
         control: this.toggle('edgeZones', p.edgeZones, 'Click the page edges') }) +
@@ -190,7 +186,6 @@ class SettingsPanel {
           ${this.section(UserRound, 'Greeting', greeting)}
           ${this.section(Search, 'Search', search)}
           ${this.section(Pin, 'Pinned notes', pins)}
-          ${this.section(LayoutGrid, 'Shortcuts', shortcutsSec)}
           ${this.section(Hourglass, 'Age countdown', ageSection)}
           ${SPOTIFY_FEATURE ? this.section(AudioLines, 'Spotify', spotifySection) : ''}
           ${this.section(MousePointer2, 'Gestures', gestures)}
