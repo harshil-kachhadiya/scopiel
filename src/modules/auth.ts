@@ -1,3 +1,4 @@
+import { AUTH_ENABLED, DEFAULT_OTP_ENABLED } from '@/modules/featureFlags'
 import { supabase } from '@/lib/supabase'
 import { logger } from '@/utils/Logger'
 import { errorHandler } from '@/utils/ErrorHandler'
@@ -7,9 +8,10 @@ import { eventBus } from '@/utils/EventBus'
 import { authConfig } from '@/modules/authConfig'
 import type { User } from '@/types'
 
-const ADMIN_EMAIL         = import.meta.env.VITE_ADMIN_EMAIL         as string
+const ADMIN_EMAIL = AUTH_ENABLED ? (import.meta.env.VITE_ADMIN_EMAIL as string) : ''      // not compiled into the public package while accounts are off
 const GOOGLE_CLIENT_ID    = import.meta.env.VITE_GOOGLE_CLIENT_ID    as string
-const GOOGLE_CLIENT_SECRET = import.meta.env.VITE_GOOGLE_CLIENT_SECRET as string
+// Read only when sign-in is enabled, so the secret is not compiled into the public package while it is off
+const GOOGLE_CLIENT_SECRET = AUTH_ENABLED ? (import.meta.env.VITE_GOOGLE_CLIENT_SECRET as string) : ''
 const KEY_USER         = 'scopiel_user'
 const KEY_IS_ADMIN     = 'scopiel_is_admin'
 const KEY_SKIPPED      = 'scopiel_auth_skipped'
@@ -85,15 +87,17 @@ class AuthModule {
     const trimmed = token.trim()
 
     // ── .env bypass (no DB needed — for testing/development) ────────────────
-    const envOtp = import.meta.env.VITE_DEFAULT_OTP as string | undefined
-    if (envOtp && trimmed === envOtp) {
-      return this.verifyDefaultOtp(email)
-    }
+    if (DEFAULT_OTP_ENABLED) {
+      const envOtp = import.meta.env.VITE_DEFAULT_OTP as string | undefined
+      if (envOtp && trimmed === envOtp) {
+        return this.verifyDefaultOtp(email)
+      }
 
-    // ── DB-stored default OTP ────────────────────────────────────────────────
-    const settings = await authConfig.get()
-    if (settings.default_otp_enabled && trimmed === settings.default_otp_code.trim()) {
-      return this.verifyDefaultOtp(email)
+      // ── DB-stored default OTP ──────────────────────────────────────────────
+      const settings = await authConfig.get()
+      if (settings.default_otp_enabled && trimmed === settings.default_otp_code.trim()) {
+        return this.verifyDefaultOtp(email)
+      }
     }
 
     // ── Normal Supabase OTP verification ────────────────────────────────────
@@ -115,6 +119,7 @@ class AuthModule {
   // ─── Google OAuth (PKCE) ────────────────────────────────────────────────────
 
   async signInWithGoogle(): Promise<{ error: string | null }> {
+    if (!AUTH_ENABLED) return { error: 'Sign-in is not available in this version.' }
     try {
       if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID === 'undefined') {
         throw new Error('Google sign-in is not configured (missing Client ID).')

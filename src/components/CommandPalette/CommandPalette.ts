@@ -1,3 +1,4 @@
+import { AUTH_ENABLED } from '@/modules/featureFlags'
 import Fuse from 'fuse.js'
 import { wallpaperModule, PRESETS } from '@/modules/wallpaper'
 import { themeEngine } from '@/modules/themeEngine'
@@ -106,7 +107,7 @@ class CommandPalette {
     }
 
     // Account
-    cmds.push(authModule.isAuthenticated()
+    if (AUTH_ENABLED) cmds.push(authModule.isAuthenticated()
       ? { id: 'acct-out', title: 'Sign out', group: 'Account', node: LogOut, keywords: 'logout account', run: () => { void authModule.signOut() } }
       : { id: 'acct-in', title: 'Sign in', group: 'Account', node: LogIn, keywords: 'login account sync', run: async () => { const { AuthModal } = await import('@/components/AuthModal/AuthModal'); new AuthModal().show() } })
 
