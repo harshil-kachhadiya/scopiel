@@ -30,6 +30,7 @@ WHAT YOU GET
 • Command palette (Ctrl+K): open any panel, switch search engines, change wallpapers, start a timer, search your bookmarks or the web.
 • Quick links with real site icons you can drag, group like phone folders and edit, custom search engines, and a Ctrl-hover launchpad showing your most visited and recently visited sites.
 • A wallpaper library plus your own uploads (kept on your device), optional daily wallpaper, weather, an optional age countdown under the clock, and a first-run tour.
+• Back up everything to one file and restore it on any computer (Settings → Backup).
 • Settings for clock format, greeting name, search-menu style, edge-click gestures and more — every gesture can be switched off.
 
 PRIVATE BY DESIGN

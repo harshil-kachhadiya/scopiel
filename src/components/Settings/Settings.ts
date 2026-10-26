@@ -3,6 +3,8 @@ import type { Prefs, DailyPool, PinStyle, PinLook, UiScale } from '@/modules/use
 import { applyDailyWallpaper } from '@/modules/dailyWallpaper'
 import { AGE_UNITS, MAX_TARGET_AGE, MIN_TARGET_AGE, UNIT_LABEL, clampAge, currentAge, formatDate, parseBirth, remaining, targetDate } from '@/modules/ageCountdown'
 import type { AgeUnit } from '@/modules/ageCountdown'
+import { exportBackup, parseBackup, applyBackup, BackupError } from '@/modules/backup'
+import type { BackupFile, BackupPreview, ImportMode } from '@/modules/backup'
 import { SPOTIFY_FEATURE, spotify, spotifyClientId, spotifyClientIdFromBuild, setSpotifyClientId, spotifyRedirectUri, SpotifyError } from '@/modules/spotify'
 import { authModule } from '@/modules/auth'
 import { escapeHtml } from '@/utils/domHelpers'
@@ -10,7 +12,7 @@ import { toastManager } from '@/utils/ToastManager'
 import { icon } from '@/utils/icons'
 import {
   X, Clock, UserRound, Image as ImageIcon, MousePointer2, Search, Keyboard, Sparkles, RotateCcw, Command,
-  PanelLeft, LayoutGrid, CircleDot, Pin, Hourglass, Check, Minus, Plus, AudioLines,
+  PanelLeft, LayoutGrid, CircleDot, Pin, Hourglass, Check, Minus, Plus, AudioLines, Download, Upload, ArchiveRestore,
 } from 'lucide'
 
 /**
@@ -29,6 +31,7 @@ export function openSettings(): void {
 class SettingsPanel {
   private readonly root: HTMLElement
   private readonly opener = document.activeElement as HTMLElement | null
+  private pendingImport: { file: BackupFile; preview: BackupPreview; name: string; confirmReplace: boolean } | null = null
 
   constructor() {
     this.root = document.createElement('div')
@@ -160,6 +163,26 @@ class SettingsPanel {
         <div class="age-preview" id="set-age-preview" aria-live="polite"></div>
       </div>` : '')
 
+    const pi = this.pendingImport
+    const when = pi?.preview.exportedAt ? new Date(pi.preview.exportedAt).toLocaleString() : 'unknown date'
+    const plural = (n: number, w: string): string => `${n} ${w}${n === 1 ? '' : 's'}`
+    const backupSec =
+      this.row({ title: 'Export a backup', desc: 'Save your notes, tasks, shortcuts, search engines and settings to one file you can keep or move to another computer. Wallpapers you uploaded are not included.',
+        control: `<button type="button" class="set-btn" data-act="backup-export">${icon(Download, 16)}<span>Export</span></button>` }) +
+      this.row({ title: 'Import a backup', desc: 'Load a file made by Export. You choose whether to replace what you have or only add what is missing.',
+        control: `<button type="button" class="set-btn" data-act="backup-pick">${icon(Upload, 16)}<span>Import…</span></button><input type="file" id="set-import-file" accept=".json,application/json" hidden />` }) +
+      (pi ? `<div class="backup-box" role="group" aria-label="Import options">
+        <div class="backup-box__title">${icon(ArchiveRestore, 18)}<span>${escapeHtml(pi.name)}</span></div>
+        <p class="backup-box__text">Made ${escapeHtml(when)}${pi.preview.appVersion ? ` with SCOPIEL ${escapeHtml(pi.preview.appVersion)}` : ''}.<br>
+          Contains ${plural(pi.preview.notes, 'note')}, ${plural(pi.preview.folders, 'folder')}, ${plural(pi.preview.tasks, 'task')}, ${plural(pi.preview.shortcuts, 'shortcut')} and ${plural(pi.preview.engines, 'search engine')}${pi.preview.hasSettings ? ', plus your settings' : ''}.</p>
+        <div class="backup-box__actions">
+          <button type="button" class="set-btn set-btn--accent" data-act="import-merge">Add to what I have</button>
+          <button type="button" class="set-btn ${pi.confirmReplace ? 'set-btn--danger' : ''}" data-act="import-replace">${pi.confirmReplace ? 'Click again to replace everything' : 'Replace everything'}</button>
+          <button type="button" class="set-btn set-btn--quiet" data-act="import-cancel">Cancel</button>
+        </div>
+        <p class="backup-box__hint">Adding keeps your current settings and skips items you already have. Replacing overwrites your notes, tasks, shortcuts and settings. Export a backup first if you are not sure.</p>
+      </div>` : '')
+
     const gestures =
       this.row({ title: 'Click the page edges', desc: 'Left edge → Notes, right edge → Tasks (top) or Timer (bottom), bottom edge → History. Keys N, T, R and H keep working when this is off.',
         control: this.toggle('edgeZones', p.edgeZones, 'Click the page edges') }) +
@@ -188,6 +211,7 @@ class SettingsPanel {
           ${this.section(UserRound, 'Greeting', greeting)}
           ${this.section(Search, 'Search', search)}
           ${this.section(Pin, 'Pinned notes', pins)}
+          ${this.section(Download, 'Backup', backupSec)}
           ${this.section(Hourglass, 'Age countdown', ageSection)}
           ${SPOTIFY_FEATURE ? this.section(AudioLines, 'Spotify', spotifySection) : ''}
           ${this.section(MousePointer2, 'Gestures', gestures)}
@@ -225,6 +249,7 @@ class SettingsPanel {
     name?.addEventListener('input', () => userPrefs.set('greetingName', name.value.trim()))
 
     this.wireAge()
+    this.wireBackup()
 
     r.querySelector('[data-act="spotify-on"]')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget as HTMLButtonElement
@@ -251,6 +276,47 @@ class SettingsPanel {
     })
     r.querySelector('[data-act="reset"]')?.addEventListener('click', () => {
       userPrefs.reset(); this.rerender()
+    })
+  }
+
+  private wireBackup(): void {
+    const r = this.root
+    r.querySelector('[data-act="backup-export"]')?.addEventListener('click', async () => {
+      try { const name = await exportBackup(); toastManager.success(`Saved ${name}`) }
+      catch { toastManager.error('Could not create the backup.') }
+    })
+    const input = r.querySelector<HTMLInputElement>('#set-import-file')
+    r.querySelector('[data-act="backup-pick"]')?.addEventListener('click', () => input?.click())
+    input?.addEventListener('change', async () => {
+      const f = input.files?.[0]
+      input.value = ''
+      if (!f) return
+      try {
+        const { file, preview } = parseBackup(await f.text())
+        this.pendingImport = { file, preview, name: f.name, confirmReplace: false }
+        this.rerender()
+        r.querySelector('.backup-box')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      } catch (e) {
+        toastManager.error(e instanceof BackupError ? e.message : 'That file could not be read.')
+      }
+    })
+    r.querySelector('[data-act="import-cancel"]')?.addEventListener('click', () => { this.pendingImport = null; this.rerender() })
+    const run = async (mode: ImportMode) => {
+      const p = this.pendingImport
+      if (!p) return
+      try {
+        const { added } = await applyBackup(p.file, mode)
+        toastManager.success(mode === 'replace' ? 'Backup restored. Reloading…' : `Added ${added} item${added === 1 ? '' : 's'}. Reloading…`)
+        this.pendingImport = null
+        setTimeout(() => location.reload(), 900)
+      } catch { toastManager.error('The import failed. Nothing was changed that you could not undo with Export.') }
+    }
+    r.querySelector('[data-act="import-merge"]')?.addEventListener('click', () => void run('merge'))
+    r.querySelector('[data-act="import-replace"]')?.addEventListener('click', () => {
+      const p = this.pendingImport
+      if (!p) return
+      if (!p.confirmReplace) { p.confirmReplace = true; this.rerender(); return }
+      void run('replace')
     })
   }
 

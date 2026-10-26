@@ -70,3 +70,15 @@
 .note-paint[hidden] { display: none; }
 .note-paint i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.35), 0 0 0 2px rgba(0,0,0,.25); }
 .note-card__footer { gap: 12px; }
+
+/* Backup: import summary box */
+.backup-box { margin: 6px 0 14px; padding: 16px 18px; border-radius: 16px; background: color-mix(in srgb, var(--color-accent-primary) 10%, transparent); border: 1px solid color-mix(in srgb, var(--color-accent-primary) 30%, transparent); animation: rise-in 220ms var(--ease-out) both; }
+.backup-box__title { display: flex; align-items: center; gap: 10px; font: 650 14.5px var(--font-body); color: var(--color-text-primary); word-break: break-all; }
+.backup-box__title svg { flex: none; color: var(--color-accent-secondary); }
+.backup-box__text { margin: 8px 0 12px; font-size: 13.5px; line-height: 1.6; color: var(--color-text-secondary); }
+.backup-box__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.backup-box__hint { margin: 12px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--color-text-muted); }
+.set-btn--danger { background: var(--color-error); border-color: transparent; color: #fff; }
+.set-btn--danger:hover { background: var(--color-error); filter: brightness(1.08); }
+.backup-box .set-btn--accent { background: var(--color-accent-primary); color: var(--color-on-accent, #fff); }
+.backup-box .set-btn--accent:hover { filter: brightness(1.08); }
