@@ -8,8 +8,10 @@ const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string)
 
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
 
+// Accounts are switched off in the store build, which ships without these values. Never throw at import —
+// that would stop the whole new tab from loading. Placeholders keep the client constructible but unused.
 if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('[SCOPIEL] Missing Supabase env vars — fill in VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env')
+  console.warn('[SCOPIEL] Supabase env vars not set — accounts and sync are unavailable')
 }
 
 // Chrome extension service workers don't have localStorage.
@@ -44,8 +46,8 @@ const chromeStorageAdapter = {
 }
 
 export const supabase = createClient(
-  supabaseUrl,
-  supabaseAnonKey,
+  supabaseUrl || "https://placeholder.invalid",
+  supabaseAnonKey || "placeholder",
   {
     auth: {
       storage: chromeStorageAdapter,
