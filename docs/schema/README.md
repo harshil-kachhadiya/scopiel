@@ -5,7 +5,11 @@
 
 ---
 
-## File Order
+## Start here: `00_fresh_start.sql`
+
+**One file builds the whole database** (seven tables: `users`, `notes`, `note_folders`, `todos`, `custom_search_engines`, `user_data`, `app_settings`) with security rules and indexes. It first **deletes the old SCOPIEL tables**, so run it on a project you are happy to reset. The numbered files below are the old, longer schema and are **no longer needed** (the app does not use payments, subscriptions, error logs or the soft-delete helpers any more).
+
+## File Order (old schema, kept for reference)
 
 | File | Run When | Purpose |
 |------|----------|---------|

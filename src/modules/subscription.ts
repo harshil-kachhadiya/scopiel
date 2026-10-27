@@ -1,4 +1,4 @@
-import { ADMIN_ENABLED } from '@/modules/featureFlags'
+import { ADMIN_ENABLED, PAID_PLANS } from '@/modules/featureFlags'
 import { supabase } from '@/lib/supabase'
 import { storageManager } from '@/utils/StorageManager'
 import { eventBus } from '@/utils/EventBus'
@@ -21,6 +21,7 @@ class SubscriptionModule {
   private status: SubStatus | null = null
 
   async check(forceRefresh = false): Promise<SubStatus> {
+    if (!PAID_PLANS) return this.defaultFree()          // free for now: no subscriptions table is read
     // Admin bypass — always full access
     const userJson = storageManager.get<{ email: string; is_admin: boolean }>('scopiel_user')
     if (userJson?.is_admin || userJson?.email === ADMIN_EMAIL) {

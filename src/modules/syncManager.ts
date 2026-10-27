@@ -24,8 +24,21 @@ function rememberIds(kind: Kind, ids: Iterable<string>): void {
 const SYNC_KEYS = [
   'scopiel_quick_links', 'scopiel_prefs', 'scopiel_pomodoro_settings', 'scopiel_wallpaper', 'scopiel_saved_wallpapers',
   'scopiel_daily_wallpaper', 'scopiel_theme_mode', 'scopiel_pinned_note', 'scopiel_collapsed_folders',
-  'scopiel_pinned_bookmarks', 'scopiel_search_newtab', 'scopiel_engine_menu_style',
+  'scopiel_pinned_bookmarks', 'scopiel_search_newtab', 'scopiel_engine_menu_style', 'scopiel_pomodoro_log',
 ]
+
+/** The columns each table really has. Anything else on a local object (in-memory extras like `subtasks`) is left out. */
+const COLUMNS: Record<string, string[]> = {
+  notes:                 ['id', 'user_id', 'folder_id', 'title', 'content_html', 'position', 'created_at', 'updated_at'],
+  note_folders:          ['id', 'user_id', 'name', 'icon', 'position', 'created_at', 'updated_at'],
+  todos:                 ['id', 'user_id', 'parent_id', 'title', 'is_done', 'priority', 'tag_name', 'tag_color', 'due_date', 'created_at', 'updated_at'],
+  custom_search_engines: ['id', 'user_id', 'name', 'search_url', 'icon', 'position', 'created_at'],
+}
+function pickColumns(table: string, row: Record<string, unknown>): Record<string, unknown> {
+  const cols = COLUMNS[table]
+  if (!cols) return row
+  return Object.fromEntries(cols.filter(c => c in row).map(c => [c, row[c]]))
+}
 
 /** A wallpaper you uploaded only exists on this device, so that choice is not synced. */
 function syncable(key: string, value: unknown): boolean {
@@ -206,7 +219,7 @@ class SyncManager {
         try {
           if (entry.operation === 'upsert') {
             // Rows made before sign-in carry this device's local id; the account's rules only accept the real user id
-            const payload = 'user_id' in entry.payload ? { ...entry.payload, user_id: user.id } : entry.payload
+            const payload = pickColumns(entry.table, 'user_id' in entry.payload ? { ...entry.payload, user_id: user.id } : entry.payload)
             const { error } = await (supabase as any).from(entry.table).upsert(payload)
             if (error) throw error
           } else {
@@ -268,7 +281,7 @@ class SyncManager {
 
       const push = local.filter(f => { const r = remoteMap.get(f.id); return !r || f.updated_at > r.updated_at })
       if (push.length) {
-        const { error: e } = await (supabase as any).from('note_folders').upsert(push.map(f => ({ id: f.id, user_id: userId, name: f.name, icon: f.icon, position: f.position, updated_at: f.updated_at })))
+        const { error: e } = await (supabase as any).from('note_folders').upsert(push.map(f => pickColumns('note_folders', f)))
         if (e) throw e
       }
       let pulled = 0
@@ -320,7 +333,7 @@ class SyncManager {
       for (const local of localTodos) {
         const remote = remoteMap.get(local.id)
         if (!remote || local.updated_at > remote.updated_at) {
-          toUpsert.push({ ...local, user_id: userId })
+          toUpsert.push(pickColumns('todos', { ...local, user_id: userId }) as unknown as Todo)
         }
       }
 
@@ -385,7 +398,7 @@ class SyncManager {
         return !remote || local.updated_at > remote.updated_at
       })
       if (toUpsert.length) {
-        await (supabase as any).from('notes').upsert(toUpsert)
+        await (supabase as any).from('notes').upsert(toUpsert.map(n => pickColumns('notes', n as unknown as Record<string, unknown>)))
       }
 
       // Pull remote-newer notes to local

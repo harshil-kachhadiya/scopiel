@@ -2,7 +2,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 // Permanently deletes the signed-in user: the auth account and, through ON DELETE CASCADE, every row they own
-// (notes, folders, tasks, settings, search engines, subscriptions). Nothing is kept or hidden.
+// (notes, folders, tasks, settings, search engines). Nothing is kept or hidden.
 //   supabase functions deploy delete-account
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -26,7 +26,7 @@ serve(async (req: Request) => {
 
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
   // Belt and braces: remove the rows explicitly, then the account (the cascade would do it too)
-  for (const table of ['user_data', 'notes', 'note_folders', 'todos', 'custom_search_engines', 'user_settings', 'pomodoro_sessions', 'subscriptions', 'payments']) {
+  for (const table of ['user_data', 'notes', 'note_folders', 'todos', 'custom_search_engines']) {
     await admin.from(table).delete().eq('user_id', user.id)
   }
   const { error: delErr } = await admin.auth.admin.deleteUser(user.id)

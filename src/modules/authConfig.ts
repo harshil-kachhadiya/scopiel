@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase'
 import { storageManager } from '@/utils/StorageManager'
 import { logger } from '@/utils/Logger'
+import { ADMIN_ENABLED } from '@/modules/featureFlags'
 
 export interface AuthSettings {
   email_otp_enabled:   boolean
@@ -25,6 +26,8 @@ class AuthConfigModule {
   private cached: AuthSettings | null = null
 
   async get(): Promise<AuthSettings> {
+    // The sign-in options are fixed in the app now (no auth_settings table to read)
+    if (!ADMIN_ENABLED) return DEFAULTS
     // Return in-memory cache first
     if (this.cached) return this.cached
 
