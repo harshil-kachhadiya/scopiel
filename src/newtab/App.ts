@@ -1,6 +1,7 @@
 import { PinnedNote } from '@/components/PinnedNote/PinnedNote'
 import { AgeCountdown } from '@/components/AgeCountdown/AgeCountdown'
-import { AUTH_ENABLED, NAG_SIGN_IN } from '@/modules/featureFlags'
+import { AUTH_ENABLED } from '@/modules/featureFlags'
+import { AccessGate } from '@/components/AccessGate/AccessGate'
 import { SpotifyCard } from '@/components/SpotifyCard/SpotifyCard'
 import { SPOTIFY_FEATURE } from '@/modules/spotify'
 import { authModule } from '@/modules/auth'
@@ -254,11 +255,10 @@ export class App {
     tick()
   }
 
+  /** Signed out -> sign-in screen; trial over -> payment screen; trial ending -> notice. See AccessGate. */
   private async promptAuthIfNeeded(): Promise<void> {
-    if (!AUTH_ENABLED || !NAG_SIGN_IN) return
-    if (authModule.isAuthenticated() || authModule.hasSkipped()) return
-    const { AuthModal } = await import('@/components/AuthModal/AuthModal')
-    new AuthModal().show()
+    if (!AUTH_ENABLED) return
+    new AccessGate().start()
   }
 
   // ─── Keyboard shortcuts ─────────────────────────────────────────────────────

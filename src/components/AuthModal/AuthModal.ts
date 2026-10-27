@@ -23,15 +23,19 @@ export class AuthModal {
   private releaseTrap: (() => void) | null = null
   private resendTimer: number | null = null
   private pendingEmail = ''
+  private useCode = false                       // signing in with the admin access code instead of the emailed one
+  private readonly required: boolean           // true: the app cannot be used without signing in (no skip, no backdrop dismiss)
   private settings: AuthSettings = {
     email_otp_enabled:   true,
     google_enabled:      true,
     default_otp_enabled: false,
-    default_otp_code:    '000000',
+    default_otp_code:    '',
     updated_at:          '',
+    bypass_available:    false,
   }
 
-  constructor() {
+  constructor(opts: { required?: boolean } = {}) {
+    this.required = !!opts.required
     this.overlay = document.createElement('div')
     this.overlay.className = 'modal-overlay'
     this.overlay.setAttribute('role', 'dialog')
@@ -44,7 +48,7 @@ export class AuthModal {
     this.overlay.appendChild(this.panel)
 
     this.overlay.addEventListener('click', (e) => {
-      if (e.target === this.overlay) this.skipAndHide()
+      if (e.target === this.overlay && !this.required) this.skipAndHide()
     })
 
     eventBus.on('auth:signed-in', () => {
@@ -61,7 +65,7 @@ export class AuthModal {
     this.settings = await authConfig.get()
     this.renderEmail()
     document.body.appendChild(this.overlay)
-    this.releaseTrap = trapFocus(this.panel, () => this.skipAndHide())
+    this.releaseTrap = trapFocus(this.panel, () => { if (!this.required) this.skipAndHide() })
     requestAnimationFrame(() => this.overlay.classList.add('modal-overlay--visible'))
   }
 
@@ -78,6 +82,7 @@ export class AuthModal {
   }
 
   private skipAndHide(): void {
+    if (this.required) return
     authModule.setSkipped(true)
     this.hide()
   }
@@ -108,8 +113,8 @@ export class AuthModal {
           <span class="auth-modal__brand-name">SCOPIEL</span>
         </div>
 
-        <h2 class="auth-modal__title">Welcome back</h2>
-        <p class="auth-modal__subtitle">Sign in to sync your workspace across devices.</p>
+        <h2 class="auth-modal__title">Welcome to SCOPIEL</h2>
+        <p class="auth-modal__subtitle">Sign in to start. Your notes, tasks and settings stay in sync on every device.</p>
         <p class="auth-modal__perk">${icon(ShieldCheck, 14)}<span>Free 30-day trial &middot; No credit card</span></p>
 
         ${email_otp_enabled ? `
@@ -136,9 +141,17 @@ export class AuthModal {
           ${errorMarkup('google-error')}
         ` : ''}
 
-        <button class="auth-modal__skip" id="skip-btn">Continue without signing in ${icon(ArrowRight, 14)}</button>
+        ${this.settings.bypass_available ? `<button class="auth-modal__skip" id="code-link" type="button">Have an access code?</button>` : ''}
+        ${this.required ? '' : `<button class="auth-modal__skip" id="skip-btn">Continue without signing in ${icon(ArrowRight, 14)}</button>`}
       </div>
     `
+
+    this.panel.querySelector('#code-link')?.addEventListener('click', () => {
+      const mail = (this.panel.querySelector('#email-input') as HTMLInputElement | null)?.value.trim() ?? ''
+      const err = this.panel.querySelector('#email-error') as HTMLElement | null
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { if (err) { err.textContent = 'Enter your email first.'; err.hidden = false } return }
+      this.pendingEmail = mail; this.useCode = true; this.renderOtp()
+    })
 
     if (email_otp_enabled) {
       const form        = this.panel.querySelector('#otp-form') as HTMLFormElement
@@ -158,11 +171,6 @@ export class AuthModal {
         }
         errorEl.hidden = true
         this.pendingEmail = email
-
-        if (this.settings.default_otp_enabled) {
-          this.renderOtp()
-          return
-        }
 
         sendBtn.disabled = true
         sendBtn.classList.add('is-loading')
@@ -208,7 +216,7 @@ export class AuthModal {
       })
     }
 
-    this.panel.querySelector('#skip-btn')!.addEventListener('click', () => this.skipAndHide())
+    this.panel.querySelector('#skip-btn')?.addEventListener('click', () => this.skipAndHide())
   }
 
   // ─── Step 2: OTP ─────────────────────────────────────────────────────────
@@ -216,7 +224,7 @@ export class AuthModal {
   private renderOtp(): void {
     this.step = 'otp'
     this.clearResendTimer()
-    const isBypass = this.settings.default_otp_enabled
+    const isBypass = this.useCode
 
     this.panel.innerHTML = `
       <div class="auth-modal__body">
@@ -231,7 +239,7 @@ export class AuthModal {
         <h2 class="auth-modal__title">${isBypass ? 'Enter access code' : 'Check your inbox'}</h2>
         <p class="auth-modal__subtitle">
           ${isBypass
-            ? `Enter the bypass code to sign in.`
+            ? `Enter your access code for<br><strong>${escapeHtml(this.pendingEmail)}</strong>`
             : `We sent a 6-digit code to<br><strong>${escapeHtml(this.pendingEmail)}</strong>`
           }
         </p>
@@ -239,7 +247,7 @@ export class AuthModal {
         <form class="auth-modal__form" id="verify-form" novalidate>
           ${isBypass
             ? `<input class="input auth-modal__otp-input" type="text" id="otp-input"
-                      placeholder="bypass code" maxlength="20"
+                      placeholder="access code" maxlength="64"
                       autocomplete="one-time-code" aria-label="Access code" aria-describedby="otp-error" />`
             : `<div class="auth-otp-grid" id="otp-grid" role="group" aria-label="6-digit verification code">
                 ${Array.from({ length: 6 }, (_, i) => `
@@ -336,10 +344,10 @@ export class AuthModal {
       verifyBtn.classList.add('is-loading')
       verifyLbl.textContent = 'Verifying…'
 
-      const { error } = await authModule.verifyOtp(this.pendingEmail, token)
+      const { error } = isBypass ? await authModule.signInWithAccessCode(this.pendingEmail, token) : await authModule.verifyOtp(this.pendingEmail, token)
       verifying = false
       if (error) {
-        setError('Invalid or expired code. Try again.')
+        setError(isBypass ? 'That access code did not work.' : 'Invalid or expired code. Try again.')
         verifyBtn.disabled = false
         verifyBtn.classList.remove('is-loading')
         verifyLbl.textContent = 'Sign in'
@@ -354,6 +362,7 @@ export class AuthModal {
 
     this.panel.querySelector('#back-btn')?.addEventListener('click', () => {
       this.clearResendTimer()
+      this.useCode = false
       this.renderEmail()
     })
 

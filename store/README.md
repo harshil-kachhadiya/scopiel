@@ -58,7 +58,7 @@ Each upload needs a higher `version` in `manifest.json`.
 
 ## 5. Before you submit — things to know (honest checklist)
 
-> **Update (v1.60.0):** accounts and cloud sync are back on, done safely: Google sign-in now runs through Supabase's own provider (PKCE), so **no Google client secret is in the package**; the default OTP code and the Admin page stay off. Setup you must do in Supabase is in `docs/schema/06_user_data.sql` and the steps in the chat/notes: run the SQL, enable the Google provider with your client ID and secret, and add `https://<extension-id>.chromiumapp.org/` to Authentication → URL Configuration → Redirect URLs. Rows 4, 5 and 10 below no longer apply.
+> **Update (v1.64.0):** accounts, a 30-day free trial and Razorpay payments are on. Signing in is required; when the trial ends the app asks for payment. Admin settings (trial length, prices, access-code switch and key, free-access emails) live in Supabase tables created by `docs/schema/08_billing_admin.sql`. Google sign-in runs through Supabase (no client secret in the package). The access code is checked on the server and only works for emails on the free-access list. Rows 4, 5 and 10 below no longer apply. For store review give testers a free-access email or the access code in the reviewer instructions.
 
 
 These are the points most likely to cause a rejection or a policy question. I already fixed the first three in `manifest.json`.

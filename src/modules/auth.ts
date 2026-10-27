@@ -1,4 +1,4 @@
-import { AUTH_ENABLED, ADMIN_ENABLED, DEFAULT_OTP_ENABLED } from '@/modules/featureFlags'
+import { AUTH_ENABLED, ADMIN_ENABLED } from '@/modules/featureFlags'
 import { supabase } from '@/lib/supabase'
 import { logger } from '@/utils/Logger'
 import { errorHandler } from '@/utils/ErrorHandler'
@@ -84,19 +84,6 @@ class AuthModule {
     const trimmed = token.trim()
 
     // ── .env bypass (no DB needed — for testing/development) ────────────────
-    if (DEFAULT_OTP_ENABLED) {
-      const envOtp = import.meta.env.VITE_DEFAULT_OTP as string | undefined
-      if (envOtp && trimmed === envOtp) {
-        return this.verifyDefaultOtp(email)
-      }
-
-      // ── DB-stored default OTP ──────────────────────────────────────────────
-      const settings = await authConfig.get()
-      if (settings.default_otp_enabled && trimmed === settings.default_otp_code.trim()) {
-        return this.verifyDefaultOtp(email)
-      }
-    }
-
     // ── Normal Supabase OTP verification ────────────────────────────────────
     try {
       const { error } = await supabase.auth.verifyOtp({
@@ -109,6 +96,24 @@ class AuthModule {
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Invalid OTP'
       logger.error('Auth', 'verifyOtp failed', err)
+      return { error: msg }
+    }
+  }
+
+  // ─── Admin access code ──────────────────────────────────────────────────────
+  // Checked on the server: the switch must be on, the code must match, and the email must be on the admin's list.
+
+  async signInWithAccessCode(email: string, code: string): Promise<{ error: string | null }> {
+    try {
+      const { data, error } = await supabase.functions.invoke('bypass-signin', { body: { email, code } })
+      const token = (data as { token_hash?: string } | null)?.token_hash
+      if (error || !token) throw new Error('That access code did not work.')
+      const { error: vErr } = await supabase.auth.verifyOtp({ token_hash: token, type: 'magiclink' })
+      if (vErr) throw vErr
+      return { error: null }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Access code sign-in failed.'
+      logger.warn('Auth', 'signInWithAccessCode failed', err)
       return { error: msg }
     }
   }
@@ -175,40 +180,6 @@ class AuthModule {
   hasSkipped(): boolean          { return storageManager.get<boolean>(KEY_SKIPPED) ?? false }
 
   // ─── Private ────────────────────────────────────────────────────────────────
-
-  private async verifyDefaultOtp(email: string): Promise<{ error: string | null }> {
-    try {
-      const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string)
-        .replace(/\/(rest|auth)(\/v\d+)?\/?$/, '').replace(/\/$/, '')
-
-      const res = await fetch(`${supabaseUrl}/functions/v1/default-otp-signin`, {
-        method: 'POST',
-        headers: {
-          'Content-Type':  'application/json',
-          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-        },
-        body: JSON.stringify({ email, code: (await authConfig.get()).default_otp_code }),
-      })
-
-      const json = await res.json() as { token_hash?: string; error?: string }
-      if (!res.ok || !json.token_hash) {
-        throw new Error(json.error ?? 'Default OTP sign-in failed')
-      }
-
-      const { error } = await supabase.auth.verifyOtp({
-        token_hash: json.token_hash,
-        type: 'magiclink',
-      })
-      if (error) throw error
-
-      logger.info('Auth', `Default OTP used for: ${email}`)
-      return { error: null }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Default OTP failed'
-      logger.error('Auth', 'verifyDefaultOtp failed', err)
-      return { error: msg }
-    }
-  }
 
   private launchWebAuthFlow(url: string): Promise<string> {
     return new Promise((resolve, reject) => {

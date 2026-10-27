@@ -1,87 +1,53 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-const RAZORPAY_KEY_ID     = Deno.env.get('RAZORPAY_KEY_ID')!
-const RAZORPAY_KEY_SECRET = Deno.env.get('RAZORPAY_KEY_SECRET')!
-const SUPABASE_URL        = Deno.env.get('SUPABASE_URL')!
-const SUPABASE_SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-
-const PRICE_INR_PAISE: Record<string, number> = {
-  monthly: 34900,   // ₹349 in paise
-  annual:  249900,  // ₹2499 in paise
+// Creates a Razorpay payment link for the SIGNED-IN user (identified by their login token, never by what the browser claims).
+// Prices come from admin_settings.
+// Deploy:  supabase functions deploy create-order      secrets: RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
-
-const PLAN_LABELS: Record<string, string> = {
-  monthly: 'SCOPIEL Monthly Premium',
-  annual:  'SCOPIEL Annual Premium',
-}
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
 serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
-  try {
-    const { plan, userId, email } = await req.json() as {
-      plan: string; userId: string; email: string
-    }
+  const url = Deno.env.get('SUPABASE_URL')!
+  const token = (req.headers.get('Authorization') ?? '').replace('Bearer ', '')
+  const asUser = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: `Bearer ${token}` } } })
+  const { data: { user }, error: authErr } = await asUser.auth.getUser()
+  if (authErr || !user) return json({ error: 'Sign in first' }, 401)
 
-    if (!plan || !userId || !['monthly','annual'].includes(plan)) {
-      return json({ error: 'Invalid plan or userId' }, 400)
-    }
+  const { plan } = await req.json().catch(() => ({})) as { plan?: string }
+  if (plan !== 'monthly' && plan !== 'annual') return json({ error: 'Invalid plan' }, 400)
 
-    const amount = PRICE_INR_PAISE[plan]
-    if (!amount) return json({ error: 'Invalid plan' }, 400)
+  const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+  const { data: cfg } = await admin.from('admin_settings').select('price_monthly_inr, price_annual_inr').eq('id', 1).single()
+  const rupees = plan === 'monthly' ? cfg?.price_monthly_inr : cfg?.price_annual_inr
+  if (!rupees) return json({ error: 'Price not set' }, 500)
+  const amount = rupees * 100
 
-    // Create Razorpay Payment Link
-    const credentials = btoa(`${RAZORPAY_KEY_ID}:${RAZORPAY_KEY_SECRET}`)
-    const rzpRes = await fetch('https://api.razorpay.com/v1/payment_links', {
-      method:  'POST',
-      headers: {
-        'Authorization': `Basic ${credentials}`,
-        'Content-Type':  'application/json',
-      },
-      body: JSON.stringify({
-        amount,
-        currency:    'INR',
-        description: PLAN_LABELS[plan],
-        customer:    { email },
-        notify:      { email: true, sms: false },
-        notes:       { user_id: userId, plan },
-        reminder_enable: false,
-      }),
-    })
+  const keyId = Deno.env.get('RAZORPAY_KEY_ID'), keySecret = Deno.env.get('RAZORPAY_KEY_SECRET')
+  if (!keyId || !keySecret) return json({ error: 'Payments are not configured yet' }, 500)
 
-    if (!rzpRes.ok) {
-      const err = await rzpRes.json()
-      console.error('[create-order] Razorpay error:', err)
-      return json({ error: 'Payment provider error' }, 502)
-    }
-
-    const rzpData = await rzpRes.json() as { short_url: string; id: string }
-
-    // Log the pending order in Supabase
-    const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY)
-    await supabaseAdmin.from('payments').insert({
-      user_id:       userId,
-      gateway:       'razorpay',
-      gateway_txn_id: rzpData.id,
-      amount_cents:  amount,
-      currency:      'INR',
-      status:        'pending',
-      plan,
-    })
-
-    console.log(`[create-order] Payment link created: ${rzpData.short_url}`)
-    return json({ payment_link_url: rzpData.short_url, order_id: rzpData.id }, 200)
-
-  } catch (err) {
-    console.error('[create-order] Error:', err)
-    return json({ error: String(err) }, 500)
-  }
-})
-
-function json(body: unknown, status: number) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
+  const res = await fetch('https://api.razorpay.com/v1/payment_links', {
+    method: 'POST',
+    headers: { Authorization: `Basic ${btoa(`${keyId}:${keySecret}`)}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      amount, currency: 'INR',
+      description: plan === 'monthly' ? 'SCOPIEL Monthly' : 'SCOPIEL Annual',
+      customer: { email: user.email },
+      notify: { email: true, sms: false },
+      notes: { user_id: user.id, plan },
+      reminder_enable: false,
+    }),
   })
-}
+  if (!res.ok) { console.error('[create-order] Razorpay', await res.text()); return json({ error: 'Payment provider error' }, 502) }
+  const link = await res.json() as { id: string; short_url: string }
+
+  await admin.from('payments').insert({ user_id: user.id, gateway: 'razorpay', gateway_ref: link.id, plan, amount_paise: amount, currency: 'INR', status: 'pending' })
+  return json({ payment_link_url: link.short_url })
+})

@@ -9,6 +9,7 @@ export interface AuthSettings {
   default_otp_enabled: boolean
   default_otp_code:    string
   updated_at:          string
+  bypass_available:    boolean        // the admin switched the access code on (the code itself never reaches the app)
 }
 
 const CACHE_KEY = 'scopiel_auth_settings'
@@ -20,6 +21,7 @@ const DEFAULTS: AuthSettings = {
   default_otp_enabled: false,
   default_otp_code:    '000000',
   updated_at:          new Date().toISOString(),
+  bypass_available:    false,
 }
 
 class AuthConfigModule {
@@ -27,7 +29,14 @@ class AuthConfigModule {
 
   async get(): Promise<AuthSettings> {
     // The sign-in options are fixed in the app now (no auth_settings table to read)
-    if (!ADMIN_ENABLED) return DEFAULTS
+    if (!ADMIN_ENABLED) {
+      if (this.cached) return this.cached
+      let bypass = false
+      try { const { data } = await (supabase as any).rpc('bypass_available'); bypass = data === true } catch { /* offline: no access-code box */ }
+      this.cached = { ...DEFAULTS, bypass_available: bypass }
+      setTimeout(() => { this.cached = null }, CACHE_TTL)
+      return this.cached
+    }
     // Return in-memory cache first
     if (this.cached) return this.cached
 

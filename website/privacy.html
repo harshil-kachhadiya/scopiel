@@ -16,9 +16,9 @@
 
 <main class="doc"><div class="wrap"><article class="card">
 <h1>Privacy Policy</h1>
-<span class="pill">Last updated: 25 October 2026 &middot; Version 1.60.0</span>
-<p>This policy explains what the <strong>SCOPIEL</strong> Chrome extension (&ldquo;SCOPIEL&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) and the website <strong>scopiel.extention.in</strong> handle, why, and the choices you have. SCOPIEL works without an account and keeps your data on your own device. If you choose to sign in with Google, your notes, tasks, shortcuts and settings are also stored in your account so they follow you to your other computers.</p>
-<p><strong>In short:</strong> signing in is optional; we do not sell data, we show no ads, and we use no analytics or tracking. Your bookmarks, history and top sites are read <em>on your device</em> only, to show them to you, and are never uploaded.</p>
+<span class="pill">Last updated: 25 October 2026 &middot; Version 1.64.0</span>
+<p>This policy explains what the <strong>SCOPIEL</strong> Chrome extension (&ldquo;SCOPIEL&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) and the website <strong>scopiel.extention.in</strong> handle, why, and the choices you have. SCOPIEL uses an account (Google sign-in or an email code). Your notes, tasks, shortcuts and settings are kept on your device and also stored in your account so they follow you to your other computers.</p>
+<p><strong>In short:</strong> we do not sell data, we show no ads, and we use no analytics or tracking. Your bookmarks, history and top sites are read <em>on your device</em> only, to show them to you, and are never uploaded.</p>
 
 <h2>1. Who we are</h2>
 <p>SCOPIEL is developed and operated by Harshil Kachhadiya, India (the &ldquo;developer&rdquo;). Questions about this policy: <a href="mailto:support@scopiel.extention.in">support@scopiel.extention.in</a>.</p>
@@ -26,9 +26,10 @@
 <h2>2. Information SCOPIEL handles</h2>
 <div class="tablewrap"><table>
 <tr><th>Data</th><th>Why</th><th>Where it goes</th></tr>
-<tr><td><strong>Account details</strong>, only if you sign in with Google: your email address, name and profile picture</td><td>To sign you in, show your name and link your synced data to you</td><td>Google (sign-in) and our database provider, Supabase</td></tr>
-<tr><td><strong>Notes, tasks, note folders, shortcuts, custom search engines and settings</strong> you create</td><td>To provide the notes, to-do, shortcuts and personalisation features</td><td>Stored on your device. If you are signed in, also stored in your account at Supabase so they sync across your devices. If you never sign in, they stay on your device only</td></tr>
-<tr><td><strong>Date of birth and target age</strong>, only if you switch on the optional age countdown</td><td>To calculate the countdown shown on your home screen</td><td>Stored on your device. If you are signed in, it is synced with your other settings. Never shared with anyone else</td></tr>
+<tr><td><strong>Account details</strong>: your email address and, if you use Google, your name and profile picture</td><td>To sign you in, show your name and link your synced data to you</td><td>Google (sign-in) and our database provider, Supabase</td></tr>
+<tr><td><strong>Subscription and payment records</strong>: your trial dates, plan, paid-until date and, for each payment, the plan, amount, status and Razorpay payment-link reference</td><td>To run the free trial, unlock paid access and handle refunds and tax records</td><td>Supabase. Card, bank and UPI details are entered on Razorpay&rsquo;s page and never reach us</td></tr>
+<tr><td><strong>Notes, tasks, note folders, shortcuts, custom search engines and settings</strong> you create</td><td>To provide the notes, to-do, shortcuts and personalisation features</td><td>Stored on your device and in your account at Supabase so they sync across your devices</td></tr>
+<tr><td><strong>Date of birth and target age</strong>, only if you switch on the optional age countdown</td><td>To calculate the countdown shown on your home screen</td><td>Stored on your device and synced with your other settings. Never shared with anyone else</td></tr>
 <tr><td><strong>Bookmarks, browsing history and most-visited sites</strong></td><td>To show your bookmarks, the history panel, shortcut suggestions and the Ctrl-hover launchpad, and to let you search them</td><td><strong>Read on your device only.</strong> Never uploaded, shared or stored by us</td></tr>
 <tr><td><strong>Approximate location</strong> (latitude/longitude), only if you press &ldquo;Enable location&rdquo;</td><td>To show local weather and the city name</td><td>Sent directly from your browser to Open-Meteo (weather) and OpenStreetMap Nominatim (city name). Not sent to us</td></tr>
 <tr><td><strong>Search text</strong> you type in the search box</td><td>To show suggestions as you type</td><td>Sent directly to the suggestion service of your selected engine (for example Google or DuckDuckGo). Not sent to us. When you search, you are taken to that search engine</td></tr>
@@ -40,7 +41,7 @@
 <h2>3. How information is used</h2>
 <ul>
 <li>To provide and operate the features you use (new tab, notes, tasks, timer, shortcuts, weather, search).</li>
-<li>To authenticate you and sync your data across your devices when you sign in.</li>
+<li>To authenticate you, run your free trial and subscription, and sync your data across your devices.</li>
 <li>To show a notification when a Pomodoro session ends.</li>
 </ul>
 <p>We do not sell or rent data, do not transfer it to data brokers, and do not use it for advertising, creditworthiness or lending, or for anything unrelated to SCOPIEL&rsquo;s single purpose.</p>
@@ -49,7 +50,8 @@
 <p>These services receive a request from your browser only for the feature named, and each has its own privacy policy:</p>
 <ul>
 <li><strong>Google</strong> &mdash; sign-in (only if you choose it), search suggestions and site icons.</li>
-<li><strong>Supabase</strong> &mdash; authentication and the database that stores your account and synced data. Access is limited by row-level security so an account can read and change only its own rows.</li>
+<li><strong>Supabase</strong> &mdash; authentication and the database that stores your account, subscription and synced data. Access is limited by row-level security so an account can read and change only its own rows.</li>
+<li><strong>Razorpay</strong> &mdash; payment processing (UPI, cards, netbanking). It collects your payment details on its own page and tells us only whether the payment succeeded.</li>
 <li><strong>DuckDuckGo</strong> &mdash; search suggestions, only if you select that engine.</li>
 <li><strong>Open-Meteo and OpenStreetMap (Nominatim)</strong> &mdash; weather and city name, only when you enable location.</li>
 <li><strong>Unsplash and Wikimedia</strong> &mdash; hosting of built-in wallpaper images.</li>
@@ -63,8 +65,7 @@
 <ul>
 <li><strong>Control and export.</strong> You can edit or delete anything you created inside SCOPIEL, and export notes as .txt or .html.</li>
 <li><strong>Location is optional.</strong> It is requested only when you press &ldquo;Enable location&rdquo; and you can revoke it in Chrome&rsquo;s site settings.</li>
-<li><strong>Use it without an account.</strong> You can skip sign-in; your data then never leaves your device.</li>
-<li><strong>Delete.</strong> Removing the extension deletes its data from your browser. To delete your account, use <strong>Settings &rarr; Account &amp; sync &rarr; Delete account</strong>: your account and everything synced to it are permanently erased from our database straight away. Deleting a note or task also erases it from the database; we do not keep hidden or &ldquo;soft-deleted&rdquo; copies. You can also email <a href="mailto:support@scopiel.extention.in">support@scopiel.extention.in</a> and we will do it for you within 30 days.</li>
+<li><strong>Delete.</strong> Removing the extension deletes its data from your browser. To delete your account, use <strong>Settings &rarr; Account &amp; sync &rarr; Delete account</strong>: your account and everything synced to it are permanently erased from our database straight away. Deleting a note, folder, task or setting also erases it from the database; we do not keep hidden or &ldquo;soft-deleted&rdquo; copies. Payment records may be kept as required by tax and accounting law, but are removed with the account where the law allows. You can also email <a href="mailto:support@scopiel.extention.in">support@scopiel.extention.in</a> and we will do it for you within 30 days.</li>
 <li><strong>Your rights.</strong> Depending on where you live (for example under the EU/UK GDPR or India&rsquo;s Digital Personal Data Protection Act, 2023) you may have rights to access, correct, export or erase your data and to withdraw consent. Email us to exercise them.</li>
 </ul>
 

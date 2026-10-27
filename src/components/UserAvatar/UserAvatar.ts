@@ -1,4 +1,5 @@
 import { PAID_PLANS, ADMIN_ENABLED } from '@/modules/featureFlags'
+import { openPaywall } from '@/components/AccessGate/AccessGate'
 import { Crown, ExternalLink, Gift, Lock, LogIn, LogOut, ShieldCheck, Sparkles, Star } from 'lucide'
 import type { IconNode } from 'lucide'
 import { authModule } from '@/modules/auth'
@@ -77,7 +78,7 @@ export class UserAvatar {
 
       const sub = await subscriptionModule.check()
       let badgeIcon: IconNode = Lock
-      let badge = PAID_PLANS ? 'Free plan' : 'Synced'
+      let badge = 'Free plan'
       let tier = 'free'
       if (sub.isAdmin)                                   { badgeIcon = Crown; badge = 'Admin';   tier = 'admin' }
       else if (sub.isPremium && !sub.isTrialActive)      { badgeIcon = Star;  badge = 'Premium'; tier = 'premium' }
@@ -147,7 +148,7 @@ export class UserAvatar {
 
       dropdown.querySelector('#ua-upgrade')?.addEventListener('click', () => {
         close()
-        chrome.tabs.create({ url: chrome.runtime.getURL('src/payment/index.html') })
+        openPaywall()
       })
 
       dropdown.querySelector('#ua-admin')?.addEventListener('click', () => {

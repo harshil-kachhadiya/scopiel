@@ -39,33 +39,18 @@ class PaymentModule {
 
   async openRazorpay(plan: PlanId): Promise<void> {
     try {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) throw new Error('Sign in required to purchase')
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session?.user) throw new Error('Sign in required to pay')
 
-      const res = await fetch(`${SUPABASE_URL}/functions/v1/create-order`, {
-        method:  'POST',
-        headers: {
-          'Content-Type':  'application/json',
-          'Authorization': `Bearer ${ANON_KEY}`,
-        },
-        body: JSON.stringify({ plan, userId: user.id, email: user.email }),
-      })
+      // The server knows who you are from your login and uses the prices set by the admin
+      const { data, error } = await supabase.functions.invoke('create-order', { body: { plan } })
+      if (error) throw new Error((data as { error?: string } | null)?.error ?? 'Could not start the payment')
+      const url = (data as { payment_link_url?: string } | null)?.payment_link_url
+      if (!url) throw new Error('No payment link returned')
 
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({})) as { error?: string }
-        throw new Error(err.error ?? `Order creation failed (${res.status})`)
-      }
-
-      const { payment_link_url } = await res.json() as { payment_link_url: string }
-      if (!payment_link_url) throw new Error('No payment link returned')
-
-      // Open Razorpay hosted payment page in new tab
-      chrome.tabs.create({ url: payment_link_url })
+      if (typeof chrome !== 'undefined' && chrome.tabs?.create) chrome.tabs.create({ url }); else window.open(url, '_blank')
       logger.info('Payment', `Razorpay opened for ${plan}`)
-
-      // Store pending payment info — webhook will confirm
       storageManager.set('scopiel_pending_payment', { plan, startedAt: Date.now() })
-
     } catch (err) {
       errorHandler.handle(err, { module: 'Payment', action: 'openRazorpay' })
     }

@@ -19,6 +19,7 @@ import '@/styles/pinnedNote.css'
 import '@/styles/quicklinkGroups.css'
 import '@/styles/ageCountdown.css'
 import '@/styles/spotify.css'
+import '@/styles/access.css'
 
 import { storageManager } from '@/utils/StorageManager'
 import { toastManager } from '@/utils/ToastManager'

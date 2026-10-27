@@ -192,16 +192,22 @@ class SyncManager {
     if (!dirty.length) return
     const meta = this.meta()
     const rows = dirty.map(key => {
-      const value = storageManager.get<unknown>(key) ?? null
-      return syncable(key, value) ? { user_id: userId, key, value, updated_at: meta[key] ?? new Date().toISOString() } : null
+      const value = storageManager.get<unknown>(key)
+      return value !== undefined && value !== null && syncable(key, value) ? { user_id: userId, key, value, updated_at: meta[key] ?? new Date().toISOString() } : null
     }).filter((r): r is NonNullable<typeof r> => !!r)
+    // A setting you removed is removed from the database too (the row is deleted, not kept with an empty value)
+    const removed = dirty.filter(key => { const v = storageManager.get<unknown>(key); return v === undefined || v === null })
     try {
       if (rows.length) {
         const { error } = await (supabase as any).from('user_data').upsert(rows)
         if (error) throw error
       }
+      if (removed.length) {
+        const { error } = await (supabase as any).from('user_data').delete().eq('user_id', userId).in('key', removed)
+        if (error) throw error
+      }
       for (const r of rows) this.remember(r.key)
-      storageManager.set(KEY_DIRTY, dirty.filter(k => !rows.some(r => r.key === k) && syncable(k, storageManager.get(k)) ))
+      storageManager.set(KEY_DIRTY, dirty.filter(k => !rows.some(r => r.key === k) && !removed.includes(k) && syncable(k, storageManager.get(k)) ))
       storageManager.set(KEY_LAST_SYNC, new Date().toISOString())
     } catch (err) {
       this.fail('Saving settings (user_data)', err)
@@ -230,6 +236,9 @@ class SyncManager {
             else if (JSON.stringify(local) !== JSON.stringify(r.value)) { storageManager.set(key, r.value); applied++ }
             meta[key] = r.updated_at
             hashed.push(key)
+          } else if (!r && local !== undefined && localTs && !dirty.has(key)) {
+            // It was on the account before and is gone: removed on another device. Remove it here too.
+            storageManager.remove(key); delete meta[key]; applied++
           } else if (local !== undefined && syncable(key, local) && (!r || (localTs && localTs > r.updated_at))) {
             if (!localTs) meta[key] = new Date().toISOString()
             dirty.add(key)

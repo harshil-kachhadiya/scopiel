@@ -1,14 +1,12 @@
 /**
  * Feature switches. Everything stays in the code; flip a flag (and rebuild) to change it.
  *
- *   AUTH_ENABLED         accounts and cloud sync (Sign in with Google; notes, tasks, shortcuts, engines and settings sync to Supabase).
- *   NAG_SIGN_IN          pop the sign-in dialog on first run. Off: SCOPIEL works without an account and sign-in is one click away.
- *   PAID_PLANS           show Upgrade / trial badges and the payment page. Off while SCOPIEL is free.
- *   ADMIN_ENABLED        the owner's admin tools (the Admin page also needs `options_ui` back in manifest.json).
- *   DEFAULT_OTP_ENABLED  the shared "bypass" sign-in code. Leave off.
+ *   AUTH_ENABLED     accounts and cloud sync (Sign in with Google / email code).
+ *   PAID_PLANS       the free trial, the trial-ending notice and the payment screen (decided by the database: see docs/schema/08_billing_admin.sql).
+ *   ADMIN_ENABLED    the old in-app Admin page (off; admin settings now live in the database tables).
+ *
+ * Signing in is required to use the app; the trial and any payment are tied to the account.
  */
 export const AUTH_ENABLED = true
-export const NAG_SIGN_IN = false
-export const PAID_PLANS = false
+export const PAID_PLANS = true
 export const ADMIN_ENABLED = false
-export const DEFAULT_OTP_ENABLED = false

@@ -42,14 +42,14 @@ Shows a single desktop notification when a Pomodoro focus session or break ends 
 
 **identity**
 ```
-Used for the optional "Sign in with Google" (chrome.identity.launchWebAuthFlow) so users can sync their notes, tasks, shortcuts and settings across devices. Only basic profile information (email, name, picture) is requested. Sign-in is optional; the extension works fully without it.
+Used for "Sign in with Google" (chrome.identity.launchWebAuthFlow) so users can sync their notes, tasks, shortcuts and settings across devices. Only basic profile information (email, name, picture) is requested. Signing in is required to use the extension, so the free trial and any paid plan are tied to the user.
 ```
 
 ## Host permission justifications
 
 **https://*.supabase.co/***
 ```
-Backend for the optional account: authentication and storing the signed-in user's own notes, tasks, shortcuts and settings so they sync across devices. Only used after the user signs in; requests are protected by row-level security so a user can read and change only their own data.
+Backend for the user's account: authentication, the free-trial and subscription status, and storing the signed-in user's own notes, tasks, shortcuts and settings so they sync across devices. Requests are protected by row-level security so a user can read and change only their own data.
 ```
 
 **https://api.open-meteo.com/***
@@ -87,7 +87,7 @@ Tick **only** these categories under "What user data do you plan to collect from
 |---|---|---|
 | Personally identifiable information | **Yes** | Email, name and picture from the optional Google sign-in |
 | Health information | No | |
-| Financial and payment information | No | The extension has no payments |
+| Financial and payment information | **Yes** | Subscription status and a Razorpay payment reference, plan and amount for each payment. Card, bank and UPI details are entered on Razorpay's page and never reach us |
 | Authentication information | **Yes** | Session tokens for the optional account |
 | Personal communications | No | |
 | Location | **Yes** | Optional coordinates for weather, only on user action |
@@ -105,10 +105,14 @@ Tick **only** these categories under "What user data do you plan to collect from
 
 `https://scopiel.extention.in/privacy.html`
 
-## Test instructions for reviewers (Distribution → "Test instructions")
+## Test instructions for reviewers (Distribution -> "Test instructions")
 
 ```
-No account is needed: SCOPIEL works fully after install. Open a new tab to see the dashboard.
-Try: press Ctrl+K (command palette), press "?" (shortcuts), click the left screen edge for Notes, create a note and press the pin button to pin it to the home screen, open Settings with Ctrl+, .
-Sign-in with Google is optional and only needed for cloud sync.
+SCOPIEL needs a sign-in. Use this review account (free access, no payment needed):
+  email: <the email you add to the free_access_emails table>
+  access code: <your otp_bypass_code from admin_settings, with otp_bypass_enabled switched on>
+At the sign-in screen enter the email, click "Have an access code?", and type the code.
+Then open a new tab to see the dashboard. Try: Ctrl+K (command palette), "?" (shortcuts), click the left screen edge for Notes, Ctrl+, for Settings.
+A new real account gets a 30-day free trial; after it a payment screen (Razorpay) appears.
 ```
+
