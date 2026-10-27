@@ -210,20 +210,10 @@ class SyncManager {
             const { error } = await (supabase as any).from(entry.table).upsert(payload)
             if (error) throw error
           } else {
-            // Notes and note_folders: HARD DELETE (user explicitly deleted — no recovery)
-            // All other tables: soft delete (set deleted_at)
-            const hardDeleteTables = ['notes', 'note_folders']
-            if (hardDeleteTables.includes(entry.table)) {
-              const { error } = await (supabase as any)
-                .from(entry.table).delete().eq('id', (entry.payload as any).id)
-              if (error) throw error
-            } else {
-              const { error } = await (supabase as any)
-                .from(entry.table)
-                .update({ deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-                .eq('id', (entry.payload as any).id)
-              if (error) throw error
-            }
+            // Deletes are permanent: the row is removed from the database, not hidden or marked
+            const { error } = await (supabase as any)
+              .from(entry.table).delete().eq('id', (entry.payload as any).id)
+            if (error) throw error
           }
           if (entry.id) await storageManager.idbDelete('sync_queue', entry.id)
         } catch (err) {
@@ -254,7 +244,6 @@ class SyncManager {
       this.syncTodos(userId),
       this.syncNotes(userId),
       this.syncUserData(userId),
-      this.syncSettings(userId),
     ])
     return folders + results.reduce((n, r) => n + (r.status === 'fulfilled' && typeof r.value === 'number' ? r.value : 0), 0)
   }
@@ -420,34 +409,6 @@ class SyncManager {
       return pulled + removed
     } catch (err) {
       logger.error('Sync', 'Notes sync failed', err)
-      return 0
-    }
-  }
-
-  // ─── Settings sync ──────────────────────────────────────────────────────────
-
-  private async syncSettings(userId: string): Promise<number> {
-    try {
-      const localSettings = storageManager.get<Record<string, unknown>>('scopiel_settings') ?? {}
-      const localUpdated  = (localSettings.updated_at as string) ?? new Date(0).toISOString()
-
-      const { data: remote, error } = await (supabase as any)
-        .from('user_settings').select('*').eq('user_id', userId).single()
-
-      if (error && error.code !== 'PGRST116') throw error
-
-      if (!remote || localUpdated >= remote.updated_at) {
-        await (supabase as any).from('user_settings').upsert({
-          ...localSettings, user_id: userId, updated_at: new Date().toISOString(),
-        })
-      } else {
-        storageManager.set('scopiel_settings', remote)
-      }
-
-      logger.info('Sync', 'Settings synced')
-      return 0
-    } catch (err) {
-      logger.error('Sync', 'Settings sync failed', err)
       return 0
     }
   }

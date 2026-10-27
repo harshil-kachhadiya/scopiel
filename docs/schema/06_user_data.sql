@@ -26,8 +26,8 @@ CREATE POLICY "user_data_update" ON public.user_data FOR UPDATE USING (auth.uid(
 CREATE POLICY "user_data_delete" ON public.user_data FOR DELETE USING (auth.uid() = user_id);
 
 -- Folders: the app now also updates and pulls them
-DROP POLICY IF EXISTS "folders_update_own" ON public.note_folders;
-CREATE POLICY "folders_update_own" ON public.note_folders FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "folders_updaters_update_e_own" ON public.note_folders;
+CREATE POLICY "foldown" ON public.note_folders FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 
 -- Custom search engines: the app can now edit them
 DROP POLICY IF EXISTS "cse_update" ON public.custom_search_engines;

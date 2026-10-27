@@ -4,6 +4,7 @@ import { applyDailyWallpaper } from '@/modules/dailyWallpaper'
 import { AGE_UNITS, MAX_TARGET_AGE, MIN_TARGET_AGE, UNIT_LABEL, clampAge, currentAge, formatDate, parseBirth, remaining, targetDate } from '@/modules/ageCountdown'
 import type { AgeUnit } from '@/modules/ageCountdown'
 import { AUTH_ENABLED } from '@/modules/featureFlags'
+import { supabase } from '@/lib/supabase'
 import { syncManager } from '@/modules/syncManager'
 import { exportBackup, parseBackup, applyBackup, BackupError } from '@/modules/backup'
 import type { BackupFile, BackupPreview, ImportMode } from '@/modules/backup'
@@ -33,6 +34,7 @@ export function openSettings(): void {
 class SettingsPanel {
   private readonly root: HTMLElement
   private readonly opener = document.activeElement as HTMLElement | null
+  private confirmDelete = false
   private pendingImport: { file: BackupFile; preview: BackupPreview; name: string; confirmReplace: boolean } | null = null
 
   constructor() {
@@ -169,7 +171,9 @@ class SettingsPanel {
     const last = syncManager.getLastSync()
     const accountSec = user
       ? this.row({ title: user.display_name ? escapeHtml(user.display_name) : 'Signed in', desc: `${escapeHtml(user.email)}<br>Notes, tasks, shortcuts, search engines and settings sync to your account. ${last ? 'Last synced ' + escapeHtml(new Date(last).toLocaleString()) + '.' : 'Not synced yet.'}`,
-          control: `<div class="set-actions-inline"><button type="button" class="set-btn" data-act="sync-now">${icon(RotateCcw, 16)}<span>Sync now</span></button><button type="button" class="set-btn set-btn--quiet" data-act="sign-out">Sign out</button></div>` })
+          control: `<div class="set-actions-inline"><button type="button" class="set-btn" data-act="sync-now">${icon(RotateCcw, 16)}<span>Sync now</span></button><button type="button" class="set-btn set-btn--quiet" data-act="sign-out">Sign out</button></div>` }) +
+        this.row({ title: 'Delete my account', desc: 'Permanently erases your account and everything synced to it from our database. Nothing is kept. The copy on this device stays until you remove it.',
+          control: `<button type="button" class="set-btn ${this.confirmDelete ? 'set-btn--danger' : 'set-btn--quiet'}" data-act="delete-account">${this.confirmDelete ? 'Click again to delete for good' : 'Delete account…'}</button>` })
       : this.row({ title: 'Sync across devices', desc: 'Sign in with Google to keep your notes, tasks, shortcuts, search engines and settings on all your computers. SCOPIEL works fine without an account.',
           control: `<button type="button" class="set-btn set-btn--brand" data-act="sign-in">${icon(UserRound, 16)}<span>Sign in with Google</span></button>` })
 
@@ -270,6 +274,21 @@ class SettingsPanel {
       this.rerender()
     })
     r.querySelector('[data-act="sign-out"]')?.addEventListener('click', async () => { await authModule.signOut(); this.rerender() })
+    r.querySelector('[data-act="delete-account"]')?.addEventListener('click', async (e) => {
+      if (!this.confirmDelete) { this.confirmDelete = true; this.rerender(); return }
+      const btn = e.currentTarget as HTMLButtonElement
+      btn.disabled = true
+      try {
+        const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' })
+        if (error) throw error
+        await authModule.signOut()
+        toastManager.success('Your account and all synced data were deleted.')
+      } catch {
+        toastManager.error('Could not delete the account right now. Try again, or email support and we will do it.')
+      }
+      this.confirmDelete = false
+      this.rerender()
+    })
     r.querySelector('[data-act="sync-now"]')?.addEventListener('click', async (e) => {
       const user = authModule.getUser()
       if (!user) return
