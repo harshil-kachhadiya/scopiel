@@ -294,7 +294,7 @@ class SettingsPanel {
       if (!user) return
       const btn = e.currentTarget as HTMLButtonElement
       btn.disabled = true
-      const { pulled } = await syncManager.syncAll(user.id, 'manual')
+      const { pulled } = await syncManager.syncAll(user.id, 'manual', true)
       if (!pulled) toastManager.success('Everything is up to date.')
       btn.disabled = false
       this.rerender()

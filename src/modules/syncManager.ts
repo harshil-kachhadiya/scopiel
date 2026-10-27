@@ -10,6 +10,10 @@ const KEY_LAST_SYNC = 'scopiel_last_sync'
 const KEY_META      = 'scopiel_sync_meta'       // { storageKey: ISO time it last changed on this device }
 const KEY_DIRTY     = 'scopiel_sync_dirty'      // keys waiting to be pushed
 const KEY_USER      = 'scopiel_sync_user'
+const KEY_HASH      = 'scopiel_sync_hash'       // what each synced setting looked like when it was last pushed/pulled (so a write of the same value is not an edit)
+const KEY_RELOAD    = 'scopiel_sync_reloaded'   // when sync last reloaded the page
+const MIN_GAP_MS    = 5 * 60 * 1000             // an automatic sync at most this often (the browser re-announces the login on every tab focus)
+const RELOAD_GAP_MS = 10 * 60 * 1000            // and a refresh at most this often
 const KEY_KNOWN     = 'scopiel_sync_known'      // ids this device has seen on the account, per kind: lets us tell "deleted elsewhere" from "new here"
 
 type Kind = 'notes' | 'todos' | 'folders'
@@ -52,6 +56,7 @@ class SyncManager {
   private applying = false                  // true while remote values are being written locally (must not count as edits)
   private pushTimer: ReturnType<typeof setTimeout> | null = null
   private syncing  = false
+  private lastRun  = 0
 
   init(): void {
     window.addEventListener('online',  () => { this.online = true;  this.flush(); this.schedulePush() })
@@ -59,14 +64,15 @@ class SyncManager {
 
     // Every local change to a synced setting is stamped and pushed a moment later
     storageManager.onChange = (key) => this.markChanged(key)
-    eventBus.on('auth:signed-out', () => { storageManager.remove(KEY_META); storageManager.remove(KEY_DIRTY); storageManager.remove(KEY_KNOWN) })
+    eventBus.on('auth:signed-out', () => { storageManager.remove(KEY_META); storageManager.remove(KEY_DIRTY); storageManager.remove(KEY_KNOWN); storageManager.remove(KEY_HASH) })
 
     // Sync on auth sign-in
-    eventBus.on('auth:signed-in', async ({ user }) => { await this.syncAll(user.id, user.email) })
+    // The browser re-announces the login whenever the tab gets focus; only a different account is worth syncing at once
+    eventBus.on('auth:signed-in', async ({ user }) => { await this.syncAll(user.id, user.email, storageManager.get<string>(KEY_USER) !== user.id) })
 
     // The session may already have been restored before this started listening (the event would be missed)
     void supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) void this.syncAll(session.user.id, session.user.email ?? '')
+      if (session?.user) void this.syncAll(session.user.id, session.user.email ?? '', true)
     })
 
     logger.debug('Sync', `Initialized — online: ${this.online}`)
@@ -75,15 +81,17 @@ class SyncManager {
   // ─── Whole-account sync ─────────────────────────────────────────────────────
 
   /** Pull everything from the account, merge, push what is newer here. Reloads the page if remote data changed what you see. */
-  async syncAll(userId: string, label = ''): Promise<{ pulled: number }> {
+  async syncAll(userId: string, label = '', force = false): Promise<{ pulled: number }> {
     if (this.syncing) return { pulled: 0 }
+    if (!force && Date.now() - this.lastRun < MIN_GAP_MS) return { pulled: 0 }
+    this.lastRun = Date.now()
     this.syncing = true
     eventBus.emit('sync:started')
     let pulled = 0
     try {
       logger.info('Sync', `Starting sync ${label}`)
       // A different account than last time: start its change history clean so nothing is mistaken for a newer edit
-      if (storageManager.get<string>(KEY_USER) !== userId) { storageManager.remove(KEY_META); storageManager.remove(KEY_DIRTY); storageManager.remove(KEY_KNOWN); storageManager.set(KEY_USER, userId) }
+      if (storageManager.get<string>(KEY_USER) !== userId) { storageManager.remove(KEY_META); storageManager.remove(KEY_DIRTY); storageManager.remove(KEY_KNOWN); storageManager.remove(KEY_HASH); storageManager.set(KEY_USER, userId) }
       await this.flush()
       pulled = await this.pullAndMerge(userId)
       await this.flush()
@@ -95,14 +103,19 @@ class SyncManager {
     } finally {
       this.syncing = false
     }
-    if (pulled > 0) this.reloadSoon()
+    if (pulled > 0) this.reloadSoon(force)
     return { pulled }
   }
 
   getLastSync(): string | null { return storageManager.get<string>(KEY_LAST_SYNC) ?? null }
 
   /** What was just pulled is written to storage; the screen reads storage at start, so show it with one reload. */
-  private reloadSoon(): void {
+  private reloadSoon(force: boolean): void {
+    // Refresh to show what arrived, but never in a loop: at most once every few minutes (the data is saved either way and shows next time)
+    const last = Number(localStorage.getItem(KEY_RELOAD) ?? 0)
+    if (!force && Date.now() - last < RELOAD_GAP_MS) return
+    if (Date.now() - last < 15_000) return
+    localStorage.setItem(KEY_RELOAD, String(Date.now()))
     import('@/utils/ToastManager').then(m => m.toastManager.info('Updated from your account. Refreshing…')).catch(() => {})
     setTimeout(() => location.reload(), 900)
   }
@@ -111,8 +124,18 @@ class SyncManager {
 
   private meta(): Record<string, string> { return storageManager.get<Record<string, string>>(KEY_META) ?? {} }
 
+  private sig(key: string): string { return JSON.stringify(storageManager.get<unknown>(key) ?? null) }
+
+  private remember(key: string): void {
+    const h = storageManager.get<Record<string, string>>(KEY_HASH) ?? {}
+    h[key] = this.sig(key)
+    storageManager.set(KEY_HASH, h)
+  }
+
   private markChanged(key: string): void {
     if (this.applying || !SYNC_KEYS.includes(key)) return
+    // The app rewrites many settings at start-up with the same value. That is not an edit and must not look newer than the account's copy.
+    if ((storageManager.get<Record<string, string>>(KEY_HASH) ?? {})[key] === this.sig(key)) return
     const m = this.meta(); m[key] = new Date().toISOString(); storageManager.set(KEY_META, m)
     const dirty = new Set(storageManager.get<string[]>(KEY_DIRTY) ?? []); dirty.add(key); storageManager.set(KEY_DIRTY, [...dirty])
     this.schedulePush()
@@ -140,6 +163,7 @@ class SyncManager {
         const { error } = await (supabase as any).from('user_data').upsert(rows)
         if (error) throw error
       }
+      for (const r of rows) this.remember(r.key)
       storageManager.set(KEY_DIRTY, dirty.filter(k => !rows.some(r => r.key === k) && syncable(k, storageManager.get(k)) ))
       storageManager.set(KEY_LAST_SYNC, new Date().toISOString())
     } catch (err) {
@@ -157,6 +181,7 @@ class SyncManager {
       const dirty = new Set(storageManager.get<string[]>(KEY_DIRTY) ?? [])
       let applied = 0
 
+      const hashed: string[] = []
       this.applying = true
       try {
         for (const key of SYNC_KEYS) {
@@ -167,6 +192,7 @@ class SyncManager {
             if (r.value === null || r.value === undefined) { if (local !== undefined) { storageManager.remove(key); applied++ } }
             else if (JSON.stringify(local) !== JSON.stringify(r.value)) { storageManager.set(key, r.value); applied++ }
             meta[key] = r.updated_at
+            hashed.push(key)
           } else if (local !== undefined && syncable(key, local) && (!r || (localTs && localTs > r.updated_at))) {
             if (!localTs) meta[key] = new Date().toISOString()
             dirty.add(key)
@@ -175,6 +201,7 @@ class SyncManager {
       } finally {
         this.applying = false
       }
+      for (const k of hashed) this.remember(k)
       storageManager.set(KEY_META, meta)
       storageManager.set(KEY_DIRTY, [...dirty])
       await this.pushUserData()
