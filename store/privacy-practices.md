@@ -40,7 +40,17 @@ Schedules the end of a Pomodoro focus or break session (chrome.alarms) so the ti
 Shows a single desktop notification when a Pomodoro focus session or break ends (chrome.notifications.create), so the user knows when to take a break or return to work. No other notifications are sent.
 ```
 
+**identity**
+```
+Used for the optional "Sign in with Google" (chrome.identity.launchWebAuthFlow) so users can sync their notes, tasks, shortcuts and settings across devices. Only basic profile information (email, name, picture) is requested. Sign-in is optional; the extension works fully without it.
+```
+
 ## Host permission justifications
+
+**https://*.supabase.co/***
+```
+Backend for the optional account: authentication and storing the signed-in user's own notes, tasks, shortcuts and settings so they sync across devices. Only used after the user signs in; requests are protected by row-level security so a user can read and change only their own data.
+```
 
 **https://api.open-meteo.com/***
 ```
@@ -75,15 +85,15 @@ Tick **only** these categories under "What user data do you plan to collect from
 
 | Category | Tick? | Why |
 |---|---|---|
-| Personally identifiable information | No | No account; nothing identifying is collected |
+| Personally identifiable information | **Yes** | Email, name and picture from the optional Google sign-in |
 | Health information | No | |
 | Financial and payment information | No | The extension has no payments |
-| Authentication information | No | No sign-in |
+| Authentication information | **Yes** | Session tokens for the optional account |
 | Personal communications | No | |
 | Location | **Yes** | Optional coordinates for weather, only on user action |
 | Web history | **Yes** | Reads history, top sites and bookmarks locally (declared conservatively; not transmitted) |
 | User activity | No | No analytics, no click or keystroke tracking |
-| Website content | **Yes** | The text typed in the search box is sent to the chosen engine's suggestion service (Google or DuckDuckGo); notes and tasks stay on the device |
+| Website content | **Yes** | Notes, tasks and shortcuts synced to the account when signed in; text typed in the search box goes to the chosen engine's suggestion service |
 
 ## Certifications — tick all three
 
@@ -100,5 +110,5 @@ Tick **only** these categories under "What user data do you plan to collect from
 ```
 No account is needed: SCOPIEL works fully after install. Open a new tab to see the dashboard.
 Try: press Ctrl+K (command palette), press "?" (shortcuts), click the left screen edge for Notes, create a note and press the pin button to pin it to the home screen, open Settings with Ctrl+, .
-There is no sign-in.
+Sign-in with Google is optional and only needed for cloud sync.
 ```

@@ -3,6 +3,8 @@ import type { Prefs, DailyPool, PinStyle, PinLook, UiScale } from '@/modules/use
 import { applyDailyWallpaper } from '@/modules/dailyWallpaper'
 import { AGE_UNITS, MAX_TARGET_AGE, MIN_TARGET_AGE, UNIT_LABEL, clampAge, currentAge, formatDate, parseBirth, remaining, targetDate } from '@/modules/ageCountdown'
 import type { AgeUnit } from '@/modules/ageCountdown'
+import { AUTH_ENABLED } from '@/modules/featureFlags'
+import { syncManager } from '@/modules/syncManager'
 import { exportBackup, parseBackup, applyBackup, BackupError } from '@/modules/backup'
 import type { BackupFile, BackupPreview, ImportMode } from '@/modules/backup'
 import { SPOTIFY_FEATURE, spotify, spotifyClientId, spotifyClientIdFromBuild, setSpotifyClientId, spotifyRedirectUri, SpotifyError } from '@/modules/spotify'
@@ -163,6 +165,14 @@ class SettingsPanel {
         <div class="age-preview" id="set-age-preview" aria-live="polite"></div>
       </div>` : '')
 
+    const user = authModule.getUser()
+    const last = syncManager.getLastSync()
+    const accountSec = user
+      ? this.row({ title: user.display_name ? escapeHtml(user.display_name) : 'Signed in', desc: `${escapeHtml(user.email)}<br>Notes, tasks, shortcuts, search engines and settings sync to your account. ${last ? 'Last synced ' + escapeHtml(new Date(last).toLocaleString()) + '.' : 'Not synced yet.'}`,
+          control: `<div class="set-actions-inline"><button type="button" class="set-btn" data-act="sync-now">${icon(RotateCcw, 16)}<span>Sync now</span></button><button type="button" class="set-btn set-btn--quiet" data-act="sign-out">Sign out</button></div>` })
+      : this.row({ title: 'Sync across devices', desc: 'Sign in with Google to keep your notes, tasks, shortcuts, search engines and settings on all your computers. SCOPIEL works fine without an account.',
+          control: `<button type="button" class="set-btn set-btn--brand" data-act="sign-in">${icon(UserRound, 16)}<span>Sign in with Google</span></button>` })
+
     const pi = this.pendingImport
     const when = pi?.preview.exportedAt ? new Date(pi.preview.exportedAt).toLocaleString() : 'unknown date'
     const plural = (n: number, w: string): string => `${n} ${w}${n === 1 ? '' : 's'}`
@@ -211,6 +221,7 @@ class SettingsPanel {
           ${this.section(UserRound, 'Greeting', greeting)}
           ${this.section(Search, 'Search', search)}
           ${this.section(Pin, 'Pinned notes', pins)}
+          ${AUTH_ENABLED ? this.section(UserRound, 'Account & sync', accountSec) : ''}
           ${this.section(Download, 'Backup', backupSec)}
           ${this.section(Hourglass, 'Age countdown', ageSection)}
           ${SPOTIFY_FEATURE ? this.section(AudioLines, 'Spotify', spotifySection) : ''}
@@ -250,6 +261,25 @@ class SettingsPanel {
 
     this.wireAge()
     this.wireBackup()
+
+    r.querySelector('[data-act="sign-in"]')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget as HTMLButtonElement
+      btn.disabled = true
+      const { error } = await authModule.signInWithGoogle()
+      if (error) toastManager.error(error)
+      this.rerender()
+    })
+    r.querySelector('[data-act="sign-out"]')?.addEventListener('click', async () => { await authModule.signOut(); this.rerender() })
+    r.querySelector('[data-act="sync-now"]')?.addEventListener('click', async (e) => {
+      const user = authModule.getUser()
+      if (!user) return
+      const btn = e.currentTarget as HTMLButtonElement
+      btn.disabled = true
+      const { pulled } = await syncManager.syncAll(user.id, 'manual')
+      if (!pulled) toastManager.success('Everything is up to date.')
+      btn.disabled = false
+      this.rerender()
+    })
 
     r.querySelector('[data-act="spotify-on"]')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget as HTMLButtonElement

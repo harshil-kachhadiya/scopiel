@@ -82,3 +82,7 @@
 .set-btn--danger:hover { background: var(--color-error); filter: brightness(1.08); }
 .backup-box .set-btn--accent { background: var(--color-accent-primary); color: var(--color-on-accent, #fff); }
 .backup-box .set-btn--accent:hover { filter: brightness(1.08); }
+
+.set-actions-inline { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.set-btn--brand { background: var(--color-accent-primary); border-color: transparent; color: var(--color-on-accent, #fff); }
+.set-btn--brand:hover { filter: brightness(1.08); }

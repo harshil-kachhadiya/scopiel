@@ -30,11 +30,11 @@ WHAT YOU GET
 • Command palette (Ctrl+K): open any panel, switch search engines, change wallpapers, start a timer, search your bookmarks or the web.
 • Quick links with real site icons you can drag, group like phone folders and edit, custom search engines, and a Ctrl-hover launchpad showing your most visited and recently visited sites.
 • A wallpaper library plus your own uploads (kept on your device), optional daily wallpaper, weather, an optional age countdown under the clock, and a first-run tour.
-• Back up everything to one file and restore it on any computer (Settings → Backup).
+• Optional sync across devices with Google sign-in, plus backup and restore to a file (Settings → Account & sync / Backup).
 • Settings for clock format, greeting name, search-menu style, edge-click gestures and more — every gesture can be switched off.
 
 PRIVATE BY DESIGN
-• No account and no sign-in. Your notes, tasks and settings are stored on your device.
+• No account needed. Your notes, tasks and settings are stored on your device. Sign in with Google only if you want them synced across your computers.
 • Bookmarks, history and top sites are read on your device only, to show them to you. They are never uploaded.
 • No ads, no trackers, no analytics.
 • Location is used only if you press "Enable location", only for the weather.

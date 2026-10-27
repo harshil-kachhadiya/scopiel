@@ -85,8 +85,9 @@ class CustomEnginesModule {
         )
         if (error) throw error
         const known = new Set(local.map(r => r.id))
+        const sameEngine = new Set(local.map(r => `${r.name}|${r.search_url}`))      // each device seeds its own Google/ChatGPT
         const merged = [...local]
-        for (const row of (data as CustomEngineRow[])) if (!known.has(row.id)) merged.push(row)
+        for (const row of (data as CustomEngineRow[])) if (!known.has(row.id) && !sameEngine.has(`${row.name}|${row.search_url}`)) merged.push(row)
         if (merged.length !== local.length) this.writeLocal(merged)
         return merged.sort((a, b) => a.position - b.position).map(rowToEngine)
       }

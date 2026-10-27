@@ -1,11 +1,11 @@
-import { AUTH_ENABLED } from '@/modules/featureFlags'
+import { ADMIN_ENABLED } from '@/modules/featureFlags'
 import { supabase } from '@/lib/supabase'
 import { storageManager } from '@/utils/StorageManager'
 import { eventBus } from '@/utils/EventBus'
 import { logger } from '@/utils/Logger'
 import type { Subscription, PlanType } from '@/types'
 
-const ADMIN_EMAIL = AUTH_ENABLED ? (import.meta.env.VITE_ADMIN_EMAIL as string) : ''      // not compiled into the public package while accounts are off
+const ADMIN_EMAIL = ADMIN_ENABLED ? (import.meta.env.VITE_ADMIN_EMAIL as string) : ''      // not compiled into the public package
 const KEY_SUB       = 'scopiel_subscription'
 const CACHE_TTL     = 10 * 60 * 1000  // 10 minutes
 

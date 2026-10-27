@@ -1,4 +1,4 @@
-import { AUTH_ENABLED, DEFAULT_OTP_ENABLED } from '@/modules/featureFlags'
+import { AUTH_ENABLED, ADMIN_ENABLED, DEFAULT_OTP_ENABLED } from '@/modules/featureFlags'
 import { supabase } from '@/lib/supabase'
 import { logger } from '@/utils/Logger'
 import { errorHandler } from '@/utils/ErrorHandler'
@@ -8,10 +8,7 @@ import { eventBus } from '@/utils/EventBus'
 import { authConfig } from '@/modules/authConfig'
 import type { User } from '@/types'
 
-const ADMIN_EMAIL = AUTH_ENABLED ? (import.meta.env.VITE_ADMIN_EMAIL as string) : ''      // not compiled into the public package while accounts are off
-const GOOGLE_CLIENT_ID    = import.meta.env.VITE_GOOGLE_CLIENT_ID    as string
-// Read only when sign-in is enabled, so the secret is not compiled into the public package while it is off
-const GOOGLE_CLIENT_SECRET = AUTH_ENABLED ? (import.meta.env.VITE_GOOGLE_CLIENT_SECRET as string) : ''
+const ADMIN_EMAIL = ADMIN_ENABLED ? (import.meta.env.VITE_ADMIN_EMAIL as string) : ''      // not compiled into the public package
 const KEY_USER         = 'scopiel_user'
 const KEY_IS_ADMIN     = 'scopiel_is_admin'
 const KEY_SKIPPED      = 'scopiel_auth_skipped'
@@ -121,55 +118,22 @@ class AuthModule {
   async signInWithGoogle(): Promise<{ error: string | null }> {
     if (!AUTH_ENABLED) return { error: 'Sign-in is not available in this version.' }
     try {
-      if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID === 'undefined') {
-        throw new Error('Google sign-in is not configured (missing Client ID).')
-      }
-
-      const redirectUri   = `https://${chrome.runtime.id}.chromiumapp.org/`
-      const codeVerifier  = this.randomString(96)
-      const codeChallenge = await this.sha256Base64URL(codeVerifier)
-
-      const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth')
-      authUrl.searchParams.set('client_id',             GOOGLE_CLIENT_ID)
-      authUrl.searchParams.set('redirect_uri',          redirectUri)
-      authUrl.searchParams.set('response_type',         'code')
-      authUrl.searchParams.set('scope',                 'openid email profile')
-      authUrl.searchParams.set('code_challenge',        codeChallenge)
-      authUrl.searchParams.set('code_challenge_method', 'S256')
-      authUrl.searchParams.set('access_type',           'offline')
-      authUrl.searchParams.set('prompt',                'select_account')
-
-      const callbackUrl = await this.launchWebAuthFlow(authUrl.toString())
-      const code        = new URL(callbackUrl).searchParams.get('code')
-      if (!code) throw new Error('No authorization code returned from Google.')
-
-      const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          code,
-          client_id:     GOOGLE_CLIENT_ID,
-          client_secret: GOOGLE_CLIENT_SECRET,
-          redirect_uri:  redirectUri,
-          grant_type:    'authorization_code',
-          code_verifier: codeVerifier,
-        }),
+      if (typeof chrome === 'undefined' || !chrome.identity) throw new Error('Sign-in works inside the installed extension.')
+      // Supabase runs the Google sign-in itself (PKCE). The Google client secret lives only in the Supabase dashboard.
+      const redirectTo = chrome.identity.getRedirectURL()
+      const { data, error: startError } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } },
       })
+      if (startError || !data?.url) throw startError ?? new Error('Could not start Google sign-in.')
 
-      if (!tokenRes.ok) {
-        const e = await tokenRes.json().catch(() => ({})) as Record<string, string>
-        throw new Error(e.error_description ?? `Token exchange failed (${tokenRes.status})`)
-      }
+      const callback = new URL(await this.launchWebAuthFlow(data.url))
+      const code = callback.searchParams.get('code')
+      if (!code) throw new Error(callback.searchParams.get('error_description') ?? 'Google did not return a sign-in code.')
 
-      const tokens  = await tokenRes.json() as { id_token?: string }
-      const idToken = tokens.id_token
-      if (!idToken) throw new Error('Google did not return an ID token.')
-
-      const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: idToken })
+      const { error } = await supabase.auth.exchangeCodeForSession(code)
       if (error) throw error
-
       return { error: null }
-
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Google sign-in failed.'
       logger.error('Auth', 'signInWithGoogle failed', err)
@@ -257,17 +221,6 @@ class AuthModule {
         resolve(responseUrl)
       })
     })
-  }
-
-  private randomString(len: number): string {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~'
-    return [...crypto.getRandomValues(new Uint8Array(len))].map(b => chars[b % chars.length]).join('')
-  }
-
-  private async sha256Base64URL(text: string): Promise<string> {
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
-    return btoa(String.fromCharCode(...new Uint8Array(buf)))
-      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
   }
 
   private async hydrateUser(userId: string): Promise<void> {

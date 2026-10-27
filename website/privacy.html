@@ -16,9 +16,9 @@
 
 <main class="doc"><div class="wrap"><article class="card">
 <h1>Privacy Policy</h1>
-<span class="pill">Last updated: 25 October 2026 &middot; Version 1.55.0</span>
-<p>This policy explains what the <strong>SCOPIEL</strong> Chrome extension (&ldquo;SCOPIEL&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) and the website <strong>scopiel.extention.in</strong> handle, why, and the choices you have. SCOPIEL has no accounts: it keeps your data on your own device and sends information out only for the few features listed below.</p>
-<p><strong>In short:</strong> we do not collect your name or email, we do not sell data, we show no ads, and we use no analytics or tracking. Your bookmarks, history and top sites are read <em>on your device</em> only, to show them to you, and are never uploaded.</p>
+<span class="pill">Last updated: 25 October 2026 &middot; Version 1.60.0</span>
+<p>This policy explains what the <strong>SCOPIEL</strong> Chrome extension (&ldquo;SCOPIEL&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) and the website <strong>scopiel.extention.in</strong> handle, why, and the choices you have. SCOPIEL works without an account and keeps your data on your own device. If you choose to sign in with Google, your notes, tasks, shortcuts and settings are also stored in your account so they follow you to your other computers.</p>
+<p><strong>In short:</strong> signing in is optional; we do not sell data, we show no ads, and we use no analytics or tracking. Your bookmarks, history and top sites are read <em>on your device</em> only, to show them to you, and are never uploaded.</p>
 
 <h2>1. Who we are</h2>
 <p>SCOPIEL is developed and operated by Harshil Kachhadiya, India (the &ldquo;developer&rdquo;). Questions about this policy: <a href="mailto:support@scopiel.extention.in">support@scopiel.extention.in</a>.</p>
@@ -26,19 +26,21 @@
 <h2>2. Information SCOPIEL handles</h2>
 <div class="tablewrap"><table>
 <tr><th>Data</th><th>Why</th><th>Where it goes</th></tr>
-<tr><td><strong>Notes, tasks, shortcuts and settings</strong> you create</td><td>To provide the notes, to-do, shortcuts and personalisation features</td><td>Stored on your device only (browser storage). Never sent to us</td></tr>
-<tr><td><strong>Date of birth and target age</strong>, only if you switch on the optional age countdown</td><td>To calculate the countdown shown on your home screen</td><td>Stored on your device only. Never sent anywhere</td></tr>
+<tr><td><strong>Account details</strong>, only if you sign in with Google: your email address, name and profile picture</td><td>To sign you in, show your name and link your synced data to you</td><td>Google (sign-in) and our database provider, Supabase</td></tr>
+<tr><td><strong>Notes, tasks, note folders, shortcuts, custom search engines and settings</strong> you create</td><td>To provide the notes, to-do, shortcuts and personalisation features</td><td>Stored on your device. If you are signed in, also stored in your account at Supabase so they sync across your devices. If you never sign in, they stay on your device only</td></tr>
+<tr><td><strong>Date of birth and target age</strong>, only if you switch on the optional age countdown</td><td>To calculate the countdown shown on your home screen</td><td>Stored on your device. If you are signed in, it is synced with your other settings. Never shared with anyone else</td></tr>
 <tr><td><strong>Bookmarks, browsing history and most-visited sites</strong></td><td>To show your bookmarks, the history panel, shortcut suggestions and the Ctrl-hover launchpad, and to let you search them</td><td><strong>Read on your device only.</strong> Never uploaded, shared or stored by us</td></tr>
 <tr><td><strong>Approximate location</strong> (latitude/longitude), only if you press &ldquo;Enable location&rdquo;</td><td>To show local weather and the city name</td><td>Sent directly from your browser to Open-Meteo (weather) and OpenStreetMap Nominatim (city name). Not sent to us</td></tr>
 <tr><td><strong>Search text</strong> you type in the search box</td><td>To show suggestions as you type</td><td>Sent directly to the suggestion service of your selected engine (for example Google or DuckDuckGo). Not sent to us. When you search, you are taken to that search engine</td></tr>
 <tr><td><strong>Website addresses</strong> of your shortcuts</td><td>To show each site&rsquo;s icon</td><td>The icon request (the site&rsquo;s domain name) goes to Google&rsquo;s favicon service</td></tr>
 <tr><td><strong>Wallpaper images</strong></td><td>To display built-in wallpapers</td><td>Loaded from Unsplash and Wikimedia, which receive your IP address as with any image request. Wallpapers you upload yourself stay on your device</td></tr>
 </table></div>
-<p>We do not use analytics, advertising or tracking tools in the extension, and we do not operate a server that receives your personal data.</p>
+<p>We do not use analytics, advertising or tracking tools in the extension. Wallpapers you upload yourself are not synced; they stay on the device you added them to.</p>
 
 <h2>3. How information is used</h2>
 <ul>
 <li>To provide and operate the features you use (new tab, notes, tasks, timer, shortcuts, weather, search).</li>
+<li>To authenticate you and sync your data across your devices when you sign in.</li>
 <li>To show a notification when a Pomodoro session ends.</li>
 </ul>
 <p>We do not sell or rent data, do not transfer it to data brokers, and do not use it for advertising, creditworthiness or lending, or for anything unrelated to SCOPIEL&rsquo;s single purpose.</p>
@@ -46,32 +48,34 @@
 <h2>4. Third-party services</h2>
 <p>These services receive a request from your browser only for the feature named, and each has its own privacy policy:</p>
 <ul>
-<li><strong>Google</strong> &mdash; search suggestions and site icons.</li>
+<li><strong>Google</strong> &mdash; sign-in (only if you choose it), search suggestions and site icons.</li>
+<li><strong>Supabase</strong> &mdash; authentication and the database that stores your account and synced data. Access is limited by row-level security so an account can read and change only its own rows.</li>
 <li><strong>DuckDuckGo</strong> &mdash; search suggestions, only if you select that engine.</li>
 <li><strong>Open-Meteo and OpenStreetMap (Nominatim)</strong> &mdash; weather and city name, only when you enable location.</li>
 <li><strong>Unsplash and Wikimedia</strong> &mdash; hosting of built-in wallpaper images.</li>
 </ul>
-<p>We may also disclose information if required by law, though we hold no personal data about you.</p>
+<p>We may also disclose information if required by law or to protect rights, safety and the security of the service.</p>
 
 <h2>5. Storage and security</h2>
-<p>Your data stays in your browser&rsquo;s storage on your device. Requests to the services above use HTTPS. Because we do not hold your data, it is protected by your own device and Chrome profile security.</p>
+<p>Data on your device is protected by your own device and Chrome profile security. Data synced to your account is sent over HTTPS and stored with row-level security. No system is perfectly secure, but we take reasonable measures to protect it. Account data is kept while your account is active; payment-related records, if we ever sell anything, may be kept as tax law requires.</p>
 
 <h2>6. Your choices and rights</h2>
 <ul>
 <li><strong>Control and export.</strong> You can edit or delete anything you created inside SCOPIEL, and export notes as .txt or .html.</li>
 <li><strong>Location is optional.</strong> It is requested only when you press &ldquo;Enable location&rdquo; and you can revoke it in Chrome&rsquo;s site settings.</li>
-<li><strong>Delete everything.</strong> Removing the extension deletes its data from your browser. We hold no copy.</li>
-<li><strong>Your rights.</strong> Depending on where you live (for example under the EU/UK GDPR or India&rsquo;s Digital Personal Data Protection Act, 2023) you may have rights over personal data. Since we hold none about you, there is nothing for us to access or erase, but you can email us any question.</li>
+<li><strong>Use it without an account.</strong> You can skip sign-in; your data then never leaves your device.</li>
+<li><strong>Delete.</strong> Removing the extension deletes its data from your browser. To delete your account and everything synced to it, email <a href="mailto:support@scopiel.extention.in">support@scopiel.extention.in</a> from your account email and we will act within 30 days.</li>
+<li><strong>Your rights.</strong> Depending on where you live (for example under the EU/UK GDPR or India&rsquo;s Digital Personal Data Protection Act, 2023) you may have rights to access, correct, export or erase your data and to withdraw consent. Email us to exercise them.</li>
 </ul>
 
 <h2>7. Children</h2>
-<p>SCOPIEL is not directed to children under 13 (or the minimum age in your country) and does not collect personal data from anyone.</p>
+<p>SCOPIEL is not directed to children under 13 (or the minimum age in your country), and we do not knowingly collect their personal data. If you believe a child has given us data, contact us and we will delete it.</p>
 
 <h2>8. Chrome Web Store User Data Policy</h2>
 <p>SCOPIEL&rsquo;s use of information obtained through Chrome APIs adheres to the <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use" rel="noopener">Chrome Web Store User Data Policy</a>, including its Limited Use requirements.</p>
 
 <h2>9. Changes to this policy</h2>
-<p>We may update this policy as the product changes. The date above shows the latest revision. If we add accounts, cloud sync or paid plans later, we will update this policy and tell you in the extension before they take effect.</p>
+<p>We may update this policy as the product changes. The date above shows the latest revision. If we add paid plans or new kinds of data later, we will update this policy and tell you in the extension before they take effect.</p>
 
 <h2>10. Contact</h2>
 <p>Email <a href="mailto:support@scopiel.extention.in">support@scopiel.extention.in</a> &middot; Website: <a href="https://scopiel.extention.in">scopiel.extention.in</a></p>

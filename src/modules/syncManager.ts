@@ -7,24 +7,170 @@ import { notesModule } from '@/modules/notes'
 import type { Todo, SyncQueueEntry } from '@/types'
 
 const KEY_LAST_SYNC = 'scopiel_last_sync'
+const KEY_META      = 'scopiel_sync_meta'       // { storageKey: ISO time it last changed on this device }
+const KEY_DIRTY     = 'scopiel_sync_dirty'      // keys waiting to be pushed
+const KEY_USER      = 'scopiel_sync_user'
+const KEY_KNOWN     = 'scopiel_sync_known'      // ids this device has seen on the account, per kind: lets us tell "deleted elsewhere" from "new here"
+
+type Kind = 'notes' | 'todos' | 'folders'
+const knownIds = (kind: Kind): Set<string> => new Set((storageManager.get<Record<Kind, string[]>>(KEY_KNOWN) ?? { notes: [], todos: [], folders: [] })[kind] ?? [])
+function rememberIds(kind: Kind, ids: Iterable<string>): void {
+  const all = storageManager.get<Record<Kind, string[]>>(KEY_KNOWN) ?? { notes: [], todos: [], folders: [] }
+  all[kind] = [...new Set(ids)]
+  storageManager.set(KEY_KNOWN, all)
+}
+
+/** Settings that follow the account (one row each in user_data). Per-device things (active note, engine ids) are not here. */
+const SYNC_KEYS = [
+  'scopiel_quick_links', 'scopiel_prefs', 'scopiel_pomodoro_settings', 'scopiel_wallpaper', 'scopiel_saved_wallpapers',
+  'scopiel_daily_wallpaper', 'scopiel_theme_mode', 'scopiel_pinned_note', 'scopiel_collapsed_folders',
+  'scopiel_pinned_bookmarks', 'scopiel_search_newtab', 'scopiel_engine_menu_style',
+]
+
+/** A wallpaper you uploaded only exists on this device, so that choice is not synced. */
+function syncable(key: string, value: unknown): boolean {
+  if (key === 'scopiel_wallpaper' && value && typeof value === 'object' && (value as { type?: string }).type === 'custom') return false
+  return true
+}
 
 class SyncManager {
   private flushing = false
   private online   = navigator.onLine
+  private applying = false                  // true while remote values are being written locally (must not count as edits)
+  private pushTimer: ReturnType<typeof setTimeout> | null = null
+  private syncing  = false
 
   init(): void {
-    window.addEventListener('online',  () => { this.online = true;  this.flush() })
+    window.addEventListener('online',  () => { this.online = true;  this.flush(); this.schedulePush() })
     window.addEventListener('offline', () => { this.online = false })
 
+    // Every local change to a synced setting is stamped and pushed a moment later
+    storageManager.onChange = (key) => this.markChanged(key)
+    eventBus.on('auth:signed-out', () => { storageManager.remove(KEY_META); storageManager.remove(KEY_DIRTY); storageManager.remove(KEY_KNOWN) })
+
     // Sync on auth sign-in
-    eventBus.on('auth:signed-in', async ({ user }) => {
-      logger.info('Sync', `Auth sign-in — starting sync for ${user.email}`)
-      await this.pullAndMerge(user.id)
-      await this.flush()
-      eventBus.emit('sync:completed')
+    eventBus.on('auth:signed-in', async ({ user }) => { await this.syncAll(user.id, user.email) })
+
+    // The session may already have been restored before this started listening (the event would be missed)
+    void supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user) void this.syncAll(session.user.id, session.user.email ?? '')
     })
 
     logger.debug('Sync', `Initialized — online: ${this.online}`)
+  }
+
+  // ─── Whole-account sync ─────────────────────────────────────────────────────
+
+  /** Pull everything from the account, merge, push what is newer here. Reloads the page if remote data changed what you see. */
+  async syncAll(userId: string, label = ''): Promise<{ pulled: number }> {
+    if (this.syncing) return { pulled: 0 }
+    this.syncing = true
+    eventBus.emit('sync:started')
+    let pulled = 0
+    try {
+      logger.info('Sync', `Starting sync ${label}`)
+      // A different account than last time: start its change history clean so nothing is mistaken for a newer edit
+      if (storageManager.get<string>(KEY_USER) !== userId) { storageManager.remove(KEY_META); storageManager.remove(KEY_DIRTY); storageManager.remove(KEY_KNOWN); storageManager.set(KEY_USER, userId) }
+      await this.flush()
+      pulled = await this.pullAndMerge(userId)
+      await this.flush()
+      storageManager.set(KEY_LAST_SYNC, new Date().toISOString())
+      eventBus.emit('sync:completed')
+    } catch (err) {
+      logger.error('Sync', 'Sync failed', err)
+      eventBus.emit('sync:error', { error: err as Error })
+    } finally {
+      this.syncing = false
+    }
+    if (pulled > 0) this.reloadSoon()
+    return { pulled }
+  }
+
+  getLastSync(): string | null { return storageManager.get<string>(KEY_LAST_SYNC) ?? null }
+
+  /** What was just pulled is written to storage; the screen reads storage at start, so show it with one reload. */
+  private reloadSoon(): void {
+    import('@/utils/ToastManager').then(m => m.toastManager.info('Updated from your account. Refreshing…')).catch(() => {})
+    setTimeout(() => location.reload(), 900)
+  }
+
+  // ─── Synced settings (user_data) ───────────────────────────────────────────
+
+  private meta(): Record<string, string> { return storageManager.get<Record<string, string>>(KEY_META) ?? {} }
+
+  private markChanged(key: string): void {
+    if (this.applying || !SYNC_KEYS.includes(key)) return
+    const m = this.meta(); m[key] = new Date().toISOString(); storageManager.set(KEY_META, m)
+    const dirty = new Set(storageManager.get<string[]>(KEY_DIRTY) ?? []); dirty.add(key); storageManager.set(KEY_DIRTY, [...dirty])
+    this.schedulePush()
+  }
+
+  private schedulePush(): void {
+    if (!this.online) return
+    if (this.pushTimer) clearTimeout(this.pushTimer)
+    this.pushTimer = setTimeout(() => { void this.pushUserData() }, 2500)
+  }
+
+  private async pushUserData(): Promise<void> {
+    const { data: { session } } = await supabase.auth.getSession()
+    const userId = session?.user?.id
+    if (!userId) return
+    const dirty = storageManager.get<string[]>(KEY_DIRTY) ?? []
+    if (!dirty.length) return
+    const meta = this.meta()
+    const rows = dirty.map(key => {
+      const value = storageManager.get<unknown>(key) ?? null
+      return syncable(key, value) ? { user_id: userId, key, value, updated_at: meta[key] ?? new Date().toISOString() } : null
+    }).filter((r): r is NonNullable<typeof r> => !!r)
+    try {
+      if (rows.length) {
+        const { error } = await (supabase as any).from('user_data').upsert(rows)
+        if (error) throw error
+      }
+      storageManager.set(KEY_DIRTY, dirty.filter(k => !rows.some(r => r.key === k) && syncable(k, storageManager.get(k)) ))
+      storageManager.set(KEY_LAST_SYNC, new Date().toISOString())
+    } catch (err) {
+      logger.warn('Sync', 'Could not push settings yet — will retry', err)
+    }
+  }
+
+  /** Returns how many settings were replaced with newer remote values. */
+  private async syncUserData(userId: string): Promise<number> {
+    try {
+      const { data, error } = await (supabase as any).from('user_data').select('key,value,updated_at').eq('user_id', userId)
+      if (error) throw error
+      const remote = new Map<string, { value: unknown; updated_at: string }>((data ?? []).map((r: any) => [r.key as string, r]))
+      const meta = this.meta()
+      const dirty = new Set(storageManager.get<string[]>(KEY_DIRTY) ?? [])
+      let applied = 0
+
+      this.applying = true
+      try {
+        for (const key of SYNC_KEYS) {
+          const r = remote.get(key)
+          const local = storageManager.get<unknown>(key)
+          const localTs = meta[key]
+          if (r && (!localTs || r.updated_at > localTs)) {
+            if (r.value === null || r.value === undefined) { if (local !== undefined) { storageManager.remove(key); applied++ } }
+            else if (JSON.stringify(local) !== JSON.stringify(r.value)) { storageManager.set(key, r.value); applied++ }
+            meta[key] = r.updated_at
+          } else if (local !== undefined && syncable(key, local) && (!r || (localTs && localTs > r.updated_at))) {
+            if (!localTs) meta[key] = new Date().toISOString()
+            dirty.add(key)
+          }
+        }
+      } finally {
+        this.applying = false
+      }
+      storageManager.set(KEY_META, meta)
+      storageManager.set(KEY_DIRTY, [...dirty])
+      await this.pushUserData()
+      logger.info('Sync', `Settings synced — ${applied} pulled`)
+      return applied
+    } catch (err) {
+      logger.error('Sync', 'Settings (user_data) sync failed', err)
+      return 0
+    }
   }
 
   // ─── Enqueue ────────────────────────────────────────────────────────────────
@@ -59,7 +205,9 @@ class SyncManager {
       for (const entry of queue) {
         try {
           if (entry.operation === 'upsert') {
-            const { error } = await (supabase as any).from(entry.table).upsert(entry.payload)
+            // Rows made before sign-in carry this device's local id; the account's rules only accept the real user id
+            const payload = 'user_id' in entry.payload ? { ...entry.payload, user_id: user.id } : entry.payload
+            const { error } = await (supabase as any).from(entry.table).upsert(payload)
             if (error) throw error
           } else {
             // Notes and note_folders: HARD DELETE (user explicitly deleted — no recovery)
@@ -96,20 +244,62 @@ class SyncManager {
 
   // ─── Pull & merge from Supabase ─────────────────────────────────────────────
 
-  async pullAndMerge(userId: string): Promise<void> {
-    if (!this.online) return
+  async pullAndMerge(userId: string): Promise<number> {
+    if (!this.online) return 0
     logger.info('Sync', 'Pulling remote data')
 
-    await Promise.allSettled([
+    // Folders first: notes point at them
+    const folders = await this.syncFolders(userId)
+    const results = await Promise.allSettled([
       this.syncTodos(userId),
       this.syncNotes(userId),
+      this.syncUserData(userId),
       this.syncSettings(userId),
     ])
+    return folders + results.reduce((n, r) => n + (r.status === 'fulfilled' && typeof r.value === 'number' ? r.value : 0), 0)
+  }
+
+  // ─── Note folders ───────────────────────────────────────────────────────────
+
+  private async syncFolders(userId: string): Promise<number> {
+    try {
+      const KEY = 'scopiel_note_folders'
+      type Folder = Record<string, any>
+      const local: Folder[] = (storageManager.get<Folder[]>(KEY) ?? []).map(f => ({ ...f, user_id: userId }))
+      const { data, error } = await (supabase as any).from('note_folders').select('*').eq('user_id', userId)
+      if (error) throw error
+      const remote = (data ?? []) as Folder[]
+      const remoteMap = new Map<string, Folder>(remote.map(f => [f.id as string, f]))
+      const localMap = new Map<string, Folder>(local.map(f => [f.id as string, f]))
+
+      const knownF = knownIds('folders')
+      const gone = local.filter(f => !remoteMap.has(f.id) && knownF.has(f.id))        // deleted on another device
+      for (const f of gone) { local.splice(local.indexOf(f), 1); localMap.delete(f.id) }
+      if (gone.length) storageManager.set(KEY, local)
+
+      const push = local.filter(f => { const r = remoteMap.get(f.id); return !r || f.updated_at > r.updated_at })
+      if (push.length) {
+        const { error: e } = await (supabase as any).from('note_folders').upsert(push.map(f => ({ id: f.id, user_id: userId, name: f.name, icon: f.icon, position: f.position, updated_at: f.updated_at })))
+        if (e) throw e
+      }
+      let pulled = 0
+      const merged = new Map(localMap)
+      for (const r of remote) {
+        const l = localMap.get(r.id)
+        if (!l || r.updated_at > l.updated_at) { merged.set(r.id, r); pulled++ }
+      }
+      if (pulled) storageManager.set(KEY, [...merged.values()])
+      rememberIds('folders', [...remoteMap.keys(), ...push.map(f => f.id)])
+      return pulled + gone.length
+    } catch (err) {
+      logger.error('Sync', 'Folder sync failed', err)
+      return 0
+    }
   }
 
   // ─── Todos sync ─────────────────────────────────────────────────────────────
 
-  private async syncTodos(userId: string): Promise<void> {
+  private async syncTodos(userId: string): Promise<number> {
     try {
       // Get local todos (update user_id to real ID for first sync)
       const localTodos = (await storageManager.idbGetAll<Todo>('todos'))
@@ -124,6 +314,16 @@ class SyncManager {
         (remoteTodos as Todo[]).map((t: Todo) => [t.id, t])
       )
       const localMap  = new Map<string, Todo>(localTodos.map(t => [t.id, t]))
+
+      // Deleted on another device: it was on the account before and is gone now, so remove it here instead of uploading it again
+      const known = knownIds('todos')
+      let pulled = 0
+      for (const local of [...localTodos]) {
+        if (!remoteMap.has(local.id) && known.has(local.id)) {
+          await storageManager.idbDelete('todos', local.id)
+          localMap.delete(local.id); localTodos.splice(localTodos.indexOf(local), 1); pulled++
+        }
+      }
 
       const toUpsert: Todo[] = []
 
@@ -140,6 +340,7 @@ class SyncManager {
         const local = localMap.get(remote.id)
         if (!local || remote.updated_at > local.updated_at) {
           await storageManager.idbPut('todos', remote)
+          pulled++
         }
       }
 
@@ -148,28 +349,42 @@ class SyncManager {
         if (upsertErr) throw upsertErr
       }
 
+      rememberIds('todos', [...remoteMap.keys(), ...toUpsert.map(t => t.id)])
       await todoModule.init()
-      logger.info('Sync', `Todos synced — ${toUpsert.length} pushed, ${(remoteTodos as Todo[]).length} pulled`)
+      logger.info('Sync', `Todos synced — ${toUpsert.length} pushed, ${pulled} pulled`)
+      return pulled
     } catch (err) {
       logger.error('Sync', 'Todo sync failed', err)
+      return 0
     }
   }
 
   // ─── Notes sync (v2 — multi-note with full HTML content) ────────────────────
 
-  private async syncNotes(userId: string): Promise<void> {
+  private async syncNotes(userId: string): Promise<number> {
     try {
       const { notesModule } = await import('@/modules/notes')
 
       // Migrate local user_id to real auth UUID
       notesModule.migrateUserId(userId)
 
-      const localNotes = notesModule.getAllNotes().map(n => ({ ...n, user_id: userId }))
-
       // Pull remote notes
       const { data: remoteNotes, error } = await (supabase as any)
         .from('notes').select('*').eq('user_id', userId)
       if (error) throw error
+
+      // A brand-new device always makes one empty "Untitled" note. If the account already has notes, drop it instead of syncing it.
+      if ((remoteNotes ?? []).length) {
+        const all = storageManager.get<Array<Record<string, any>>>('scopiel_notes_v2') ?? []
+        const kept = all.filter(n => !(n.title === 'Untitled' && !String(n.content_html ?? '').replace(/<[^>]*>/g, '').trim()))
+        if (kept.length !== all.length) storageManager.set('scopiel_notes_v2', kept)
+      }
+      let localNotes = (storageManager.get<ReturnType<typeof notesModule.getAllNotes>>('scopiel_notes_v2') ?? []).map(n => ({ ...n, user_id: userId }))
+      const remoteIds = new Set(((remoteNotes ?? []) as Array<{ id: string }>).map(n => n.id))
+      const knownNotes = knownIds('notes')
+      let removed = 0
+      const stillHere = localNotes.filter(n => remoteIds.has(n.id) || !knownNotes.has(n.id))      // gone from the account = deleted elsewhere
+      if (stillHere.length !== localNotes.length) { removed = localNotes.length - stillHere.length; localNotes = stillHere; storageManager.set('scopiel_notes_v2', stillHere) }
 
       const remoteMap = new Map<string, typeof localNotes[0]>(
         ((remoteNotes ?? []) as typeof localNotes).map((n: any) => [n.id, n])
@@ -185,6 +400,7 @@ class SyncManager {
       }
 
       // Pull remote-newer notes to local
+      let pulled = 0
       for (const remote of (remoteNotes ?? [])) {
         const local = localNotes.find(n => n.id === (remote as any).id)
         if (!local || (remote as any).updated_at > local.updated_at) {
@@ -195,18 +411,22 @@ class SyncManager {
           if (idx >= 0) allNotes[idx] = remote as any
           else allNotes.push(remote as any)
           storageManager.set('scopiel_notes_v2', allNotes)
+          pulled++
         }
       }
 
-      logger.info('Sync', `Notes synced — ${toUpsert.length} pushed, ${(remoteNotes ?? []).length} pulled`)
+      rememberIds('notes', [...remoteIds, ...toUpsert.map(n => n.id)])
+      logger.info('Sync', `Notes synced — ${toUpsert.length} pushed, ${pulled} pulled, ${removed} removed`)
+      return pulled + removed
     } catch (err) {
       logger.error('Sync', 'Notes sync failed', err)
+      return 0
     }
   }
 
   // ─── Settings sync ──────────────────────────────────────────────────────────
 
-  private async syncSettings(userId: string): Promise<void> {
+  private async syncSettings(userId: string): Promise<number> {
     try {
       const localSettings = storageManager.get<Record<string, unknown>>('scopiel_settings') ?? {}
       const localUpdated  = (localSettings.updated_at as string) ?? new Date(0).toISOString()
@@ -225,8 +445,10 @@ class SyncManager {
       }
 
       logger.info('Sync', 'Settings synced')
+      return 0
     } catch (err) {
       logger.error('Sync', 'Settings sync failed', err)
+      return 0
     }
   }
 }

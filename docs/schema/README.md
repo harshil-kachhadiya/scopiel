@@ -15,6 +15,7 @@
 | `04_indexes.sql` | After tables | Performance indexes (partial on deleted_at IS NULL) |
 | `05_migrations.sql` | Existing project | Add soft delete, default OTP, seed trials, set admin |
 | `06_edge_functions.md` | Reference | Edge function specs, deployment, secrets |
+| `06_user_data.sql` | **Run for cloud sync** | `user_data` table (settings/shortcuts that follow the user) + update policies for folders and search engines |
 
 ---
 

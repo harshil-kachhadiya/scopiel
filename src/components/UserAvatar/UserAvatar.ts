@@ -1,3 +1,4 @@
+import { PAID_PLANS, ADMIN_ENABLED } from '@/modules/featureFlags'
 import { Crown, ExternalLink, Gift, Lock, LogIn, LogOut, ShieldCheck, Sparkles, Star } from 'lucide'
 import type { IconNode } from 'lucide'
 import { authModule } from '@/modules/auth'
@@ -8,7 +9,7 @@ import { icon } from '@/utils/icons'
 import { escapeHtml } from '@/utils/domHelpers'
 
 /** Temporarily hides the header Sign in button. Set to true to bring it back. */
-const SHOW_SIGN_IN = false
+const SHOW_SIGN_IN = true
 
 export class UserAvatar {
   private readonly el: HTMLElement
@@ -76,15 +77,15 @@ export class UserAvatar {
 
       const sub = await subscriptionModule.check()
       let badgeIcon: IconNode = Lock
-      let badge = 'Free plan'
+      let badge = PAID_PLANS ? 'Free plan' : 'Synced'
       let tier = 'free'
       if (sub.isAdmin)                                   { badgeIcon = Crown; badge = 'Admin';   tier = 'admin' }
       else if (sub.isPremium && !sub.isTrialActive)      { badgeIcon = Star;  badge = 'Premium'; tier = 'premium' }
       else if (sub.isTrialActive)                        { badgeIcon = Gift;  badge = `Trial \u2014 ${sub.daysLeft}d left`; tier = 'trial' }
 
-      const showUpgrade = !sub.isAdmin && !sub.isPremium
-      const showTrial   = !sub.isAdmin && sub.isTrialActive
-      const isAdmin     = authModule.isAdmin()
+      const showUpgrade = PAID_PLANS && !sub.isAdmin && !sub.isPremium
+      const showTrial   = PAID_PLANS && !sub.isAdmin && sub.isTrialActive
+      const isAdmin     = ADMIN_ENABLED && authModule.isAdmin()
 
       const dropdown = document.createElement('div')
       dropdown.className = 'ua-dropdown card'

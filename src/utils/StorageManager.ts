@@ -10,6 +10,9 @@ class StorageManager {
 
   private initPromise: Promise<void> | null = null
 
+  /** Set by the sync layer; called after every localStorage write/remove so changes can be pushed to the account. */
+  onChange: ((key: string) => void) | null = null
+
   /** Resolves when IndexedDB is open. Every idb* call awaits this, so callers never need to. */
   private async whenReady(): Promise<void> {
     if (this.initPromise) { try { await this.initPromise } catch { /* idb unavailable: calls below degrade gracefully */ } }
@@ -70,6 +73,7 @@ class StorageManager {
   set(key: string, value: unknown): void {
     try {
       localStorage.setItem(key, JSON.stringify(value))
+      this.onChange?.(key)
     } catch (e) {
       logger.warn('StorageManager', `localStorage.set failed: ${key}`, e)
     }
@@ -77,6 +81,7 @@ class StorageManager {
 
   remove(key: string): void {
     localStorage.removeItem(key)
+    this.onChange?.(key)
   }
 
   clearAll(): void {

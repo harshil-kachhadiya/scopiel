@@ -1,11 +1,14 @@
 /**
- * Switched off for the first Chrome Web Store release. Everything stays in the code; flip a flag (and rebuild) to bring it back.
+ * Feature switches. Everything stays in the code; flip a flag (and rebuild) to change it.
  *
- *   AUTH_ENABLED         accounts and cloud sync (Google / email sign-in). Off = SCOPIEL works fully on this device, with no account UI.
- *                        Needs the Google client secret moved to a server function before it is turned on again.
- *   DEFAULT_OTP_ENABLED  the shared "bypass" sign-in code. Off for good unless limited to the owner's account.
- *
- * The Admin page is switched off in manifest.json (the `options_ui` block was removed). Put it back there to re-enable it.
+ *   AUTH_ENABLED         accounts and cloud sync (Sign in with Google; notes, tasks, shortcuts, engines and settings sync to Supabase).
+ *   NAG_SIGN_IN          pop the sign-in dialog on first run. Off: SCOPIEL works without an account and sign-in is one click away.
+ *   PAID_PLANS           show Upgrade / trial badges and the payment page. Off while SCOPIEL is free.
+ *   ADMIN_ENABLED        the owner's admin tools (the Admin page also needs `options_ui` back in manifest.json).
+ *   DEFAULT_OTP_ENABLED  the shared "bypass" sign-in code. Leave off.
  */
-export const AUTH_ENABLED = false
+export const AUTH_ENABLED = true
+export const NAG_SIGN_IN = false
+export const PAID_PLANS = false
+export const ADMIN_ENABLED = false
 export const DEFAULT_OTP_ENABLED = false

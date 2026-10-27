@@ -58,7 +58,7 @@ Each upload needs a higher `version` in `manifest.json`.
 
 ## 5. Before you submit — things to know (honest checklist)
 
-> **Update (v1.55.0):** the three risky items are now switched off in the code. Accounts and sign-in (which used the Google client secret), the shared default OTP code, and the Admin page are all disabled, and none of their secrets are compiled into the package. See `src/modules/featureFlags.ts` for how to turn accounts back on later (move the Google secret to a server function first). Rows 4, 5 and 10 below no longer apply to this release. Because sign-in is off, SCOPIEL runs fully on the device; update the store description and privacy text if you re-enable accounts.
+> **Update (v1.60.0):** accounts and cloud sync are back on, done safely: Google sign-in now runs through Supabase's own provider (PKCE), so **no Google client secret is in the package**; the default OTP code and the Admin page stay off. Setup you must do in Supabase is in `docs/schema/06_user_data.sql` and the steps in the chat/notes: run the SQL, enable the Google provider with your client ID and secret, and add `https://<extension-id>.chromiumapp.org/` to Authentication → URL Configuration → Redirect URLs. Rows 4, 5 and 10 below no longer apply.
 
 
 These are the points most likely to cause a rejection or a policy question. I already fixed the first three in `manifest.json`.

@@ -73,7 +73,7 @@ class NotesModule {
       }
     }
 
-    if (this.notes.length === 0) this.createNote(null)
+    if (this.notes.length === 0) this.createNote(null, false)
 
     logger.debug('Notes', `${this.folders.length} folders, ${this.notes.length} notes`)
   }
@@ -158,7 +158,7 @@ class NotesModule {
     storageManager.set(KEY_ACTIVE_NOTE, id)
   }
 
-  createNote(folderId: string | null): Note {
+  createNote(folderId: string | null, sync = true): Note {
     const note: Note = {
       id: crypto.randomUUID(), user_id: localUserId(),
       folder_id: folderId, title: 'Untitled', content_html: '',
@@ -167,7 +167,7 @@ class NotesModule {
     }
     this.notes.push(note)
     this.persist()
-    queueSync('notes', 'upsert', note as unknown as Record<string, unknown>)
+    if (sync) queueSync('notes', 'upsert', note as unknown as Record<string, unknown>)      // the automatic first note stays local until you write in it
     return note
   }
 
