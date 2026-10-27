@@ -71,9 +71,9 @@ class AuthModule {
     } catch (err) {
       const raw = err instanceof Error ? err.message : String(err)
       const msg = raw.includes('rate limit')
-        ? 'Email rate limit reached. Wait 1 hour or use the bypass code.'
+        ? 'Too many codes were requested. Wait a while and try again, or sign in with Google.'
         : raw.includes('sending')
-        ? 'Email sending failed. SMTP not configured — use bypass code instead.'
+        ? 'The email could not be sent right now. Try again later, or sign in with Google.'
         : raw
       logger.error('Auth', 'sendOtp failed', err)
       return { error: msg }

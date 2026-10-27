@@ -12,7 +12,7 @@ const KEY_DIRTY     = 'scopiel_sync_dirty'      // keys waiting to be pushed
 const KEY_USER      = 'scopiel_sync_user'
 const KEY_HASH      = 'scopiel_sync_hash'       // what each synced setting looked like when it was last pushed/pulled (so a write of the same value is not an edit)
 const KEY_RELOAD    = 'scopiel_sync_reloaded'   // when sync last reloaded the page
-const MIN_GAP_MS    = 5 * 60 * 1000             // an automatic sync at most this often (the browser re-announces the login on every tab focus)
+const MIN_GAP_MS    = 60 * 1000                 // an automatic sync at most this often (the browser re-announces the login on every tab focus)
 const RELOAD_GAP_MS = 10 * 60 * 1000            // and a refresh at most this often
 const KEY_ERROR     = 'scopiel_sync_error'      // the last problem, shown in Settings so a failing sync is never silent
 const KEY_KNOWN     = 'scopiel_sync_known'      // ids this device has seen on the account, per kind: lets us tell "deleted elsewhere" from "new here"
@@ -59,6 +59,7 @@ class SyncManager {
   private syncing  = false
   private lastRun  = 0
   private errors: string[] = []
+  private pending = false                 // something is waiting in the queue (retry timer watches this)
 
   /** Remember what went wrong, in words a person can act on (e.g. a missing table or a permission rule). */
   private fail(where: string, err: unknown): void {
@@ -73,6 +74,16 @@ class SyncManager {
   init(): void {
     window.addEventListener('online',  () => { this.online = true;  this.flush(); this.schedulePush() })
     window.addEventListener('offline', () => { this.online = false })
+
+    // Fully automatic: failed sends are retried, and changes made on your other devices are picked up
+    setInterval(() => { if (this.pending && this.online) void this.flush() }, 20_000)
+    const pullIfSignedIn = async (): Promise<void> => {
+      if (document.hidden || !this.online) return
+      const { data: { session } } = await supabase.auth.getSession()
+      if (session?.user) void this.syncAll(session.user.id, session.user.email ?? '')
+    }
+    setInterval(() => { void pullIfSignedIn() }, 2 * 60_000)
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) void pullIfSignedIn() })
 
     // Every local change to a synced setting is stamped and pushed a moment later
     storageManager.onChange = (key) => this.markChanged(key)
@@ -106,7 +117,9 @@ class SyncManager {
       // A different account than last time: start its change history clean so nothing is mistaken for a newer edit
       if (storageManager.get<string>(KEY_USER) !== userId) { storageManager.remove(KEY_META); storageManager.remove(KEY_DIRTY); storageManager.remove(KEY_KNOWN); storageManager.remove(KEY_HASH); storageManager.set(KEY_USER, userId) }
       await this.flush()
-      pulled = await this.pullAndMerge(userId)
+      // A change that could not be sent yet (e.g. a delete) must not be undone by pulling the account's older copy
+      if (this.pending) this.fail('Waiting to send changes', new Error('some changes are still waiting to be sent — retrying'))
+      else pulled = await this.pullAndMerge(userId)
       await this.flush()
       if (!this.errors.length) storageManager.set(KEY_LAST_SYNC, new Date().toISOString())
       eventBus.emit('sync:completed')
@@ -126,13 +139,22 @@ class SyncManager {
 
   /** What was just pulled is written to storage; the screen reads storage at start, so show it with one reload. */
   private reloadSoon(force: boolean): void {
-    // Refresh to show what arrived, but never in a loop: at most once every few minutes (the data is saved either way and shows next time)
+    // Refresh to show what arrived, but never in a loop (at most once every few minutes) and never while you are typing
     const last = Number(localStorage.getItem(KEY_RELOAD) ?? 0)
     if (!force && Date.now() - last < RELOAD_GAP_MS) return
     if (Date.now() - last < 15_000) return
-    localStorage.setItem(KEY_RELOAD, String(Date.now()))
-    import('@/utils/ToastManager').then(m => m.toastManager.info('Updated from your account. Refreshing…')).catch(() => {})
-    setTimeout(() => location.reload(), 900)
+    const editing = (): boolean => {
+      const el = document.activeElement as HTMLElement | null
+      return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable) && el.id !== 'search-input'
+    }
+    let tries = 0
+    const go = (): void => {
+      if (editing() && tries++ < 100) { setTimeout(go, 3000); return }
+      localStorage.setItem(KEY_RELOAD, String(Date.now()))
+      import('@/utils/ToastManager').then(m => m.toastManager.info('Updated from your account. Refreshing…')).catch(() => {})
+      setTimeout(() => location.reload(), 900)
+    }
+    go()
   }
 
   // ─── Synced settings (user_data) ───────────────────────────────────────────
@@ -238,53 +260,73 @@ class SyncManager {
       queued_at: new Date().toISOString(),
     }
     await storageManager.idbPut('sync_queue', entry)
-    if (this.online) this.flush()
+    this.pending = true
+    if (this.online) void this.flush()
   }
 
   // ─── Flush queue to Supabase ────────────────────────────────────────────────
 
+  /**
+   * Send every queued change to the account. Runs again until the queue is empty, so a change made while
+   * a flush is in progress is never left waiting. Several edits of the same row collapse into the latest one.
+   */
   async flush(): Promise<void> {
     if (this.flushing || !this.online) return
-    const { data: { user } } = await supabase.auth.getUser()
+    const { data: { session } } = await supabase.auth.getSession()
+    const user = session?.user
     if (!user) return
 
     this.flushing = true
     eventBus.emit('sync:started')
-
     try {
-      const queue = await storageManager.idbGetAll<SyncQueueEntry & { id: number }>('sync_queue')
-      if (queue.length === 0) { this.flushing = false; return }
+      for (let round = 0; round < 5; round++) {
+        const queue = await storageManager.idbGetAll<SyncQueueEntry & { id: number }>('sync_queue')
+        if (queue.length === 0) break
+        logger.info('Sync', `Sending ${queue.length} queued changes`)
 
-      logger.info('Sync', `Flushing ${queue.length} queued operations`)
-
-      for (const entry of queue) {
-        try {
-          if (entry.operation === 'upsert') {
-            // Rows made before sign-in carry this device's local id; the account's rules only accept the real user id
-            const payload = pickColumns(entry.table, 'user_id' in entry.payload ? { ...entry.payload, user_id: user.id } : entry.payload)
-            const { error } = await (supabase as any).from(entry.table).upsert(payload)
-            if (error) throw error
-          } else {
-            // Deletes are permanent: the row is removed from the database, not hidden or marked
-            const { error } = await (supabase as any)
-              .from(entry.table).delete().eq('id', (entry.payload as any).id)
-            if (error) throw error
-          }
-          if (entry.id) await storageManager.idbDelete('sync_queue', entry.id)
-        } catch (err) {
-          this.fail(`Saving to ${entry.table}`, err)
+        // Same row edited many times: only the newest upsert matters; a delete cancels the upserts before it
+        const latest = new Map<string, SyncQueueEntry & { id: number }>()
+        const redundant: number[] = []
+        for (const entry of queue) {
+          const key = `${entry.table}|${(entry.payload as { id?: string }).id ?? entry.id}`
+          const earlier = latest.get(key)
+          if (earlier) redundant.push(earlier.id)
+          latest.set(key, entry)
         }
-      }
+        for (const id of redundant) await storageManager.idbDelete('sync_queue', id)
 
+        let sent = 0
+        for (const entry of latest.values()) {
+          try {
+            if (entry.operation === 'upsert') {
+              // Rows made before sign-in carry this device's local id; the account's rules only accept the real user id
+              const payload = pickColumns(entry.table, 'user_id' in entry.payload ? { ...entry.payload, user_id: user.id } : entry.payload)
+              const { error } = await (supabase as any).from(entry.table).upsert(payload)
+              if (error) throw error
+            } else {
+              // Deletes are permanent: the row is removed from the database, not hidden or marked
+              const { error } = await (supabase as any).from(entry.table).delete().eq('id', (entry.payload as any).id)
+              if (error) throw error
+            }
+            if (entry.id) await storageManager.idbDelete('sync_queue', entry.id)
+            sent++
+          } catch (err) {
+            this.fail(`Saving to ${entry.table}`, err)
+          }
+        }
+        if (!sent) break                    // everything left is failing: try again on the retry timer, not in a tight loop
+      }
       if (!this.errors.length) storageManager.set(KEY_LAST_SYNC, new Date().toISOString())
-      logger.info('Sync', 'Flush complete')
       eventBus.emit('sync:completed')
     } catch (err) {
-      logger.error('Sync', 'Flush error', err)
+      this.fail('Sending changes', err)
       eventBus.emit('sync:error', { error: err as Error })
     } finally {
       this.flushing = false
     }
+    const left = await storageManager.idbGetAll('sync_queue')
+    this.pending = left.length > 0
+    if (this.errors.length) storageManager.set(KEY_ERROR, this.errors[0]); else storageManager.remove(KEY_ERROR)
   }
 
   // ─── Pull & merge from Supabase ─────────────────────────────────────────────
