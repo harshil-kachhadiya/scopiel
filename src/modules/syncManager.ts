@@ -14,6 +14,7 @@ const KEY_HASH      = 'scopiel_sync_hash'       // what each synced setting look
 const KEY_RELOAD    = 'scopiel_sync_reloaded'   // when sync last reloaded the page
 const MIN_GAP_MS    = 5 * 60 * 1000             // an automatic sync at most this often (the browser re-announces the login on every tab focus)
 const RELOAD_GAP_MS = 10 * 60 * 1000            // and a refresh at most this often
+const KEY_ERROR     = 'scopiel_sync_error'      // the last problem, shown in Settings so a failing sync is never silent
 const KEY_KNOWN     = 'scopiel_sync_known'      // ids this device has seen on the account, per kind: lets us tell "deleted elsewhere" from "new here"
 
 type Kind = 'notes' | 'todos' | 'folders'
@@ -57,6 +58,17 @@ class SyncManager {
   private pushTimer: ReturnType<typeof setTimeout> | null = null
   private syncing  = false
   private lastRun  = 0
+  private errors: string[] = []
+
+  /** Remember what went wrong, in words a person can act on (e.g. a missing table or a permission rule). */
+  private fail(where: string, err: unknown): void {
+    const e = err as { message?: string; code?: string; details?: string; hint?: string }
+    const text = `${where}: ${e?.message ?? String(err)}${e?.code ? ` (${e.code})` : ''}${e?.hint ? ` — ${e.hint}` : ''}`
+    this.errors.push(text)
+    logger.error('Sync', text, err)
+  }
+
+  getLastError(): string | null { return storageManager.get<string>(KEY_ERROR) ?? null }
 
   init(): void {
     window.addEventListener('online',  () => { this.online = true;  this.flush(); this.schedulePush() })
@@ -81,10 +93,11 @@ class SyncManager {
   // ─── Whole-account sync ─────────────────────────────────────────────────────
 
   /** Pull everything from the account, merge, push what is newer here. Reloads the page if remote data changed what you see. */
-  async syncAll(userId: string, label = '', force = false): Promise<{ pulled: number }> {
-    if (this.syncing) return { pulled: 0 }
-    if (!force && Date.now() - this.lastRun < MIN_GAP_MS) return { pulled: 0 }
+  async syncAll(userId: string, label = '', force = false): Promise<{ pulled: number; error: string | null }> {
+    if (this.syncing) return { pulled: 0, error: null }
+    if (!force && Date.now() - this.lastRun < MIN_GAP_MS) return { pulled: 0, error: null }
     this.lastRun = Date.now()
+    this.errors = []
     this.syncing = true
     eventBus.emit('sync:started')
     let pulled = 0
@@ -95,16 +108,18 @@ class SyncManager {
       await this.flush()
       pulled = await this.pullAndMerge(userId)
       await this.flush()
-      storageManager.set(KEY_LAST_SYNC, new Date().toISOString())
+      if (!this.errors.length) storageManager.set(KEY_LAST_SYNC, new Date().toISOString())
       eventBus.emit('sync:completed')
     } catch (err) {
-      logger.error('Sync', 'Sync failed', err)
+      this.fail('Sync', err)
       eventBus.emit('sync:error', { error: err as Error })
     } finally {
       this.syncing = false
     }
-    if (pulled > 0) this.reloadSoon(force)
-    return { pulled }
+    const error = this.errors[0] ?? null
+    if (error) storageManager.set(KEY_ERROR, error); else storageManager.remove(KEY_ERROR)
+    if (pulled > 0 && !error) this.reloadSoon(force)          // with a problem, stay put so the message can be read
+    return { pulled, error }
   }
 
   getLastSync(): string | null { return storageManager.get<string>(KEY_LAST_SYNC) ?? null }
@@ -167,7 +182,7 @@ class SyncManager {
       storageManager.set(KEY_DIRTY, dirty.filter(k => !rows.some(r => r.key === k) && syncable(k, storageManager.get(k)) ))
       storageManager.set(KEY_LAST_SYNC, new Date().toISOString())
     } catch (err) {
-      logger.warn('Sync', 'Could not push settings yet — will retry', err)
+      this.fail('Saving settings (user_data)', err)
     }
   }
 
@@ -208,7 +223,7 @@ class SyncManager {
       logger.info('Sync', `Settings synced — ${applied} pulled`)
       return applied
     } catch (err) {
-      logger.error('Sync', 'Settings (user_data) sync failed', err)
+      this.fail('Reading settings (user_data)', err)
       return 0
     }
   }
@@ -257,11 +272,11 @@ class SyncManager {
           }
           if (entry.id) await storageManager.idbDelete('sync_queue', entry.id)
         } catch (err) {
-          logger.warn('Sync', `Failed to flush ${entry.table} op`, err)
+          this.fail(`Saving to ${entry.table}`, err)
         }
       }
 
-      storageManager.set(KEY_LAST_SYNC, new Date().toISOString())
+      if (!this.errors.length) storageManager.set(KEY_LAST_SYNC, new Date().toISOString())
       logger.info('Sync', 'Flush complete')
       eventBus.emit('sync:completed')
     } catch (err) {
@@ -321,7 +336,7 @@ class SyncManager {
       rememberIds('folders', [...remoteMap.keys(), ...push.map(f => f.id)])
       return pulled + gone.length
     } catch (err) {
-      logger.error('Sync', 'Folder sync failed', err)
+      this.fail('Folders (note_folders)', err)
       return 0
     }
   }
@@ -383,7 +398,7 @@ class SyncManager {
       logger.info('Sync', `Todos synced — ${toUpsert.length} pushed, ${pulled} pulled`)
       return pulled
     } catch (err) {
-      logger.error('Sync', 'Todo sync failed', err)
+      this.fail('Tasks (todos)', err)
       return 0
     }
   }
@@ -425,7 +440,8 @@ class SyncManager {
         return !remote || local.updated_at > remote.updated_at
       })
       if (toUpsert.length) {
-        await (supabase as any).from('notes').upsert(toUpsert.map(n => pickColumns('notes', n as unknown as Record<string, unknown>)))
+        const { error: upErr } = await (supabase as any).from('notes').upsert(toUpsert.map(n => pickColumns('notes', n as unknown as Record<string, unknown>)))
+        if (upErr) throw upErr
       }
 
       // Pull remote-newer notes to local
@@ -448,7 +464,7 @@ class SyncManager {
       logger.info('Sync', `Notes synced — ${toUpsert.length} pushed, ${pulled} pulled, ${removed} removed`)
       return pulled + removed
     } catch (err) {
-      logger.error('Sync', 'Notes sync failed', err)
+      this.fail('Notes', err)
       return 0
     }
   }

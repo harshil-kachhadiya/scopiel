@@ -177,6 +177,9 @@ CREATE INDEX idx_todos_user          ON public.todos (user_id, created_at);
 CREATE INDEX idx_todos_parent        ON public.todos (parent_id);
 CREATE INDEX idx_engines_user        ON public.custom_search_engines (user_id, position);
 
+-- Make the API notice the new tables right away (otherwise it can answer 'table not found' for a minute or two)
+NOTIFY pgrst, 'reload schema';
+
 -- Done. Row counts to check everything exists:
 SELECT 'users' AS "table", COUNT(*) FROM public.users
 UNION ALL SELECT 'notes', COUNT(*) FROM public.notes

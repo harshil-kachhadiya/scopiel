@@ -170,7 +170,7 @@ class SettingsPanel {
     const user = authModule.getUser()
     const last = syncManager.getLastSync()
     const accountSec = user
-      ? this.row({ title: user.display_name ? escapeHtml(user.display_name) : 'Signed in', desc: `${escapeHtml(user.email)}<br>Notes, tasks, shortcuts, search engines and settings sync to your account. ${last ? 'Last synced ' + escapeHtml(new Date(last).toLocaleString()) + '.' : 'Not synced yet.'}`,
+      ? this.row({ title: user.display_name ? escapeHtml(user.display_name) : 'Signed in', desc: `${escapeHtml(user.email)}<br>Notes, tasks, shortcuts, search engines and settings sync to your account. ${last ? 'Last synced ' + escapeHtml(new Date(last).toLocaleString()) + '.' : 'Not synced yet.'}${syncManager.getLastError() ? `<br><span class="sync-problem">Problem: ${escapeHtml(syncManager.getLastError()!)}</span>` : ''}`,
           control: `<div class="set-actions-inline"><button type="button" class="set-btn" data-act="sync-now">${icon(RotateCcw, 16)}<span>Sync now</span></button><button type="button" class="set-btn set-btn--quiet" data-act="sign-out">Sign out</button></div>` }) +
         this.row({ title: 'Delete my account', desc: 'Permanently erases your account and everything synced to it from our database. Nothing is kept. The copy on this device stays until you remove it.',
           control: `<button type="button" class="set-btn ${this.confirmDelete ? 'set-btn--danger' : 'set-btn--quiet'}" data-act="delete-account">${this.confirmDelete ? 'Click again to delete for good' : 'Delete account…'}</button>` })
@@ -294,8 +294,9 @@ class SettingsPanel {
       if (!user) return
       const btn = e.currentTarget as HTMLButtonElement
       btn.disabled = true
-      const { pulled } = await syncManager.syncAll(user.id, 'manual', true)
-      if (!pulled) toastManager.success('Everything is up to date.')
+      const { pulled, error } = await syncManager.syncAll(user.id, 'manual', true)
+      if (error) toastManager.error(`Sync problem — ${error}`)
+      else if (!pulled) toastManager.success('Everything is up to date.')
       btn.disabled = false
       this.rerender()
     })
