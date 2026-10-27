@@ -14,7 +14,7 @@
 **Auth Hook:** Supabase → Authentication → Hooks → Send Email → HTTP Request
 ```
 URL: https://<project-ref>.supabase.co/functions/v1/custom-email
-Authorization: Bearer <HOOK_SECRET>
+(Supabase signs the call itself; copy the generated secret `v1,whsec_...` into the SEND_EMAIL_HOOK_SECRET secret)
 ```
 
 **Required Secrets** (Supabase → Edge Functions → Manage Secrets):
@@ -27,7 +27,7 @@ Authorization: Bearer <HOOK_SECRET>
 | `SMTP_PASS` | Gmail App Password (16 chars, no spaces) |
 | `SMTP_FROM_NAME` | `SCOPIEL` |
 | `SMTP_FROM_EMAIL` | same as SMTP_USER |
-| `HOOK_SECRET` | same value as the Auth Hook Authorization Bearer token |
+| `SEND_EMAIL_HOOK_SECRET` | the secret Supabase shows for the Send Email hook (`v1,whsec_...`) |
 
 **Payload received from Supabase:**
 ```json
@@ -90,7 +90,7 @@ supabase login
 supabase link --project-ref <project-ref>
 
 # Deploy all functions
-supabase functions deploy custom-email
+supabase functions deploy custom-email --no-verify-jwt
 supabase functions deploy default-otp-signin
 
 # Set secrets
@@ -101,7 +101,7 @@ supabase secrets set SMTP_USER=your@gmail.com
 supabase secrets set SMTP_PASS=your-app-password
 supabase secrets set SMTP_FROM_NAME=SCOPIEL
 supabase secrets set SMTP_FROM_EMAIL=your@gmail.com
-supabase secrets set HOOK_SECRET=your-hook-secret
+supabase secrets set SEND_EMAIL_HOOK_SECRET='v1,whsec_...'
 ```
 
 ---

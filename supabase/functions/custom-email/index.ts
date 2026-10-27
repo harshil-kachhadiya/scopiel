@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import nodemailer from 'npm:nodemailer@6.9.13'
+import { Webhook } from 'npm:standardwebhooks@1.0.0'
 
 // ─── Config from Supabase Secrets ────────────────────────────────────────────
 const SMTP_HOST      = Deno.env.get('SMTP_HOST')!
@@ -9,7 +10,8 @@ const SMTP_USER      = Deno.env.get('SMTP_USER')!
 const SMTP_PASS      = Deno.env.get('SMTP_PASS')!
 const SMTP_FROM_NAME = Deno.env.get('SMTP_FROM_NAME') || 'SCOPIEL'
 const FROM_EMAIL     = Deno.env.get('SMTP_FROM_EMAIL') || SMTP_USER
-const HOOK_SECRET    = Deno.env.get('HOOK_SECRET')        // optional token verify
+// The Send Email hook secret from Supabase (Authentication -> Hooks), looks like  v1,whsec_xxxx
+const HOOK_SECRET    = (Deno.env.get('SEND_EMAIL_HOOK_SECRET') ?? '').replace('v1,whsec_', '')
 
 const transporter = nodemailer.createTransport({
   host:   SMTP_HOST,
@@ -24,7 +26,15 @@ serve(async (req: Request) => {
   }
 
   try {
-    const payload = await req.json()
+    // Supabase signs every hook call (Standard Webhooks). Reject anything that is not signed with our secret.
+    if (!HOOK_SECRET) return json({ error: 'SEND_EMAIL_HOOK_SECRET is not set' }, 500)
+    const raw = await req.text()
+    let payload: { user?: { email?: string }; email_data?: { token?: string; email_action_type?: string } }
+    try {
+      payload = new Webhook(HOOK_SECRET).verify(raw, Object.fromEntries(req.headers)) as typeof payload
+    } catch {
+      return json({ error: 'Invalid signature' }, 401)
+    }
     const { user, email_data } = payload
 
     const toEmail = user?.email
