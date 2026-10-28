@@ -193,18 +193,36 @@ class AuthModule {
     })
   }
 
+  /**
+   * Loads the profile row. A valid session must never look "signed out" just because this one request failed
+   * (slow network, token refreshing in another tab): retry once, then fall back to the last saved profile or the session's own details.
+   */
   private async hydrateUser(userId: string): Promise<void> {
-    try {
-      const { data, error } = await supabase.from('users').select('*').eq('id', userId).single()
-      if (error) throw error
-      const user       = data as unknown as User
-      this.currentUser = user
-      const isAdmin    = user.is_admin === true      // set by the owner in the database (users.is_admin)
-      storageManager.set(KEY_USER, this.currentUser)
-      storageManager.set(KEY_IS_ADMIN, isAdmin)
-      logger.info('Auth', `User: ${user.email}`, { isAdmin })
-    } catch (err) {
-      logger.error('Auth', 'hydrateUser failed', err)
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const { data, error } = await supabase.from('users').select('*').eq('id', userId).single()
+        if (error) throw error
+        const user       = data as unknown as User
+        this.currentUser = user
+        storageManager.set(KEY_USER, this.currentUser)
+        storageManager.set(KEY_IS_ADMIN, user.is_admin === true)      // set by the owner in the database (users.is_admin)
+        logger.info('Auth', `User: ${user.email}`, { isAdmin: user.is_admin === true })
+        return
+      } catch (err) {
+        logger.warn('Auth', `hydrateUser attempt ${attempt + 1} failed`, err)
+        if (attempt === 0) await new Promise(r => setTimeout(r, 1200))
+      }
+    }
+    const saved = storageManager.get<User>(KEY_USER)
+    if (saved?.id === userId) { this.currentUser = saved; return }
+    const { data: { session } } = await supabase.auth.getSession()
+    const u = session?.user
+    if (u && u.id === userId) {
+      const meta = (u.user_metadata ?? {}) as Record<string, string | undefined>
+      this.currentUser = {
+        id: u.id, email: u.email ?? '', display_name: meta.full_name ?? meta.name ?? null, avatar_url: meta.avatar_url ?? meta.picture ?? null,
+        is_admin: false, created_at: u.created_at, updated_at: u.created_at,
+      }
     }
   }
 }
