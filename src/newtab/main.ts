@@ -1,3 +1,4 @@
+import '@/utils/zoomFix'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/manrope'
 import '@/styles/design-tokens.css'
