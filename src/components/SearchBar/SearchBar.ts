@@ -47,6 +47,7 @@ export class SearchBar {
   private readonly pinnedRow: HTMLElement
   private engine:         SearchEngine
   private openNew:        boolean
+  private fastPicked = false          // the engine was chosen from the pinned bar / round menu / list: use it once, in this tab
   private activeIdx       = -1
   private suggestions:    string[] = []
   private debounceTimer:  ReturnType<typeof setTimeout> | null = null
@@ -92,6 +93,7 @@ export class SearchBar {
       const found = this.allEngines().find(x => x.id === (e as CustomEvent<string>).detail)
       if (!found) return
       this.engine = found
+      this.fastPicked = true
       storageManager.set(KEY_ENGINE, found.id)
       this.render()
       toastManager.info(`Searching with ${found.name}`)
@@ -406,6 +408,7 @@ export class SearchBar {
 
         // Switch engine — do NOT navigate or search yet
         this.engine = engine
+        this.fastPicked = true
         storageManager.set(KEY_ENGINE, engine.id)
 
         // Update visual state without full re-render (keeps input value + dropdown)
@@ -473,6 +476,8 @@ export class SearchBar {
         const found = findEngine(id)
         if (!found) return
         this.engine = found
+        this.fastPicked = true
+        this.fastPicked = true
         storageManager.set(KEY_ENGINE, this.engine.id)
         this.closeEngineDropdown()
         this.render()
@@ -854,13 +859,29 @@ export class SearchBar {
 
   // ─── Navigation ─────────────────────────────────────────────────────────────
 
-  private navigate(query: string, newTab: boolean = this.openNew): void {
+  private navigate(query: string, newTab?: boolean): void {
     this.closeDropdown()
     const url = this.engine.searchUrl + encodeURIComponent(query)
+    // An engine picked from the quick menus searches in THIS tab. Otherwise the "open in new tab" setting decides (Ctrl+Enter always opens a new tab).
+    const inNewTab = newTab ?? (this.fastPicked ? false : this.openNew)
     // Clear the box first, so it is empty in this tab after the search opens (and when the user comes Back)
     const input = this.getInput()
     if (input) { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })) }
-    newTab ? window.open(url, '_blank') : (window.location.href = url)
+    this.returnToDefaultEngine()
+    inNewTab ? window.open(url, '_blank') : (window.location.href = url)
+  }
+
+  /** After a search, the bar goes back to the engine you chose in Settings (Google unless you picked another). */
+  private returnToDefaultEngine(): void {
+    this.fastPicked = false
+    const prefs = userPrefs.get()
+    if (!prefs.engineResets) return
+    const all = this.allEngines()
+    const target = all.find(e => e.id === prefs.defaultEngineId) ?? all.find(e => e.name.toLowerCase() === 'google') ?? all[0]
+    if (!target || target.id === this.engine.id) return
+    this.engine = target
+    storageManager.set(KEY_ENGINE, target.id)
+    this.render()
   }
 
   // ─── Global key handler ──────────────────────────────────────────────────────

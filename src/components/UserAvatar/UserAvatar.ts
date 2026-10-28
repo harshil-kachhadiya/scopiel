@@ -153,7 +153,7 @@ export class UserAvatar {
 
       dropdown.querySelector('#ua-admin')?.addEventListener('click', () => {
         close()
-        chrome.runtime.openOptionsPage()
+        chrome.tabs.create({ url: chrome.runtime.getURL('src/admin/index.html') })
       })
 
       dropdown.querySelector('#ua-signout')?.addEventListener('click', async () => {

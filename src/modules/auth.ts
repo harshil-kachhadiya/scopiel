@@ -1,4 +1,4 @@
-import { AUTH_ENABLED, ADMIN_ENABLED } from '@/modules/featureFlags'
+import { AUTH_ENABLED } from '@/modules/featureFlags'
 import { supabase } from '@/lib/supabase'
 import { logger } from '@/utils/Logger'
 import { errorHandler } from '@/utils/ErrorHandler'
@@ -8,7 +8,6 @@ import { eventBus } from '@/utils/EventBus'
 import { authConfig } from '@/modules/authConfig'
 import type { User } from '@/types'
 
-const ADMIN_EMAIL = ADMIN_ENABLED ? (import.meta.env.VITE_ADMIN_EMAIL as string) : ''      // not compiled into the public package
 const KEY_USER         = 'scopiel_user'
 const KEY_IS_ADMIN     = 'scopiel_is_admin'
 const KEY_SKIPPED      = 'scopiel_auth_skipped'
@@ -200,7 +199,7 @@ class AuthModule {
       if (error) throw error
       const user       = data as unknown as User
       this.currentUser = user
-      const isAdmin    = user.email === ADMIN_EMAIL
+      const isAdmin    = user.is_admin === true      // set by the owner in the database (users.is_admin)
       storageManager.set(KEY_USER, this.currentUser)
       storageManager.set(KEY_IS_ADMIN, isAdmin)
       logger.info('Auth', `User: ${user.email}`, { isAdmin })

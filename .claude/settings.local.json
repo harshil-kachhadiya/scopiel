@@ -12,7 +12,16 @@
       "Bash(git checkout *)",
       "Bash(git merge *)",
       "Bash(git push *)",
-      "Bash(git commit -m 'fix: don'\\\\''t close notes drawer when clicking inside note card *)"
+      "Bash(git commit -m 'fix: don'\\\\''t close notes drawer when clicking inside note card *)",
+      "Bash(git commit *)",
+      "Bash(Get-ChildItem -Path \"E:\\\\VScode\\\\chrome extention\\\\scopiel\" -Recurse -File)",
+      "Bash(Select-Object FullName)",
+      "Bash(git mv *)",
+      "Bash(git rm *)",
+      "Bash(cp -n public/icon.svg icons/icon.svg)",
+      "Bash(rm -rf public app .next)",
+      "Bash(sed -i \"s#public/icons#icons#g\" scripts/generate-icons.mjs README.md)",
+      "Bash(sed -i '/\"lint\"/d; s#\"type-check\": \"tsc --noEmit\",#\"type-check\": \"tsc --noEmit\"#' package.json)"
     ]
   }
 }

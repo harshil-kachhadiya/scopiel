@@ -15,6 +15,8 @@ export type PinLook  = 'color' | 'glass'
 export type UiScale  = '0.8' | '0.9' | '1'
 
 export interface Prefs {
+  engineResets:   boolean           // after a search, go back to the default engine
+  defaultEngineId:string            // the engine to go back to ('' = Google)
   uiScale:        UiScale           // interface size: 0.8 compact, 0.9 medium (default), 1 large
   clock24:        boolean       // 24-hour clock
   showName:       boolean       // show a name in the greeting
@@ -38,6 +40,8 @@ const KEY = 'scopiel_prefs'
 
 const DEFAULTS: Omit<Prefs, 'engineMenu'> = {
   uiScale: '0.9',
+  engineResets: true,
+  defaultEngineId: '',
   clock24: false,
   showName: true,
   greetingName: '',

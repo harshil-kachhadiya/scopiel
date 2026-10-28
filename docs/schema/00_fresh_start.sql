@@ -118,14 +118,16 @@ CREATE TABLE public.user_data (
   CONSTRAINT user_data_size CHECK (pg_column_size(value) < 262144)
 );
 
--- ─── 7. app_settings: two limits you control (one row) ────────────────────────────
+-- ─── 7. app_settings: the limits you control, one row each (key / value) ──────────
 CREATE TABLE public.app_settings (
-  id                 INTEGER     PRIMARY KEY DEFAULT 1 CHECK (id = 1),
-  max_custom_engines INTEGER     NOT NULL DEFAULT 10,
-  max_pinned_engines INTEGER     NOT NULL DEFAULT 3,
-  updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  key         TEXT        PRIMARY KEY,
+  value       TEXT        NOT NULL DEFAULT '',
+  description TEXT,
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-INSERT INTO public.app_settings (id) VALUES (1);
+INSERT INTO public.app_settings (key, value, description) VALUES
+  ('max_custom_engines', '10', 'How many search engines a user can add'),
+  ('max_pinned_engines', '3',  'How many engines a user can pin under the search bar');
 
 -- ─── 8. Row-level security: each user reaches only their own rows ─────────────────
 ALTER TABLE public.users                 ENABLE ROW LEVEL SECURITY;

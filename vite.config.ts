@@ -8,7 +8,7 @@ export default defineConfig({
     webExtension({
       manifest: 'manifest.json',
       watchFilePaths: ['manifest.json'],
-      additionalInputs: ['src/payment/index.html'],
+      additionalInputs: ['src/payment/index.html', 'src/admin/index.html'],
     }),
   ],
 

@@ -25,9 +25,10 @@ serve(async (req: Request) => {
   if (plan !== 'monthly' && plan !== 'annual') return json({ error: 'Invalid plan' }, 400)
 
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
-  const { data: cfg } = await admin.from('admin_settings').select('price_monthly_inr, price_annual_inr').eq('id', 1).single()
-  const rupees = plan === 'monthly' ? cfg?.price_monthly_inr : cfg?.price_annual_inr
-  if (!rupees) return json({ error: 'Price not set' }, 500)
+  const priceKey = plan === 'monthly' ? 'price_monthly_inr' : 'price_annual_inr'
+  const { data: cfg } = await admin.from('admin_settings').select('value').eq('key', priceKey).maybeSingle()
+  const rupees = parseInt(cfg?.value ?? '', 10)
+  if (!rupees || rupees < 1) return json({ error: 'Price not set' }, 500)
   const amount = rupees * 100
 
   const keyId = Deno.env.get('RAZORPAY_KEY_ID'), keySecret = Deno.env.get('RAZORPAY_KEY_SECRET')

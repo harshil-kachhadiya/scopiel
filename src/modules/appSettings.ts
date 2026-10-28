@@ -12,7 +12,7 @@ const CACHE_KEY = 'scopiel_app_settings'
 const CACHE_TTL = 5 * 60 * 1000
 
 const DEFAULTS: AppSettings = {
-  max_custom_engines: 5,
+  max_custom_engines: 10,
   max_pinned_engines: 3,
   updated_at:         new Date().toISOString(),
 }
@@ -30,40 +30,26 @@ class AppSettingsModule {
     }
 
     try {
-      const { data, error } = await supabase
-        .from('app_settings')
-        .select('*')
-        .eq('id', 1)
-        .single()
-
+      // app_settings is a key / value table: one row per limit
+      const { data, error } = await supabase.from('app_settings').select('key, value, updated_at')
       if (error) throw error
 
-      this.cached = data as AppSettings
+      const rows = (data ?? []) as { key: string; value: string; updated_at: string }[]
+      const num = (key: string, fallback: number): number => {
+        const n = parseInt(rows.find(r => r.key === key)?.value ?? '', 10)
+        return Number.isFinite(n) && n > 0 ? n : fallback
+      }
+      this.cached = {
+        max_custom_engines: num('max_custom_engines', DEFAULTS.max_custom_engines),
+        max_pinned_engines: num('max_pinned_engines', DEFAULTS.max_pinned_engines),
+        updated_at:         rows.map(r => r.updated_at).sort().pop() ?? DEFAULTS.updated_at,
+      }
       storageManager.set(CACHE_KEY, { data: this.cached, ts: Date.now() })
       return this.cached
 
     } catch (err) {
       logger.warn('AppSettings', 'Failed to load — using defaults', err)
       return DEFAULTS
-    }
-  }
-
-  async update(settings: Partial<Omit<AppSettings, 'updated_at'>>): Promise<{ error: string | null }> {
-    try {
-      const { error } = await supabase
-        .from('app_settings')
-        .update({ ...settings, updated_at: new Date().toISOString() })
-        .eq('id', 1)
-
-      if (error) throw error
-
-      this.cached = null
-      storageManager.remove(CACHE_KEY)
-      return { error: null }
-
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Update failed'
-      return { error: msg }
     }
   }
 

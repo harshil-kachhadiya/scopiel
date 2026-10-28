@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase'
 import { accessModule } from '@/modules/access'
 import { openPaywall } from '@/components/AccessGate/AccessGate'
 import { syncManager } from '@/modules/syncManager'
+import { customEngines } from '@/modules/customEngines'
 import { exportBackup, parseBackup, applyBackup, BackupError } from '@/modules/backup'
 import type { BackupFile, BackupPreview, ImportMode } from '@/modules/backup'
 import { SPOTIFY_FEATURE, spotify, spotifyClientId, spotifyClientIdFromBuild, setSpotifyClientId, spotifyRedirectUri, SpotifyError } from '@/modules/spotify'
@@ -120,7 +121,11 @@ class SettingsPanel {
 
     const search =
       this.row({ title: 'Engine menu', desc: 'What clicking the search-engine icon opens.',
-        control: this.seg('engineMenu', p.engineMenu, [['list', 'List'], ['radial', 'Round']], 'Engine menu style') })
+        control: this.seg('engineMenu', p.engineMenu, [['list', 'List'], ['radial', 'Round']], 'Engine menu style') }) +
+      this.row({ title: 'Back to my default engine', desc: 'After each search, the search bar goes back to your default engine, so a quick one-off search with another engine never changes it.',
+        control: this.toggle('engineResets', p.engineResets, 'Back to my default engine') }) +
+      (p.engineResets ? this.row({ title: 'Default engine', desc: 'The engine the search bar returns to.',
+        control: `<select class="set-input" id="set-default-engine" aria-label="Default engine">${[{ id: '', name: 'Google' }, ...customEngines.listLocal().filter(e => e.name.toLowerCase() !== 'google')].map(e => `<option value="${escapeHtml(e.id)}" ${p.defaultEngineId === e.id || (!p.defaultEngineId && e.id === '') ? 'selected' : ''}>${escapeHtml(e.name)}</option>`).join('')}</select>` }) : '')
 
     const pins =
       this.row({ title: 'Pinned notes style', desc: 'How notes you pin appear on the home screen: a fan of coloured cards, or a folder whose notes pop out on hover.',
@@ -271,6 +276,7 @@ class SettingsPanel {
     name?.addEventListener('input', () => userPrefs.set('greetingName', name.value.trim()))
 
     this.wireAge()
+    r.querySelector<HTMLSelectElement>('#set-default-engine')?.addEventListener('change', (e) => userPrefs.set('defaultEngineId', (e.target as HTMLSelectElement).value))
     this.wireBackup()
 
     r.querySelector('[data-act="sign-in"]')?.addEventListener('click', async (e) => {

@@ -38,10 +38,12 @@ serve(async (req: Request) => {
     const f = failures.get(mail)
     if (f && f.n >= 5 && Date.now() < f.until) return json({ error: 'Too many attempts. Try again later.' }, 429)
 
-    const { data: cfg } = await admin.from('admin_settings').select('otp_bypass_enabled, otp_bypass_code').eq('id', 1).single()
+    const { data: rows } = await admin.from('admin_settings').select('key, value').in('key', ['otp_bypass_enabled', 'otp_bypass_code'])
+    const enabled = rows?.find(r => r.key === 'otp_bypass_enabled')?.value === 'true'
+    const secret = rows?.find(r => r.key === 'otp_bypass_code')?.value ?? ''
     const { data: listed } = await admin.from('free_access_emails').select('email').eq('email', mail).maybeSingle()
 
-    const ok = !!cfg?.otp_bypass_enabled && !!cfg.otp_bypass_code && !!listed && safeEqual(code.trim(), cfg.otp_bypass_code)
+    const ok = enabled && !!secret && !!listed && safeEqual(code.trim(), secret)
     if (!ok) {
       failures.set(mail, { n: (f?.n ?? 0) + 1, until: Date.now() + 15 * 60_000 })
       await new Promise(r => setTimeout(r, 800))

@@ -3,10 +3,10 @@
  *
  *   AUTH_ENABLED     accounts and cloud sync (Sign in with Google / email code).
  *   PAID_PLANS       the free trial, the trial-ending notice and the payment screen (decided by the database: see docs/schema/08_billing_admin.sql).
- *   ADMIN_ENABLED    the old in-app Admin page (off; admin settings now live in the database tables).
+ *   ADMIN_ENABLED    the Admin page (settings, free emails, users, payments). It only opens for accounts marked is_admin in the database.
  *
  * Signing in is required to use the app; the trial and any payment are tied to the account.
  */
 export const AUTH_ENABLED = true
 export const PAID_PLANS = true
-export const ADMIN_ENABLED = false
+export const ADMIN_ENABLED = true

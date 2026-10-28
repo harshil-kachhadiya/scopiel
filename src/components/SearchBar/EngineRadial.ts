@@ -143,7 +143,6 @@ export function openEngineRadial(ctx: RadialCtx, anchor: HTMLElement, opts: { fo
         ${editBar}
         <div class="erad__dock">
           <button type="button" class="erad__tool ${editing ? 'is-on' : ''}" data-act="edit" aria-pressed="${editing}" aria-label="${editing ? 'Done editing' : 'Edit engines'}" data-tooltip="${editing ? 'Done' : 'Edit engines'}">${icon(Pencil, 15)}</button>
-          <button type="button" class="erad__tool ${ctx.openNew() ? 'is-on' : ''}" data-act="newtab" aria-pressed="${ctx.openNew()}" aria-label="Open results in a new tab" data-tooltip="Open in new tab">${icon(SquareArrowOutUpRight, 15)}</button>
         </div>
       </div>`
     ctx.hydrate(root)
