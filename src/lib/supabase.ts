@@ -45,6 +45,10 @@ const chromeStorageAdapter = {
   },
 }
 
+/** Where the saved login lives (same key the Supabase client uses). */
+export const AUTH_STORAGE_KEY = `sb-${(supabaseUrl || '').replace(/^https?:\/\//, '').split('.')[0]}-auth-token`
+export const readSavedLogin = (): Promise<string | null> => chromeStorageAdapter.getItem(AUTH_STORAGE_KEY)
+
 export const supabase = createClient(
   supabaseUrl || "https://placeholder.invalid",
   supabaseAnonKey || "placeholder",

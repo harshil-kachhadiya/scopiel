@@ -1,5 +1,6 @@
 import { AUTH_ENABLED } from '@/modules/featureFlags'
-import { supabase } from '@/lib/supabase'
+import { supabase, readSavedLogin } from '@/lib/supabase'
+import type { Session } from '@supabase/supabase-js'
 import { logger } from '@/utils/Logger'
 import { errorHandler } from '@/utils/ErrorHandler'
 import { toastManager } from '@/utils/ToastManager'
@@ -25,7 +26,8 @@ class AuthModule {
   }
 
   private async _doInit(): Promise<void> {
-    const { data: { session } } = await supabase.auth.getSession()
+    let { data: { session } } = await supabase.auth.getSession()
+    if (!session) session = await this.recoverSavedLogin()
 
     if (session?.user) {
       await this.hydrateUser(session.user.id)
@@ -33,6 +35,8 @@ class AuthModule {
       if (this.currentUser) {
         eventBus.emit('auth:signed-in', { user: this.currentUser })
       }
+    } else if (this.currentUser) {
+      eventBus.emit('auth:signed-in', { user: this.currentUser })      // offline start: the saved login is still valid, carry on
     }
 
     supabase.auth.onAuthStateChange(async (event, session) => {
@@ -191,6 +195,34 @@ class AuthModule {
         resolve(responseUrl)
       })
     })
+  }
+
+  /**
+   * After Chrome restarts the saved login is expired and has to be refreshed. If that one request fails because the network
+   * is not ready yet, Supabase reports "no session" although the login is still saved. Keep trying for a while, and only
+   * give up (show sign-in) when the server says the login is really invalid. If we stay offline, carry on as the saved user.
+   */
+  private async recoverSavedLogin(): Promise<Session | null> {
+    let saved: { refresh_token?: string; user?: { id?: string } } | null = null
+    try { saved = JSON.parse((await readSavedLogin()) ?? 'null') } catch { /* unreadable: treat as signed out */ }
+    if (!saved?.refresh_token) return null
+
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const { data, error } = await supabase.auth.refreshSession({ refresh_token: saved.refresh_token })
+      if (data.session) { logger.info('Auth', 'saved login recovered'); return data.session }
+      const status = (error as { status?: number } | null)?.status
+      const definitive = typeof status === 'number' && status >= 400 && status < 500 && status !== 429 && status !== 408
+      logger.warn('Auth', `saved login refresh failed (${status ?? 'network'})`, error)
+      if (definitive) return null                       // the server refused it: really signed out
+      await new Promise(r => setTimeout(r, 1500 * (attempt + 1)))
+    }
+    // Still offline / server unreachable: keep the user signed in with the last saved profile
+    const cached = storageManager.get<User>(KEY_USER)
+    if (cached && cached.id === saved.user?.id) {
+      this.currentUser = cached
+      logger.warn('Auth', 'offline: continuing as saved user')
+    }
+    return null
   }
 
   /**
