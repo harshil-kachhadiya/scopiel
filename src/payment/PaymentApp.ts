@@ -323,11 +323,12 @@ export class PaymentApp {
       btn.disabled = true
       btn.classList.add('is-busy')
       btn.querySelector('.pay-method__name')!.textContent = 'Opening…'
-      await paymentModule.openRazorpay(this.selectedPlan)
+      const failed = await paymentModule.openRazorpay(this.selectedPlan)
       btn.disabled = false
       btn.classList.remove('is-busy')
       btn.querySelector('.pay-method__name')!.textContent = 'Razorpay'
-      toastManager.info('Razorpay opened in a new tab. Return here after payment.')
+      if (failed) toastManager.error(`Could not open the payment page: ${failed}`)
+      else toastManager.info('Razorpay opened in a new tab. Return here after payment.')
     })
 
     // UPI toggle

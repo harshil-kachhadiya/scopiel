@@ -155,8 +155,8 @@ export class AccessGate {
     el.querySelectorAll<HTMLButtonElement>('[data-plan]').forEach(b => b.addEventListener('click', async () => {
       b.disabled = true
       msg.hidden = false; msg.textContent = 'Opening the payment page…'
-      await paymentModule.openRazorpay(b.dataset.plan as PlanId)
-      msg.textContent = 'Finish the payment in the new tab. This screen unlocks by itself when it is done.'
+      const failed = await paymentModule.openRazorpay(b.dataset.plan as PlanId)
+      msg.textContent = failed ? `Could not open the payment page: ${failed}` : 'Finish the payment in the new tab. This screen unlocks by itself when it is done.'
       b.disabled = false
     }))
   }

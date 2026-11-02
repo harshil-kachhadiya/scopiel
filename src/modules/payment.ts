@@ -37,22 +37,30 @@ const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string
 class PaymentModule {
   // ─── Razorpay ──────────────────────────────────────────────────────────────
 
-  async openRazorpay(plan: PlanId): Promise<void> {
+  /** Returns null on success, or a human-readable reason why the payment page could not be opened. */
+  async openRazorpay(plan: PlanId): Promise<string | null> {
     try {
       const { data: { session } } = await supabase.auth.getSession()
       if (!session?.user) throw new Error('Sign in required to pay')
 
       // The server knows who you are from your login and uses the prices set by the admin
       const { data, error } = await supabase.functions.invoke('create-order', { body: { plan } })
-      if (error) throw new Error((data as { error?: string } | null)?.error ?? 'Could not start the payment')
+      if (error) {
+        let reason = (data as { error?: string } | null)?.error
+        const res = (error as { context?: Response }).context
+        if (!reason && res && typeof res.json === 'function') reason = ((await res.json().catch(() => null)) as { error?: string } | null)?.error
+        throw new Error(reason ?? 'Could not reach the payment service. Please try again.')
+      }
       const url = (data as { payment_link_url?: string } | null)?.payment_link_url
       if (!url) throw new Error('No payment link returned')
 
       if (typeof chrome !== 'undefined' && chrome.tabs?.create) chrome.tabs.create({ url }); else window.open(url, '_blank')
       logger.info('Payment', `Razorpay opened for ${plan}`)
       storageManager.set('scopiel_pending_payment', { plan, startedAt: Date.now() })
+      return null
     } catch (err) {
       errorHandler.handle(err, { module: 'Payment', action: 'openRazorpay' })
+      return err instanceof Error ? err.message : 'Could not start the payment'
     }
   }
 
