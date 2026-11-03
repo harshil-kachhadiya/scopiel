@@ -36,8 +36,8 @@ CREATE TABLE IF NOT EXISTS public.admin_settings (
 INSERT INTO public.admin_settings (key, value, description) VALUES
   ('trial_days',          '30',    'Length of the free trial for NEW accounts, in days'),
   ('trial_notice_days',   '5',     'Show the "trial ending" notice this many days before the end'),
-  ('price_monthly_inr',   '349',   'Monthly plan price in rupees'),
-  ('price_annual_inr',    '2499',  'Yearly plan price in rupees'),
+  ('price_monthly_inr',   '449',   'Monthly plan price in rupees'),
+  ('price_annual_inr',    '1799',  'Yearly plan price in rupees'),
   ('otp_bypass_enabled',  'false', 'true = the "Have an access code?" box appears on the sign-in screen'),
   ('otp_bypass_code',     '',      'THE KEY for the access code. Set it yourself (long and random). Never shown to the app. Works only for emails in free_access_emails.')
 ON CONFLICT (key) DO NOTHING;
@@ -171,8 +171,8 @@ BEGIN
   IF auth.uid() IS NULL THEN RETURN jsonb_build_object('status', 'signed_out'); END IF;
   RETURN public.access_for(auth.uid()) || jsonb_build_object(
     'notice_days',       COALESCE(NULLIF(public.admin_setting('trial_notice_days'), '')::INTEGER, 5),
-    'price_monthly_inr', COALESCE(NULLIF(public.admin_setting('price_monthly_inr'), '')::INTEGER, 349),
-    'price_annual_inr',  COALESCE(NULLIF(public.admin_setting('price_annual_inr'), '')::INTEGER, 2499));
+    'price_monthly_inr', COALESCE(NULLIF(public.admin_setting('price_monthly_inr'), '')::INTEGER, 449),
+    'price_annual_inr',  COALESCE(NULLIF(public.admin_setting('price_annual_inr'), '')::INTEGER, 1799));
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER STABLE SET search_path = public;
 

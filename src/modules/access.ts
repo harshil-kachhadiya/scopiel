@@ -23,7 +23,7 @@ export interface Access {
 }
 
 const KEY = 'scopiel_access'
-const EMPTY: Access = { status: 'unknown', endsAt: null, plan: null, noticeDays: 5, priceMonthlyInr: 349, priceAnnualInr: 2499, checkedAt: 0 }
+const EMPTY: Access = { status: 'unknown', endsAt: null, plan: null, noticeDays: 5, priceMonthlyInr: 449, priceAnnualInr: 1799, checkedAt: 0 }
 
 class AccessModule {
   private cur: Access = storageManager.get<Access>(KEY) ?? EMPTY

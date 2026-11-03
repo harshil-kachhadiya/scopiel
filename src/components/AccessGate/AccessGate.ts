@@ -1,4 +1,5 @@
 import { authModule } from '@/modules/auth'
+import { PRICE_USD, YEARLY_SAVING_PCT, usd } from '@/modules/pricing'
 import { accessModule } from '@/modules/access'
 import { paymentModule } from '@/modules/payment'
 import type { PlanId } from '@/modules/payment'
@@ -114,9 +115,9 @@ export class AccessGate {
     const a = accessModule.get()
     const user = authModule.getUser()
     const expired = a.status === 'expired'
-    const plans: Array<{ id: PlanId; label: string; price: number; per: string; tag?: string }> = [
-      { id: 'monthly', label: 'Monthly', price: a.priceMonthlyInr, per: 'month' },
-      { id: 'annual', label: 'Yearly', price: a.priceAnnualInr, per: 'year', tag: `Save ${Math.max(0, Math.round((1 - a.priceAnnualInr / (a.priceMonthlyInr * 12)) * 100))}%` },
+    const plans: Array<{ id: PlanId; label: string; price: string; per: string; tag?: string }> = [
+      { id: 'monthly', label: 'Monthly', price: usd(PRICE_USD.monthly), per: 'month' },
+      { id: 'annual', label: 'Yearly', price: usd(PRICE_USD.annual), per: 'year', tag: `Save ${YEARLY_SAVING_PCT}%` },
     ]
     el.innerHTML = `
       <div class="modal access-gate__panel">
@@ -129,10 +130,11 @@ export class AccessGate {
             <button type="button" class="access-plan" data-plan="${p.id}">
               ${p.tag ? `<span class="access-plan__tag">${esc(p.tag)}</span>` : ''}
               <span class="access-plan__label">${esc(p.label)}</span>
-              <span class="access-plan__price">₹${p.price.toLocaleString('en-IN')}<small> / ${p.per}</small></span>
+              <span class="access-plan__price">${esc(p.price)}<small> / ${p.per}</small></span>
               <span class="access-plan__cta">Pay with Razorpay</span>
             </button>`).join('')}
         </div>
+        <p class="access-gate__note">Prices are in US dollars. Razorpay takes the payment in Indian rupees (₹${a.priceMonthlyInr.toLocaleString('en-IN')} per month or ₹${a.priceAnnualInr.toLocaleString('en-IN')} per year).</p>
         <ul class="access-gate__perks">
           <li>${icon(Check, 15)}<span>UPI, cards and netbanking</span></li>
           <li>${icon(Check, 15)}<span>Notes, tasks and settings synced everywhere</span></li>

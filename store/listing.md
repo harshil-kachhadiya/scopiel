@@ -40,7 +40,7 @@ PRIVATE BY DESIGN
 • Location is used only if you press "Enable location", only for the weather.
 
 PRICING
-Try everything free for 30 days, no card needed. After that: ₹349 per month or ₹2,499 per year, paid by UPI, card or netbanking through Razorpay.
+Try everything free for 30 days, no card needed. After that: $4.99 per month or $19.99 per year (taken in Indian rupees, currently ₹449 or ₹1,799, by UPI, card or netbanking through Razorpay).
 
 SHORTCUTS TO TRY
 ? — all shortcuts · Ctrl+K — command palette · Ctrl+, — settings · N / T / R / H — notes, tasks, timer, history · / — search bookmarks

@@ -40,7 +40,7 @@ You can also edit them directly in Supabase → Table Editor. `admin_settings` a
 |---|---|
 | `trial_days` | Length of the free trial for **new** accounts (default 30). |
 | `trial_notice_days` | The "trial ending" notice appears this many days before the end (default 5). |
-| `price_monthly_inr`, `price_annual_inr` | Prices in rupees (default 349 and 2499). The payment screen and Razorpay use these. |
+| `price_monthly_inr`, `price_annual_inr` | Prices in rupees (default 449 and 1799, the rupee amount charged for $4.99 and $19.99). The payment screen and Razorpay use these. |
 | `otp_bypass_enabled` | **OTP bypass switch.** `false` = off (default). `true` = the "Have an access code?" box appears on the sign-in screen. |
 | `otp_bypass_code` | **The OTP bypass key.** You choose it (long, random; the Admin page can generate one). It is stored only here and is never sent to the app. |
 

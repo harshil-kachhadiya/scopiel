@@ -44,7 +44,7 @@ serve(async (req: Request) => {
     headers: { Authorization: `Basic ${btoa(`${keyId}:${keySecret}`)}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       amount, currency: 'INR',
-      description: plan === 'monthly' ? 'SCOPIEL Monthly' : 'SCOPIEL Annual',
+      description: plan === 'monthly' ? 'SCOPIEL Monthly ($4.99)' : 'SCOPIEL Yearly ($19.99)',
       customer: { email: user.email },
       notify: { email: true, sms: false },
       notes: { user_id: user.id, plan },
