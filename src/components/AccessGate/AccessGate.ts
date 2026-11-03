@@ -103,7 +103,8 @@ export class AccessGate {
     this.draw()
     void el.offsetWidth
     el.classList.add('modal-overlay--visible')
-    this.pollTimer = setInterval(() => { void accessModule.refresh() }, 5000)     // notice the payment as soon as it lands
+    let tick = 0
+    this.pollTimer = setInterval(() => { void (tick++ % 3 === 0 ? paymentModule.verifyPending() : Promise.resolve()).then(() => accessModule.refresh()) }, 5000)     // notice the payment as soon as it lands
     document.addEventListener('keydown', this.onKey, true)
   }
 
@@ -149,6 +150,7 @@ export class AccessGate {
     el.querySelector('[data-act="signout"]')?.addEventListener('click', () => { this.hidePaywall(); void authModule.signOut() })
     el.querySelector('[data-act="recheck"]')?.addEventListener('click', async () => {
       msg.hidden = false; msg.textContent = 'Checking…'
+      await paymentModule.verifyPending()
       const next = await accessModule.refresh()
       msg.textContent = next.status === 'expired' ? 'No payment found yet. It can take a minute after you pay.' : 'Thank you! You are all set.'
     })

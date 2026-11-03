@@ -64,6 +64,11 @@ class PaymentModule {
     }
   }
 
+  /** Asks the server to check Razorpay for payments that were paid but not yet applied (covers a missing webhook). */
+  async verifyPending(): Promise<void> {
+    try { await supabase.functions.invoke('verify-payment', { body: {} }) } catch (err) { logger.warn('Payment', `verify failed: ${String(err)}`) }
+  }
+
   // ─── UPI direct ────────────────────────────────────────────────────────────
 
   getUPILink(plan: PlanId, upiId: string): string {
@@ -96,6 +101,7 @@ class PaymentModule {
   async pollSubscription(maxAttempts = 5): Promise<boolean> {
     for (let i = 0; i < maxAttempts; i++) {
       await new Promise(r => setTimeout(r, 3000))
+      if (i % 2 === 0) await this.verifyPending()
       subscriptionModule.invalidate()
       const status = await subscriptionModule.check(true)
       if (status.isPremium && !status.isTrialActive) {
