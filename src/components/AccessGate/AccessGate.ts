@@ -1,5 +1,6 @@
 import { authModule } from '@/modules/auth'
-import { PRICE_USD, YEARLY_SAVING_PCT, usd } from '@/modules/pricing'
+import { PRICE_USD, RENEW_WINDOW_DAYS, YEARLY_SAVING_PCT, usd } from '@/modules/pricing'
+import { toastManager } from '@/utils/ToastManager'
 import { accessModule } from '@/modules/access'
 import { paymentModule } from '@/modules/payment'
 import type { PlanId } from '@/modules/payment'
@@ -23,6 +24,7 @@ export class AccessGate {
   private authShown = false
   private pollTimer: ReturnType<typeof setInterval> | null = null
   private paywallClosable = false
+  private openedFor = ''
 
   start(): void {
     eventBus.on('auth:signed-in', () => { this.authShown = false; void this.check() })
@@ -47,6 +49,13 @@ export class AccessGate {
 
     if (!signedIn) { this.hidePaywall(); this.hideBanner(); this.requireSignIn(); return }
     if (a.status === 'trial' || a.status === 'expired') void this.checkPayments()
+
+    // A payment just went through while the payment screen was open: close it and say thanks
+    if (this.paywall && (a.status === 'paid' || a.status === 'lifetime') && `${a.status}|${a.endsAt}` !== this.openedFor) {
+      this.hidePaywall(); this.hideBanner()
+      toastManager.success('Payment confirmed. Thank you, all features are unlocked!')
+      return
+    }
 
     if (a.status === 'expired') { this.hideBanner(); this.openPaywall(false); return }
 
@@ -102,6 +111,13 @@ export class AccessGate {
 
   /** `closable`: opened by choice from the menu or the notice (can be closed). Not closable: the trial is over. */
   openPaywall(closable: boolean): void {
+    // A paid or lifetime account has nothing to buy (a paid plan can renew only near its end)
+    const now = accessModule.get(), left = accessModule.daysLeft()
+    if (!this.paywall && (now.status === 'lifetime' || (now.status === 'paid' && (left === null || left > RENEW_WINDOW_DAYS)))) {
+      toastManager.info(now.status === 'lifetime' ? 'You have free access for life.' : 'Your plan is active. Nothing to pay right now.')
+      return
+    }
+    this.openedFor = `${now.status}|${now.endsAt}`
     if (this.paywall) { this.paywallClosable = this.paywallClosable && closable; this.draw(); return }
     this.paywallClosable = closable
     const el = document.createElement('div')

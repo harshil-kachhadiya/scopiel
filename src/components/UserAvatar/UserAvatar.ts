@@ -1,4 +1,5 @@
 import { PAID_PLANS, ADMIN_ENABLED } from '@/modules/featureFlags'
+import { accessModule } from '@/modules/access'
 import { openPaywall } from '@/components/AccessGate/AccessGate'
 import { Crown, ExternalLink, Gift, Lock, LogIn, LogOut, ShieldCheck, Sparkles, Star } from 'lucide'
 import type { IconNode } from 'lucide'
@@ -81,7 +82,11 @@ export class UserAvatar {
       let badge = 'Free plan'
       let tier = 'free'
       if (sub.isAdmin)                                   { badgeIcon = Crown; badge = 'Admin';   tier = 'admin' }
-      else if (sub.isPremium && !sub.isTrialActive)      { badgeIcon = Star;  badge = 'Premium'; tier = 'premium' }
+      else if (sub.isPremium && !sub.isTrialActive) {
+        const end = accessModule.get().endsAt
+        badgeIcon = Star; tier = 'premium'
+        badge = sub.plan === 'lifetime' || !end ? 'Premium — for life' : `Premium — until ${new Date(end).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`
+      }
       else if (sub.isTrialActive)                        { badgeIcon = Gift;  badge = `Trial \u2014 ${sub.daysLeft}d left`; tier = 'trial' }
 
       const showUpgrade = PAID_PLANS && !sub.isAdmin && !sub.isPremium

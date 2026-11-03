@@ -39,8 +39,9 @@ serve(async (req: Request) => {
     const { data: claimed } = await admin.from('payments').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('id', pay.id).eq('status', 'pending').select('id')
     if (!claimed?.length) continue
 
-    const { data: sub } = await admin.from('subscriptions').select('paid_until').eq('user_id', user.id).maybeSingle()
-    const start = sub?.paid_until && new Date(sub.paid_until) > new Date() ? new Date(sub.paid_until) : new Date()
+    const { data: sub } = await admin.from('subscriptions').select('paid_until, trial_ends_at').eq('user_id', user.id).maybeSingle()
+    const left = [sub?.paid_until, sub?.trial_ends_at].map(v => (v ? new Date(v) : new Date(0))).filter(d => d > new Date())
+        const start = left.length ? new Date(Math.max(...left.map(d => d.getTime()))) : new Date()   // after whatever trial or paid time is still left
     const end = new Date(start)
     if (pay.plan === 'monthly') end.setMonth(end.getMonth() + 1); else end.setFullYear(end.getFullYear() + 1)
     await admin.from('subscriptions').upsert(

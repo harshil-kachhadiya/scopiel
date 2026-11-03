@@ -1,4 +1,5 @@
 import { userPrefs } from '@/modules/userPrefs'
+import { RENEW_WINDOW_DAYS } from '@/modules/pricing'
 import type { Prefs, DailyPool, PinStyle, PinLook, UiScale } from '@/modules/userPrefs'
 import { applyDailyWallpaper } from '@/modules/dailyWallpaper'
 import { AGE_UNITS, MAX_TARGET_AGE, MIN_TARGET_AGE, UNIT_LABEL, clampAge, currentAge, formatDate, parseBirth, remaining, targetDate } from '@/modules/ageCountdown'
@@ -184,12 +185,12 @@ class SettingsPanel {
     const last = syncManager.getLastSync()
     const acc = accessModule.get(), left = accessModule.daysLeft()
     const planLine = acc.status === 'lifetime' ? 'Free access for life.'
-      : acc.status === 'paid' ? `Paid plan active${left !== null ? ` · ${left} day${left === 1 ? '' : 's'} left` : ''}.`
+      : acc.status === 'paid' ? `${acc.plan === 'monthly' ? 'Monthly' : acc.plan === 'annual' ? 'Yearly' : 'Paid'} plan active${acc.endsAt ? ` until ${new Date(acc.endsAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}.`
       : acc.status === 'trial' ? `Free trial · ${left} day${left === 1 ? '' : 's'} left.`
       : acc.status === 'expired' ? 'Your trial has ended.' : ''
     const accountSec = user
       ? this.row({ title: user.display_name ? escapeHtml(user.display_name) : 'Signed in', desc: `${escapeHtml(user.email)}<br>${planLine ? `<strong>${escapeHtml(planLine)}</strong><br>` : ''}Everything syncs to your account automatically, as you make changes. ${last ? 'Last synced ' + escapeHtml(new Date(last).toLocaleString()) + '.' : 'Not synced yet.'}${syncManager.getLastError() ? `<br><span class="sync-problem">Problem: ${escapeHtml(syncManager.getLastError()!)}</span>` : ''}`,
-          control: `<div class="set-actions-inline">${acc.status === 'lifetime' ? '' : `<button type="button" class="set-btn set-btn--brand" data-act="upgrade">${acc.status === 'paid' ? 'Renew' : 'Upgrade'}</button>`}<button type="button" class="set-btn set-btn--quiet" data-act="sign-out">Sign out</button></div>` }) +
+          control: `<div class="set-actions-inline">${acc.status === 'lifetime' || (acc.status === 'paid' && (left === null || left > RENEW_WINDOW_DAYS)) ? '' : `<button type="button" class="set-btn set-btn--brand" data-act="upgrade">${acc.status === 'paid' ? 'Renew' : 'Upgrade'}</button>`}<button type="button" class="set-btn set-btn--quiet" data-act="sign-out">Sign out</button></div>` }) +
         this.row({ title: 'Delete my account', desc: 'Permanently erases your account and everything synced to it from our database. Nothing is kept. The copy on this device stays until you remove it.',
           control: `<button type="button" class="set-btn ${this.confirmDelete ? 'set-btn--danger' : 'set-btn--quiet'}" data-act="delete-account">${this.confirmDelete ? 'Click again to delete for good' : 'Delete account…'}</button>` })
       : this.row({ title: 'Sync across devices', desc: 'Sign in with Google to keep your notes, tasks, shortcuts, search engines and settings on all your computers. SCOPIEL works fine without an account.',
