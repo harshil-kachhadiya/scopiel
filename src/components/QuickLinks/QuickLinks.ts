@@ -101,13 +101,13 @@ export class QuickLinks {
     if (query && link.searchUrl) {
       if (COPY_SERVICES.has(link.id)) {
         await navigator.clipboard.writeText(query).catch(() => {})
-        window.open(link.url, '_blank')
+        window.open(link.url, '_blank', 'noopener,noreferrer')
         toastManager.info(`Opened ${link.title} — query copied to clipboard.`)
       } else {
-        window.open(link.searchUrl + encodeURIComponent(query), '_blank')
+        window.open(link.searchUrl + encodeURIComponent(query), '_blank', 'noopener,noreferrer')
       }
     } else {
-      window.open(link.url, '_blank')
+      window.open(link.url, '_blank', 'noopener,noreferrer')
     }
     if (query && link.searchUrl) clearSearchBox()          // the text was used, so leave the box empty
   }
@@ -115,9 +115,9 @@ export class QuickLinks {
   private openAll(g: QuickLink): void {
     const urls = (g.items ?? []).map(i => i.url)
     urls.forEach((url, n) => {
-      if (n === 0) window.open(url, '_blank')
+      if (n === 0) window.open(url, '_blank', 'noopener,noreferrer')
       else if (typeof chrome !== 'undefined' && chrome.tabs?.create) chrome.tabs.create({ url, active: false })
-      else window.open(url, '_blank')
+      else window.open(url, '_blank', 'noopener,noreferrer')
     })
     toastManager.info(`Opened ${urls.length} apps from “${g.title}”.`)
   }
@@ -511,7 +511,7 @@ export class QuickLinks {
       const url   = urlInput.value.trim()
       const title = titleInput.value.trim()
       if (!url || !title) { toastManager.warning('Enter URL and name.'); return }
-      try { new URL(url) } catch { toastManager.error('Invalid URL.'); return }
+      try { if (!/^https?:$/.test(new URL(url).protocol)) throw new Error('scheme') } catch { toastManager.error('Enter a web address starting with http:// or https://'); return }
 
       const links = getLinks()
       if (editId) {
@@ -568,7 +568,7 @@ export class QuickLinks {
       items.push({ label: 'Remove group', ico: Trash2, danger: true, run: () => { this.commit(getLinks().filter(l => l.id !== id)); toastManager.info('Group removed.') } })
     } else {
       items.push({ label: 'Edit shortcut', ico: Pencil, run: () => this.editLink(id) })
-      items.push({ label: 'Open in new tab', ico: ExternalLink, run: () => { window.open(link.url, '_blank') } })
+      items.push({ label: 'Open in new tab', ico: ExternalLink, run: () => { window.open(link.url, '_blank', 'noopener,noreferrer') } })
       if (inGroup) {
         items.push({ label: 'Take out of group', ico: FolderOutput, run: () => this.moveOut(id) })
       } else {

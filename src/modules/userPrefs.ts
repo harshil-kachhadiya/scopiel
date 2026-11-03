@@ -30,6 +30,8 @@ export interface Prefs {
   pinStyle:       PinStyle          // how pinned notes are arranged on the home screen
   pinLook:        PinLook           // coloured cards or transparent glass
   spotifyOn:      boolean           // use Spotify: show the Spotify card on the home screen
+  gmailOn:        boolean           // show the Gmail button in the top bar
+  gmailAccount:   number            // which signed-in Google account Gmail opens (0 = first)
   ageOn:          boolean           // show the age countdown on the home screen
   birthDate:      string            // YYYY-MM-DD, '' = not set (stored on this device only)
   targetAge:      number            // the birthday to count down to
@@ -53,6 +55,8 @@ const DEFAULTS: Omit<Prefs, 'engineMenu'> = {
   pinStyle: 'fan',
   pinLook: 'color',
   spotifyOn: false,
+  gmailOn: true,
+  gmailAccount: 0,
   ageOn: false,
   birthDate: '',
   targetAge: 30,

@@ -46,7 +46,13 @@ serve(async (req: Request) => {
       reminder_enable: false,
     }),
   })
-  if (!res.ok) { console.error('[create-order] Razorpay', await res.text()); return json({ error: 'Payment provider error' }, 502) }
+  if (!res.ok) {
+    const raw = await res.text()
+    console.error('[create-order] Razorpay', res.status, raw)
+    let reason = ''
+    try { reason = (JSON.parse(raw) as { error?: { description?: string } }).error?.description ?? '' } catch { /* not JSON */ }
+    return json({ error: reason ? `Payment provider error: ${reason}` : 'Payment provider error' }, 502)
+  }
   const link = await res.json() as { id: string; short_url: string }
 
   await admin.from('payments').insert({ user_id: user.id, gateway: 'razorpay', gateway_ref: link.id, plan, amount_paise: amount, currency: 'INR', status: 'pending' })

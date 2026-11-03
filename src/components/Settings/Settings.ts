@@ -147,6 +147,12 @@ class SettingsPanel {
       (p.spotifyOn && spId ? this.row({ title: 'Spotify account', desc: spConnected ? 'Signed in. Your playlists and Liked Songs are on the card.' : 'Not signed in yet. You can also sign in from the card on your home screen.',
           control: spConnected ? `<button type="button" class="set-btn" data-act="spotify-off">Sign out</button>` : `<button type="button" class="set-btn set-btn--accent" data-act="spotify-on">${icon(AudioLines, 16)}<span>Sign in with Spotify</span></button>` }) : '')
 
+    const topBar =
+      this.row({ title: 'Gmail button', desc: 'Show a Gmail icon in the top bar that opens your inbox, like Chrome’s own new tab.',
+        control: this.toggle('gmailOn', p.gmailOn, 'Gmail button') }) +
+      (p.gmailOn ? this.row({ title: 'Gmail account', desc: 'If you are signed in to several Google accounts, pick which one Gmail opens: 1 is the first account you signed in with in Chrome.',
+        control: `<select class="set-input" id="set-gmail-acct" aria-label="Gmail account">${[0,1,2,3,4,5,6,7,8,9].map(n => `<option value="${n}"${n === p.gmailAccount ? ' selected' : ''}>Account ${n + 1}</option>`).join('')}</select>` }) : '')
+
     const ageSection =
       this.row({ title: 'Show age countdown', desc: 'A live countdown on the home screen to the birthday you choose. Your date of birth stays on this device.',
         control: this.toggle('ageOn', p.ageOn, 'Show age countdown') }) +
@@ -237,6 +243,7 @@ class SettingsPanel {
           ${this.section(UserRound, 'Greeting', greeting)}
           ${this.section(Search, 'Search', search)}
           ${this.section(Pin, 'Pinned notes', pins)}
+          ${this.section(Search, 'Top bar', topBar)}
           ${AUTH_ENABLED ? this.section(UserRound, 'Account & sync', accountSec) : ''}
           ${this.section(Download, 'Backup', backupSec)}
           ${this.section(Hourglass, 'Age countdown', ageSection)}
@@ -276,6 +283,7 @@ class SettingsPanel {
     name?.addEventListener('input', () => userPrefs.set('greetingName', name.value.trim()))
 
     this.wireAge()
+    r.querySelector<HTMLSelectElement>('#set-gmail-acct')?.addEventListener('change', (e) => userPrefs.set('gmailAccount', parseInt((e.target as HTMLSelectElement).value, 10) || 0))
     r.querySelector<HTMLSelectElement>('#set-default-engine')?.addEventListener('change', (e) => userPrefs.set('defaultEngineId', (e.target as HTMLSelectElement).value))
     this.wireBackup()
 

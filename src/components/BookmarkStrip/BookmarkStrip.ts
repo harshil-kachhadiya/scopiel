@@ -108,7 +108,7 @@ export class BookmarkStrip {
         this.render()
       } else if (action === 'open') {
         const b = bookmarksModule.getAll().find(b => b.id === id)
-        if (b) window.open(b.url, '_blank')
+        if (b) window.open(b.url, '_blank', 'noopener,noreferrer')
       } else if (action === 'delete') {
         await bookmarksModule.removeBookmark(id)
         this.render()

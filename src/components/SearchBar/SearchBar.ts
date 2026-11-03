@@ -802,7 +802,7 @@ export class SearchBar {
       let searchUrl: string
       try {
         // Validate it's a real URL (replace %s temporarily)
-        new URL(rawUrl.replace('%s', 'test'))
+        if (!/^https?:$/.test(new URL(rawUrl.replace('%s', 'test')).protocol)) throw new Error('scheme')
         searchUrl = rawUrl.replace('%s', '')
       } catch {
         this.showAddError(errEl, 'Enter a valid URL.'); return

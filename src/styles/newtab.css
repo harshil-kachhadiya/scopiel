@@ -649,3 +649,7 @@
 [data-theme="light"] .clock-widget__greeting,
 [data-theme="light"] .clock-widget__date { text-shadow: 0 1px 14px rgba(255,255,255,0.6); }
 [data-theme="light"] .dock__sep { background: rgba(12,12,30,0.14); }
+
+/* Gmail link in the header: an <a>, so it needs the same centring a <button> gets for free */
+.gmail-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.gmail-btn[hidden] { display: none; }

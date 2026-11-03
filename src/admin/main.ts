@@ -211,15 +211,21 @@ async function renderPayments(body: HTMLElement): Promise<void> {
 
 // ─── Start ───────────────────────────────────────────────────────────────────
 
+/** Rejects if a step takes too long, so the page shows what stalled instead of "Loading…" forever. */
+function within<T>(what: string, p: Promise<T>, ms = 12000): Promise<T> {
+  return Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error(`${what} is taking too long`)), ms))])
+}
+
 async function init(): Promise<void> {
-  const { data } = await supabase.auth.getSession()
+  const { data } = await within('Checking your sign-in', supabase.auth.getSession())
   const user = data.session?.user
   if (!user) { root.innerHTML = '<div class="adm-gate"><h1>SCOPIEL Admin</h1><p>Sign in to SCOPIEL in a new tab first, then reopen this page.</p></div>'; return }
   let admin = false
-  try { admin = (await rpc<boolean>('is_admin')) === true } catch { /* not set up yet */ }
-  if (!admin) { root.innerHTML = '<div class="adm-gate"><h1>No access</h1><p>This account is not an admin.</p></div>'; return }
+  let why = ''
+  try { admin = (await within('Checking admin access', rpc<boolean>('is_admin'))) === true } catch (e) { why = e instanceof Error ? e.message : '' }
+  if (!admin) { root.innerHTML = `<div class="adm-gate"><h1>No access</h1><p>This account is not an admin.</p>${why ? `<p class="adm-note">${escapeHtml(why)}</p>` : ''}</div>`; return }
   shell(user.email ?? '')
   await render()
 }
 
-init().catch(err => { console.error('[SCOPIEL Admin]', err); root.innerHTML = '<div class="adm-gate"><h1>Something went wrong</h1><p>Reload the page to try again.</p></div>' })
+init().catch(err => { console.error('[SCOPIEL Admin]', err); root.innerHTML = `<div class="adm-gate"><h1>Something went wrong</h1><p>${escapeHtml(err instanceof Error ? err.message : 'Reload the page to try again.')}</p></div>` })

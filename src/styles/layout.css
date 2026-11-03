@@ -170,7 +170,7 @@
 
 /* Focus mode fades the chrome out via inline opacity */
 #header-bar, #bottom-bar, #clock-mount, #search-mount, #bookmarks-mount,
-#weather-mount, #theme-toggle-mount, #sound-player-mount, #user-avatar-mount {
+#weather-mount, #gmail-mount, #theme-toggle-mount, #sound-player-mount, #user-avatar-mount {
   transition: opacity 400ms var(--ease-out);
 }
 

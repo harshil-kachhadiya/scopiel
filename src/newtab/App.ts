@@ -29,6 +29,7 @@ import { soundModule } from '@/modules/sound'
 import { syncManager } from '@/modules/syncManager'
 import { subscriptionModule } from '@/modules/subscription'
 import { UserAvatar } from '@/components/UserAvatar/UserAvatar'
+import { GmailButton } from '@/components/GmailButton/GmailButton'
 import { Launchpad } from '@/components/Launchpad/Launchpad'
 import { registerPalette, PaletteIcons as PI } from '@/components/CommandPalette/CommandPalette'
 import { userPrefs } from '@/modules/userPrefs'
@@ -97,6 +98,7 @@ export class App {
     this.mountClock()
     this.wireSettingsButton()
     this.mountUserAvatar()
+    this.mountGmail()
 
     // 3. Everything else after the first paint — panels, history, bookmarks, weather, sync
     idle(() => {
@@ -189,6 +191,11 @@ export class App {
     const pomMount  = document.getElementById('pomodoro-mount')
     if (pomMount)  new PomodoroWidget().mount(pomMount)
     if (todoMount) new TodoPanel().mount(todoMount)
+  }
+
+  private mountGmail(): void {
+    const mount = document.getElementById('gmail-mount')
+    if (mount) new GmailButton().mount(mount)
   }
 
   private mountUserAvatar(): void {
@@ -345,7 +352,7 @@ export class App {
       `
     }
 
-    const UI_IDS = ['notes-drawer','tasks-drawer','timer-drawer','history-panel','bottom-bar','header-bar','bookmarks-mount','search-mount','clock-mount','weather-mount','theme-toggle-mount','sound-player-mount','user-avatar-mount','age-countdown','spotify-card']
+    const UI_IDS = ['notes-drawer','tasks-drawer','timer-drawer','history-panel','bottom-bar','header-bar','bookmarks-mount','search-mount','clock-mount','weather-mount','gmail-mount','theme-toggle-mount','sound-player-mount','user-avatar-mount','age-countdown','spotify-card']
 
     const enter = () => {
       if (isActive) return
