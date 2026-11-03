@@ -46,12 +46,21 @@ export class AccessGate {
     const a = accessModule.get()
 
     if (!signedIn) { this.hidePaywall(); this.hideBanner(); this.requireSignIn(); return }
+    if (a.status === 'trial' || a.status === 'expired') void this.checkPayments()
 
     if (a.status === 'expired') { this.hideBanner(); this.openPaywall(false); return }
 
     this.hidePaywallIfBlocking()
     if (!this.paywall) this.lock(false)
     this.updateBanner()
+  }
+
+  /** A payment made while the webhook is slow or missing still has to unlock the account, so ask Razorpay (through our server) now and then. */
+  private lastVerify = 0
+  private async checkPayments(): Promise<void> {
+    if (Date.now() - this.lastVerify < 60_000) return
+    this.lastVerify = Date.now()
+    if (await paymentModule.verifyPending() > 0) await accessModule.refresh()
   }
 
   private async requireSignIn(): Promise<void> {

@@ -42,8 +42,11 @@ class PaymentModule {
   }
 
   /** Asks the server to check Razorpay for payments that were paid but not yet applied (covers a missing webhook). */
-  async verifyPending(): Promise<void> {
-    try { await supabase.functions.invoke('verify-payment', { body: {} }) } catch (err) { logger.warn('Payment', `verify failed: ${String(err)}`) }
+  async verifyPending(): Promise<number> {
+    try {
+      const { data } = await supabase.functions.invoke('verify-payment', { body: {} })
+      return Number((data as { activated?: number } | null)?.activated ?? 0)
+    } catch (err) { logger.warn('Payment', `verify failed: ${String(err)}`); return 0 }
   }
 
   // ─── Post-payment polling ───────────────────────────────────────────────────

@@ -49,6 +49,8 @@ serve(async (req: Request) => {
       notify: { email: true, sms: false },
       notes: { user_id: user.id, plan },
       reminder_enable: false,
+      callback_url: 'https://scopiel.extention.in/paid.html',
+      callback_method: 'get',
     }),
   })
   if (!res.ok) {

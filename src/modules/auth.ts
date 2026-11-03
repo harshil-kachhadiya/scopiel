@@ -186,7 +186,13 @@ class AuthModule {
 
   private launchWebAuthFlow(url: string): Promise<string> {
     return new Promise((resolve, reject) => {
+      // The Google window only finishes when Google sends the browser back to this extension's own return address.
+      // If that address is not allowed in Supabase, the window just stays open, so stop waiting after a while.
+      const timer = setTimeout(() => reject(new Error(
+        `Google sign-in did not finish. Close the Google window and try again. If it keeps happening, add ${chrome.identity.getRedirectURL()} to the Redirect URLs in Supabase (Authentication, URL Configuration).`,
+      )), 120_000)
       chrome.identity.launchWebAuthFlow({ url, interactive: true }, (responseUrl) => {
+        clearTimeout(timer)
         if (chrome.runtime.lastError) {
           reject(new Error(chrome.runtime.lastError.message ?? 'OAuth failed'))
           return
