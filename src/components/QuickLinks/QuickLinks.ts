@@ -1,4 +1,5 @@
 import { storageManager } from '@/utils/StorageManager'
+import { openUrl, onMiddleClick } from '@/utils/openUrl'
 import { toastManager } from '@/utils/ToastManager'
 import { icon } from '@/utils/icons'
 import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
@@ -96,18 +97,18 @@ export class QuickLinks {
 
   // ─── Opening ───────────────────────────────────────────────────────────────
 
-  private async openLink(link: QuickLink): Promise<void> {
+  private async openLink(link: QuickLink, newTab = false): Promise<void> {
     const query = getSearchQuery()
     if (query && link.searchUrl) {
       if (COPY_SERVICES.has(link.id)) {
         await navigator.clipboard.writeText(query).catch(() => {})
-        window.open(link.url, '_blank', 'noopener,noreferrer')
+        openUrl(link.url, newTab)
         toastManager.info(`Opened ${link.title} — query copied to clipboard.`)
       } else {
-        window.open(link.searchUrl + encodeURIComponent(query), '_blank', 'noopener,noreferrer')
+        openUrl(link.searchUrl + encodeURIComponent(query), newTab)
       }
     } else {
-      window.open(link.url, '_blank', 'noopener,noreferrer')
+      openUrl(link.url, newTab)
     }
     if (query && link.searchUrl) clearSearchBox()          // the text was used, so leave the box empty
   }
@@ -153,6 +154,7 @@ export class QuickLinks {
       if (!link) return
 
       btn.addEventListener('click', () => { isGroup(link) ? this.openFolder(link.id) : void this.openLink(link) })
+      if (!isGroup(link)) onMiddleClick(btn, () => void this.openLink(link, true))
       btn.addEventListener('contextmenu', (e) => { e.preventDefault(); this.showCtxMenu(id, e.clientX, e.clientY) })
       this.wireDnd(btn, id, { allowMerge: true })
     })
@@ -378,6 +380,7 @@ export class QuickLinks {
       const link = items.find(i => i.id === id)
       if (!link) return
       btn.addEventListener('click', () => void this.openLink(link))
+      onMiddleClick(btn, () => void this.openLink(link, true))
       btn.addEventListener('contextmenu', (e) => { e.preventDefault(); this.showCtxMenu(id, e.clientX, e.clientY) })
       this.wireDnd(btn, id, { groupId: g.id, allowMerge: false })
     })

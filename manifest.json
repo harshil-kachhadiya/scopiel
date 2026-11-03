@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SCOPIEL — Personal Command Center",
   "short_name": "SCOPIEL",
-  "version": "1.71.1",
+  "version": "1.72.0",
   "description": "Your new tab, reimagined: beautiful search, notes, tasks, a Pomodoro timer and shortcuts on wallpapers that adapt to you.",
 
   "chrome_url_overrides": {
@@ -21,7 +21,8 @@
     "notifications",
     "alarms",
     "identity",
-    "topSites"
+    "topSites",
+    "favicon"
   ],
 
   "host_permissions": [

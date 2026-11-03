@@ -6,29 +6,6 @@ import { subscriptionModule } from '@/modules/subscription'
 
 export type PlanId = 'monthly' | 'annual'
 
-export interface Plan {
-  id:        PlanId
-  label:     string
-  priceUSD:  number
-  priceINR:  number
-  period:    string
-  savings:   string | null
-  popular:   boolean
-}
-
-export const PLANS: Record<PlanId, Plan> = {
-  monthly: {
-    id: 'monthly', label: 'Monthly',
-    priceUSD: 4,   priceINR: 349,
-    period: '/ month', savings: null, popular: false,
-  },
-  annual: {
-    id: 'annual', label: 'Annual',
-    priceUSD: 30,  priceINR: 2499,
-    period: '/ year', savings: 'Save 37%', popular: true,
-  },
-}
-
 const SUPABASE_URL = ((import.meta.env.VITE_SUPABASE_URL as string) ?? "")
   .replace(/\/(rest|auth)(\/v\d+)?\/?$/, '').replace(/\/$/, '')
 
@@ -67,32 +44,6 @@ class PaymentModule {
   /** Asks the server to check Razorpay for payments that were paid but not yet applied (covers a missing webhook). */
   async verifyPending(): Promise<void> {
     try { await supabase.functions.invoke('verify-payment', { body: {} }) } catch (err) { logger.warn('Payment', `verify failed: ${String(err)}`) }
-  }
-
-  // ─── UPI direct ────────────────────────────────────────────────────────────
-
-  getUPILink(plan: PlanId, upiId: string): string {
-    const p    = PLANS[plan]
-    const note = `SCOPIEL ${p.label} Premium`
-    return `upi://pay?pa=${encodeURIComponent(upiId)}&pn=SCOPIEL&am=${p.priceINR}&cu=INR&tn=${encodeURIComponent(note)}`
-  }
-
-  async copyUPILink(plan: PlanId, upiId: string): Promise<void> {
-    await navigator.clipboard.writeText(this.getUPILink(plan, upiId))
-  }
-
-  // ─── PayPal ─────────────────────────────────────────────────────────────────
-
-  openPayPal(plan: PlanId): void {
-    const clientId = import.meta.env.VITE_PAYPAL_CLIENT_ID
-    if (!clientId) {
-      logger.warn('Payment', 'PayPal client ID not configured')
-      return
-    }
-    // Open PayPal subscription page — customize with your PayPal plan IDs
-    const url = `https://www.paypal.com/webapps/billing/plans/subscribe?plan_id=PLAN_ID_${plan.toUpperCase()}`
-    chrome.tabs.create({ url })
-    logger.info('Payment', `PayPal opened for ${plan}`)
   }
 
   // ─── Post-payment polling ───────────────────────────────────────────────────

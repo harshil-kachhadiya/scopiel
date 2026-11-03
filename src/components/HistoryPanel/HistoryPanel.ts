@@ -1,6 +1,6 @@
 import { historyModule } from '@/modules/history'
 import { icon } from '@/utils/icons'
-import { faviconImg, hydrateFavicons } from '@/utils/domHelpers'
+import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
 import { ChevronLeft, Globe, Clock, Flame, Inbox } from 'lucide'
 
 type Site = { url: string; title: string; domain: string; favicon: string; visitCount: number; lastVisit: number }
@@ -84,12 +84,12 @@ export class HistoryPanel {
   private siteRow(site: Site, showCount: boolean, max: number): string {
     const pct = Math.round((site.visitCount / max) * 100)
     return `
-      <a class="history-site-row" href="${site.url}" target="_blank"
-         rel="noopener noreferrer" aria-label="${site.title}">
+      <a class="history-site-row" href="${escapeHtml(site.url)}"
+         rel="noopener noreferrer" aria-label="${escapeHtml(site.title)}">
         ${faviconImg(site.domain, site.title, 'history-site-row__icon', 64)}
         <div class="history-site-row__info">
-          <span class="history-site-row__title">${site.title}</span>
-          <span class="history-site-row__domain">${site.domain}</span>
+          <span class="history-site-row__title">${escapeHtml(site.title)}</span>
+          <span class="history-site-row__domain">${escapeHtml(site.domain)}</span>
           ${showCount ? `<span class="history-site-row__bar"><span style="width:${pct}%"></span></span>` : ''}
         </div>
         ${showCount

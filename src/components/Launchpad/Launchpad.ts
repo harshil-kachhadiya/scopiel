@@ -100,7 +100,7 @@ export class Launchpad {
         <h4 class="lpad__title">${icon(node, 13)}<span>${title}</span><b>${items.length}</b></h4>
         <div class="lpad__grid">
           ${items.map(i => `
-            <a class="lpad__app" href="${escapeHtml(i.url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(label(i.title, i.url))}">
+            <a class="lpad__app" href="${escapeHtml(i.url)}" rel="noopener noreferrer" aria-label="${escapeHtml(label(i.title, i.url))}">
               <span class="lpad__icon">${faviconImg(i.url, i.title, 'lpad__fav', 64)}</span>
               <span class="lpad__name">${escapeHtml(label(i.title, i.url))}</span>
             </a>`).join('')}

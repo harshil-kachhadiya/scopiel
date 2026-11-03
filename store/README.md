@@ -21,7 +21,7 @@ website/                 ← static site for scopiel.extention.in
 1. Register at <https://chrome.google.com/webstore/devconsole> and pay the **US$5** one-time fee. Turn on 2-step verification on that Google account (required).
 2. Verify your email / contact details in **Account → Developer details**. If you sell a paid product, also complete the **trader / non-trader** declaration (EU rule): you are a *trader* because you charge for SCOPIEL.
 3. Decide the domain spelling. You wrote `scopiel.extention.in` (`extention`, not `extension`). Pages and listing use that exact text; if you register a different name, search-and-replace it in `website/` and `store/`.
-4. Create the mailbox `support@scopiel.extention.in` (or change the address in `website/` and in the listing). Reviewers and users will email it.
+4. Create the mailbox `harshil23kachhadiya@gmail.com` (or change the address in `website/` and in the listing). Reviewers and users will email it.
 
 ## 2. Put the website online
 

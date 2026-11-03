@@ -1,4 +1,5 @@
 import { AUTH_ENABLED } from '@/modules/featureFlags'
+import { openUrl } from '@/utils/openUrl'
 import Fuse from 'fuse.js'
 import { wallpaperModule, PRESETS } from '@/modules/wallpaper'
 import { themeEngine } from '@/modules/themeEngine'
@@ -103,7 +104,7 @@ class CommandPalette {
     type Lk = { title: string; url: string; items?: Lk[] }
     const links = (storageManager.get<Lk[]>(KEY_LINKS) ?? []).flatMap(l => l.items ?? [l])
     for (const l of links) {
-      cmds.push({ id: `ql-${l.url}`, title: l.title, group: 'Your shortcuts', site: l.url, keywords: `${hostOf(l.url)} open site`, run: () => { window.open(l.url, '_blank', 'noopener,noreferrer') } })
+      cmds.push({ id: `ql-${l.url}`, title: l.title, group: 'Your shortcuts', site: l.url, keywords: `${hostOf(l.url)} open site`, run: () => { openUrl(l.url) } })
     }
 
     // Account
@@ -134,7 +135,7 @@ class CommandPalette {
     // Matching bookmarks
     const marks: Command[] = bookmarksModule.search(q).slice(0, 5).map(b => ({
       id: `bm-${b.id}`, title: b.title || hostOf(b.url), group: 'Bookmarks', site: b.url, keywords: hostOf(b.url),
-      run: () => { window.open(b.url, '_blank', 'noopener,noreferrer') },
+      run: () => { openUrl(b.url) },
     }))
 
     const web: Command = {

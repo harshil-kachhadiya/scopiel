@@ -1,4 +1,5 @@
 import { ExternalLink, Pin, PinOff, Search, Trash2 } from 'lucide'
+import { openUrl } from '@/utils/openUrl'
 import { bookmarksModule } from '@/modules/bookmarks'
 import { BookmarkSearch } from '@/components/BookmarkSearch/BookmarkSearch'
 import type { BookmarkItem } from '@/modules/bookmarks'
@@ -58,7 +59,7 @@ export class BookmarkStrip {
   private bookmarkCard(b: BookmarkItem): string {
     const label = b.title.length > 18 ? b.title.slice(0, 17) + '…' : b.title
     return `
-      <a class="bookmark-card" href="${escapeHtml(b.url)}" target="_blank"
+      <a class="bookmark-card" href="${escapeHtml(b.url)}"
          rel="noopener noreferrer" data-id="${escapeHtml(b.id)}"
          aria-label="${escapeHtml(b.title)}" role="listitem" data-tooltip="${escapeHtml(b.title)}">
         ${b.favicon
@@ -108,7 +109,7 @@ export class BookmarkStrip {
         this.render()
       } else if (action === 'open') {
         const b = bookmarksModule.getAll().find(b => b.id === id)
-        if (b) window.open(b.url, '_blank', 'noopener,noreferrer')
+        if (b) openUrl(b.url)
       } else if (action === 'delete') {
         await bookmarksModule.removeBookmark(id)
         this.render()

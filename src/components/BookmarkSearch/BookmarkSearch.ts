@@ -87,7 +87,7 @@ export class BookmarkSearch {
     const domain = hostOf(b.url) || b.url
     return `
       <a class="bookmark-result ${i === 0 ? 'bookmark-result--active' : ''}"
-         href="${escapeHtml(b.url)}" target="_blank" rel="noopener noreferrer"
+         href="${escapeHtml(b.url)}" rel="noopener noreferrer"
          role="option" aria-selected="${i === 0}"
          data-url="${escapeHtml(b.url)}">
         ${b.favicon

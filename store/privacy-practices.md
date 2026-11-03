@@ -25,6 +25,11 @@ Used to power the in-page History panel, the "recent sites" list of the Ctrl-hov
 Used to show the user's most visited sites as quick-link suggestions and in the Ctrl-hover launchpad (chrome.topSites.get). Read-only, processed locally, never transmitted.
 ```
 
+**favicon**
+```
+Used to show each shortcut, bookmark and history entry with the same site icon Chrome shows in its tab strip (the browser's own "_favicon" lookup for a page address). It is read locally from Chrome, only on the user's device, and nothing is sent to our servers.
+```
+
 **storage**
 ```
 Stores the user's settings, theme, wallpaper choice, pinned notes and installation info locally (chrome.storage.local). Required for the extension to remember preferences between sessions.
