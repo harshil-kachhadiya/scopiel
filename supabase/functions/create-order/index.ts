@@ -31,6 +31,11 @@ serve(async (req: Request) => {
   if (!rupees || rupees < 1) return json({ error: 'Price not set' }, 500)
   const amount = rupees * 100
 
+  // Stop one account from piling up unpaid payment links
+  const since = new Date(Date.now() - 60 * 60_000).toISOString()
+  const { count } = await admin.from('payments').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('status', 'pending').gte('created_at', since)
+  if ((count ?? 0) >= 5) return json({ error: 'Too many unpaid payment attempts. Please wait a while or finish the one you started.' }, 429)
+
   const keyId = Deno.env.get('RAZORPAY_KEY_ID'), keySecret = Deno.env.get('RAZORPAY_KEY_SECRET')
   if (!keyId || !keySecret) return json({ error: 'Payments are not configured yet' }, 500)
 
