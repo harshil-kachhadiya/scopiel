@@ -31,19 +31,20 @@ WHAT YOU GET
 • Quick links with real site icons you can drag, group like phone folders and edit, custom search engines, and a Ctrl-hover launchpad showing your most visited and recently visited sites.
 • A wallpaper library plus your own uploads (kept on your device), optional daily wallpaper, weather, an optional age countdown under the clock, and a first-run tour.
 • Sync across devices with your account, plus backup and restore to a file (Settings → Backup).
-• Settings for clock format, greeting name, search-menu style, edge-click gestures and more — every gesture can be switched off.
+• Settings for clock format, greeting name, search-menu style, edge-click gestures, single-letter shortcuts and more — every gesture and shortcut can be switched off.
 
 PRIVATE BY DESIGN
 • Your notes, tasks and settings are stored on your device and synced to your account across your computers.
-• Bookmarks, history and top sites are read on your device only, to show them to you. They are never uploaded.
+• Bookmarks, history and top sites are optional: SCOPIEL asks only when you turn them on in Settings, reads them on your device only, and never uploads them.
 • No ads, no trackers, no analytics.
 • Location is used only if you press "Enable location", only for the weather.
 
-PRICING
+ACCOUNT AND PRICING
+Signing in (Google or an email code) is required, so your free trial, plan and synced data stay with you.
 Try everything free for 30 days, no card needed. After that: $4.99 per month or $19.99 per year (taken in Indian rupees, currently ₹449 or ₹1,799, by UPI, card or netbanking through Razorpay).
 
 SHORTCUTS TO TRY
-? — all shortcuts · Ctrl+K — command palette · Ctrl+, — settings · N / T / R / H — notes, tasks, timer, history · / — search bookmarks
+? — all shortcuts · Ctrl+K — command palette · Ctrl+, — settings · N / T / R / H — notes, tasks, timer, history (can be turned off in Settings) · / — search bookmarks
 
 Support: https://scopiel.extention.in/support.html
 Privacy Policy: https://scopiel.extention.in/privacy.html

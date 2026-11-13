@@ -1,6 +1,6 @@
 # SCOPIEL — "Privacy practices" tab (copy & paste)
 
-Dashboard → your item → **Privacy practices**. Every answer below matches what the code does in v1.39.0.
+Dashboard → your item → **Privacy practices**. Every answer below matches what the code does in v1.73.0.
 
 ## Single purpose (max 1000 chars)
 
@@ -10,21 +10,21 @@ SCOPIEL has one purpose: to replace the Chrome new tab page with a personal dash
 
 ## Permission justifications
 
-Note: **bookmarks**, **history** and **topSites** are *optional* permissions (`optional_permissions`). Chrome asks for each only when the user clicks Allow in Settings → Browser data, so nothing is read until then. Keep the justification text below for the Store form.
+Note: **bookmarks**, **history** and **topSites** are *optional* permissions (`optional_permissions`). They are not requested at install; Chrome asks only when the user clicks Allow in Settings → Browser data (or on the Allow card in the history panel / bookmark search). Nothing is read until then. In the Store form, put these three under optional permissions and use the text below (it already says so).
 
-**bookmarks**
+**bookmarks** (optional)
 ```
-Used to show the user's existing Chrome bookmarks on the new tab and in search/command palette (chrome.bookmarks.getTree), and to add or remove a bookmark only when the user explicitly saves or deletes a shortcut inside SCOPIEL (chrome.bookmarks.create / remove). Bookmarks are processed locally and never sent to our servers.
-```
-
-**history**
-```
-Used to power the in-page History panel, the "recent sites" list of the Ctrl-hover launchpad, and shortcut suggestions (chrome.history.search, read-only). Results are rendered locally to the user and are never uploaded, stored on a server, or shared.
+Optional: requested only when the user clicks Allow. Used to show the user's existing Chrome bookmarks on the new tab and in search/command palette (chrome.bookmarks.getTree), and to add or remove a bookmark only when the user explicitly saves or deletes a shortcut inside SCOPIEL (chrome.bookmarks.create / remove). Bookmarks are processed locally and never sent to our servers.
 ```
 
-**topSites**
+**history** (optional)
 ```
-Used to show the user's most visited sites as quick-link suggestions and in the Ctrl-hover launchpad (chrome.topSites.get). Read-only, processed locally, never transmitted.
+Optional: requested only when the user clicks Allow. Used to power the in-page History panel, the "recent sites" list of the Ctrl-hover launchpad, and shortcut suggestions (chrome.history.search, read-only). Results are rendered locally to the user and are never uploaded, stored on a server, or shared.
+```
+
+**topSites** (optional)
+```
+Optional: requested only together with history, when the user clicks Allow. Used to show the user's most visited sites as quick-link suggestions and in the Ctrl-hover launchpad (chrome.topSites.get). Read-only, processed locally, never transmitted.
 ```
 
 **favicon**
