@@ -587,8 +587,11 @@ export class App {
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return
       const t = e.target as HTMLElement
-      if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable) return
+      // An empty search box does not block Escape: it lets go of focus and the open panel closes
+      const idleSearch = t.id === 'search-input' && !(t as HTMLInputElement).value
+      if (!idleSearch && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
       if (document.querySelector('.modal-overlay, .note-card-overlay')) return
+      if (idleSearch) t.blur()
       const hist = document.getElementById('history-panel')
       if (hist?.classList.contains('history-panel--open')) {
         hist.classList.remove('history-panel--open')
