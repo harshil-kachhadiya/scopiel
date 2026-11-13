@@ -15,14 +15,17 @@
   },
 
   "permissions": [
-    "bookmarks",
-    "history",
     "storage",
     "notifications",
     "alarms",
     "identity",
-    "topSites",
     "favicon"
+  ],
+
+  "optional_permissions": [
+    "bookmarks",
+    "history",
+    "topSites"
   ],
 
   "host_permissions": [

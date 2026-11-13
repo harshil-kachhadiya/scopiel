@@ -10,6 +10,8 @@ SCOPIEL has one purpose: to replace the Chrome new tab page with a personal dash
 
 ## Permission justifications
 
+Note: **bookmarks**, **history** and **topSites** are *optional* permissions (`optional_permissions`). Chrome asks for each only when the user clicks Allow in Settings → Browser data, so nothing is read until then. Keep the justification text below for the Store form.
+
 **bookmarks**
 ```
 Used to show the user's existing Chrome bookmarks on the new tab and in search/command palette (chrome.bookmarks.getTree), and to add or remove a bookmark only when the user explicitly saves or deletes a shortcut inside SCOPIEL (chrome.bookmarks.create / remove). Bookmarks are processed locally and never sent to our servers.

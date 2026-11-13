@@ -416,3 +416,13 @@
 .shortcuts__group:last-child { grid-column: auto; }
 .shortcuts__hint { padding: 2px var(--space-3) 8px; font-size: 12px; line-height: 1.6; color: var(--color-text-muted); list-style: none; }
 @media (max-width: 640px) { .shortcuts { column-count: 1; } }
+
+/* Keyboard users can see where they are in the search bar (the input itself has no outline) */
+.search-bar:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent-primary) 70%, transparent), var(--shadow-lg, 0 18px 40px -20px rgba(0,0,0,.6)); }
+
+/* Tooltips never run off a narrow screen */
+@media (max-width: 520px) { .scopiel-tooltip__text { max-width: calc(100vw - 24px); white-space: normal; text-align: center; } }
+
+/* "Allow access" card shown where bookmarks / history have not been allowed yet */
+.access-prompt { display: grid; gap: var(--space-3); justify-items: center; text-align: center; padding: var(--space-8) var(--space-6); color: var(--color-text-secondary); font-size: var(--text-sm); line-height: 1.55; }
+.access-prompt p { margin: 0; max-width: 34ch; }

@@ -1,3 +1,4 @@
+import { isAvailable } from '@/modules/browserAccess'
 import { faviconUrl } from '@/utils/domHelpers'
 import { storageManager } from '@/utils/StorageManager'
 import { logger } from '@/utils/Logger'
@@ -32,6 +33,7 @@ class HistoryModule {
   async analyze(): Promise<HistoryData> {
     const cached = storageManager.get<{ data: HistoryData; ts: number }>(KEY_CACHE)
     if (cached && Date.now() - cached.ts < CACHE_TTL) return cached.data
+    if (!isAvailable('history')) return { topSites: [], recentSites: [], suggestions: [], weekStats: [] }
 
     try {
       const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000

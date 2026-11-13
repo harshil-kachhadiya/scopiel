@@ -1,6 +1,7 @@
 import { historyModule } from '@/modules/history'
 import { icon } from '@/utils/icons'
 import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
+import { isAvailable, accessPromptHtml, wireAccessPrompt } from '@/modules/browserAccess'
 import { ChevronLeft, Globe, Clock, Flame, Inbox } from 'lucide'
 
 type Site = { url: string; title: string; domain: string; favicon: string; visitCount: number; lastVisit: number }
@@ -19,6 +20,11 @@ export class HistoryPanel {
   getElement(): HTMLElement        { return this.el }
 
   private async load(): Promise<void> {
+    if (!isAvailable('history')) {
+      this.el.innerHTML = `${this.header()}${accessPromptHtml('history')}`
+      wireAccessPrompt(this.el); this.wireBack()
+      return
+    }
     const data = await historyModule.analyze()
     this.render(data)
   }

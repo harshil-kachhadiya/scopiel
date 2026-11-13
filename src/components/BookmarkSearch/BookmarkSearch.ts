@@ -1,3 +1,4 @@
+import { isAvailable, accessPromptHtml, wireAccessPrompt } from '@/modules/browserAccess'
 import { Bookmark, CornerDownLeft, Pin, Search } from 'lucide'
 import { bookmarksModule } from '@/modules/bookmarks'
 import type { BookmarkItem } from '@/modules/bookmarks'
@@ -69,6 +70,7 @@ export class BookmarkSearch {
       ? bookmarksModule.search(q)
       : [...bookmarksModule.getPinned(), ...bookmarksModule.getTopSites()].slice(0, 12)
 
+    if (!isAvailable('bookmarks')) { this.results.innerHTML = accessPromptHtml('bookmarks'); wireAccessPrompt(this.results); return }
     this.results.innerHTML = items.length
       ? items.map((b, i) => this.resultRow(b, i)).join('')
       : `<div class="bookmark-search-empty">

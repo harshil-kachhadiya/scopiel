@@ -282,6 +282,8 @@ export class App {
       // A dialog is open (Settings, palette, group, tour...): letters must not open panels behind it
       if (document.querySelector('.settings, .modal-overlay, .ql-folder-overlay, .cmdk, .welcome')) return
 
+      if (!userPrefs.get().letterKeys && e.key !== '?' && e.key !== '/') return      // single letters are switched off in Settings
+
       switch (e.key.toLowerCase()) {
         case 'f':  e.preventDefault(); eventBus.emit('focus-mode:entered'); break
         case 'n':  e.preventDefault(); this.toggleDrawer('notes-drawer');   break

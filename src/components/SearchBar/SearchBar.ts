@@ -890,6 +890,10 @@ export class SearchBar {
     const active = document.activeElement as HTMLElement
     if (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable) return
     if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return
+    // These letters are the app's own shortcuts (N notes, T tasks, R timer, H history, F focus, P pomodoro, / bookmarks, ? help):
+    // they must not pull the cursor into the search box, or the next shortcut would be typed as text.
+    if (e.defaultPrevented || (userPrefs.get().letterKeys && 'fnthrp/?'.includes(e.key.toLowerCase()))) return
+    if (document.querySelector('.settings, .modal-overlay, .ql-folder-overlay, .cmdk, .welcome')) return
     const input = this.getInput()
     if (input) { input.focus(); /* char will naturally appear */ }
   }

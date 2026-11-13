@@ -10,6 +10,8 @@ import { accessModule } from '@/modules/access'
 import { openPaywall } from '@/components/AccessGate/AccessGate'
 import { syncManager } from '@/modules/syncManager'
 import { customEngines } from '@/modules/customEngines'
+import { isAvailable, requestAccess, revokeAccess } from '@/modules/browserAccess'
+import type { BrowserData } from '@/modules/browserAccess'
 import { exportBackup, parseBackup, applyBackup, BackupError } from '@/modules/backup'
 import type { BackupFile, BackupPreview, ImportMode } from '@/modules/backup'
 import { SPOTIFY_FEATURE, spotify, spotifyClientId, spotifyClientIdFromBuild, setSpotifyClientId, spotifyRedirectUri, SpotifyError } from '@/modules/spotify'
@@ -19,7 +21,7 @@ import { toastManager } from '@/utils/ToastManager'
 import { icon } from '@/utils/icons'
 import {
   X, Clock, UserRound, Image as ImageIcon, MousePointer2, Search, Keyboard, Sparkles, RotateCcw, Command,
-  PanelLeft, LayoutGrid, CircleDot, Pin, Hourglass, Check, Minus, Plus, AudioLines, Download, Upload, ArchiveRestore,
+  PanelLeft, LayoutGrid, CircleDot, Pin, Bookmark, Hourglass, Check, Minus, Plus, AudioLines, Download, Upload, ArchiveRestore,
 } from 'lucide'
 
 /**
@@ -219,10 +221,16 @@ class SettingsPanel {
     const gestures =
       this.row({ title: 'Click the page edges', desc: 'Left edge → Notes, right edge → Tasks (top) or Timer (bottom), bottom edge → History. Keys N, T, R and H keep working when this is off.',
         control: this.toggle('edgeZones', p.edgeZones, 'Click the page edges') }) +
+      this.row({ title: 'Single-letter shortcuts', desc: 'N notes, T tasks, R timer, H history, F focus, P pause/start. Turn off if you often start typing a search with one of these letters while the page has focus.',
+        control: this.toggle('letterKeys', p.letterKeys, 'Single-letter shortcuts') }) +
       this.row({ title: 'Ctrl + hover search icon', desc: 'Hold Ctrl and hover the engine icon for the round engine menu.',
         control: this.toggle('ctrlEngineMenu', p.ctrlEngineMenu, 'Ctrl and hover the search icon') }) +
       this.row({ title: 'Ctrl + hover shortcuts', desc: 'Hold Ctrl and hover your shortcuts to see your most visited and recent sites.',
         control: this.toggle('ctrlLaunchpad', p.ctrlLaunchpad, 'Ctrl and hover shortcuts') })
+
+    const browserData =
+      this.row({ title: 'Bookmarks', desc: 'Lets you search your Chrome bookmarks here. Read on your device only.', control: `<button type="button" class="btn btn--sm" data-perm="bookmarks">…</button>` }) +
+      this.row({ title: 'History & most visited', desc: 'Powers Browsing Intelligence and the sites shown when you Ctrl+hover your shortcuts. Read on your device only.', control: `<button type="button" class="btn btn--sm" data-perm="history">…</button>` })
 
     const help = `
       <div class="set-actions">
@@ -246,6 +254,7 @@ class SettingsPanel {
           ${this.section(Pin, 'Pinned notes', pins)}
           ${this.section(Search, 'Top bar', topBar)}
           ${AUTH_ENABLED ? this.section(UserRound, 'Account & sync', accountSec) : ''}
+          ${this.section(Bookmark, 'Browser data', browserData)}
           ${this.section(Download, 'Backup', backupSec)}
           ${this.section(Hourglass, 'Age countdown', ageSection)}
           ${SPOTIFY_FEATURE ? this.section(AudioLines, 'Spotify', spotifySection) : ''}
@@ -287,6 +296,12 @@ class SettingsPanel {
     r.querySelector<HTMLSelectElement>('#set-gmail-acct')?.addEventListener('change', (e) => userPrefs.set('gmailAccount', parseInt((e.target as HTMLSelectElement).value, 10) || 0))
     r.querySelector<HTMLSelectElement>('#set-default-engine')?.addEventListener('change', (e) => userPrefs.set('defaultEngineId', (e.target as HTMLSelectElement).value))
     this.wireBackup()
+    r.querySelectorAll<HTMLButtonElement>('[data-perm]').forEach(b => {
+      const what = b.dataset.perm as BrowserData
+      const on = isAvailable(what)
+      b.textContent = on ? 'Turn off' : 'Allow'
+      b.addEventListener('click', () => { void (on ? revokeAccess(what) : requestAccess(what)) })
+    })
 
     r.querySelector('[data-act="sign-in"]')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget as HTMLButtonElement

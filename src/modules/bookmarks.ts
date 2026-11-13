@@ -1,3 +1,4 @@
+import { isAvailable } from '@/modules/browserAccess'
 import { faviconUrl } from '@/utils/domHelpers'
 import Fuse from 'fuse.js'
 import { storageManager } from '@/utils/StorageManager'
@@ -70,10 +71,11 @@ class BookmarksModule {
   }
 
   private async loadAll(): Promise<void> {
+    if (!isAvailable('bookmarks')) return          // not allowed (yet): nothing to read
     try {
       const [tree, topSites] = await Promise.all([
         chrome.bookmarks.getTree(),
-        chrome.topSites.get().catch(() => [] as chrome.topSites.MostVisitedURL[]),
+        chrome.topSites ? chrome.topSites.get().catch(() => [] as chrome.topSites.MostVisitedURL[]) : Promise.resolve([] as chrome.topSites.MostVisitedURL[]),
       ])
 
       const visitMap = new Map<string, number>(
