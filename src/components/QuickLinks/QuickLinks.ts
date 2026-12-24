@@ -3,7 +3,7 @@ import { openUrl, onMiddleClick } from '@/utils/openUrl'
 import { toastManager } from '@/utils/ToastManager'
 import { icon } from '@/utils/icons'
 import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
-import { ExternalLink, FolderOutput, Link2, Pencil, Plus, Trash2, Ungroup, X, FolderPlus, FolderOpen } from 'lucide'
+import { ArrowLeft, ExternalLink, Folder, FolderOutput, Link2, Pencil, Plus, Trash2, Ungroup, X, FolderPlus, FolderOpen } from 'lucide'
 
 interface QuickLink {
   id:         string
@@ -13,6 +13,7 @@ interface QuickLink {
   color:      string
   isDefault?: boolean        // user can remove defaults too
   items?:     QuickLink[]    // present → this tile is a group (like a phone folder)
+  keep?:      boolean        // made with "New group": stays even while it has fewer than two apps
 }
 
 const KEY = 'scopiel_quick_links'
@@ -31,13 +32,19 @@ const MAX_TOP   = 8        // tiles on the home screen
 const MAX_GROUP = 12       // apps inside one group
 const isGroup = (l: QuickLink): boolean => Array.isArray(l.items)
 
-/** A group with fewer than two apps is dissolved, like a phone folder. */
+const hasSubgroup = (g: QuickLink): boolean => !!g.items?.some(isGroup)
+
+/**
+ * A group with fewer than two apps is dissolved, like a phone folder, unless it was made on
+ * purpose with "New group" or holds another group. Groups go one level deep: group → group → apps.
+ */
 function normalise(links: QuickLink[]): QuickLink[] {
   const out: QuickLink[] = []
   for (const l of links) {
-    if (!isGroup(l)) out.push(l)
-    else if (l.items!.length >= 2) out.push(l)
-    else if (l.items!.length === 1) out.push(l.items![0])
+    if (!isGroup(l)) { out.push(l); continue }
+    l.items = normalise(l.items!)
+    if (l.items.length >= 2 || l.keep || hasSubgroup(l)) out.push(l)
+    else out.push(...l.items)
   }
   return out
 }
@@ -45,22 +52,32 @@ function normalise(links: QuickLink[]): QuickLink[] {
 function findAny(links: QuickLink[], id: string): QuickLink | undefined {
   for (const l of links) {
     if (l.id === id) return l
-    const c = l.items?.find(x => x.id === id)
+    const c = l.items && findAny(l.items, id)
     if (c) return c
   }
   return undefined
 }
 
-/** Take a tile out of wherever it is (home screen or inside a group) and return it. */
-function detach(links: QuickLink[], id: string): QuickLink | null {
-  const i = links.findIndex(l => l.id === id)
-  if (i >= 0) return links.splice(i, 1)[0]
+/** The group that directly holds `id`; undefined when it is on the home screen (or gone). */
+function findParent(links: QuickLink[], id: string): QuickLink | undefined {
   for (const g of links) {
-    const j = g.items?.findIndex(x => x.id === id) ?? -1
-    if (j >= 0) return g.items!.splice(j, 1)[0]
+    if (!g.items) continue
+    if (g.items.some(x => x.id === id)) return g
+    const deeper = findParent(g.items, id)
+    if (deeper) return deeper
   }
-  return null
+  return undefined
 }
+
+/** Take a tile out of wherever it is and return it. */
+function detach(links: QuickLink[], id: string): QuickLink | null {
+  const list = findParent(links, id)?.items ?? links
+  const i = list.findIndex(l => l.id === id)
+  return i >= 0 ? list.splice(i, 1)[0] : null
+}
+
+/** Every app in a group, including the ones in its sub-groups. */
+const appsIn = (g: QuickLink): QuickLink[] => (g.items ?? []).flatMap(i => isGroup(i) ? appsIn(i) : [i])
 
 type DropMode = 'before' | 'after' | 'merge'
 let dragId: string | null = null
@@ -114,7 +131,7 @@ export class QuickLinks {
   }
 
   private openAll(g: QuickLink): void {
-    const urls = (g.items ?? []).map(i => i.url)
+    const urls = appsIn(g).map(i => i.url)
     urls.forEach((url, n) => {
       if (n === 0) window.open(url, '_blank', 'noopener,noreferrer')
       else if (typeof chrome !== 'undefined' && chrome.tabs?.create) chrome.tabs.create({ url, active: false })
@@ -156,7 +173,7 @@ export class QuickLinks {
       btn.addEventListener('click', () => { isGroup(link) ? this.openFolder(link.id) : void this.openLink(link) })
       if (!isGroup(link)) onMiddleClick(btn, () => void this.openLink(link, true))
       btn.addEventListener('contextmenu', (e) => { e.preventDefault(); this.showCtxMenu(id, e.clientX, e.clientY) })
-      this.wireDnd(btn, id, { allowMerge: true })
+      this.wireDnd(btn, id, { inGroup: false })
     })
 
     this.el.querySelector('#ql-add')?.addEventListener('click', () => this.showAddModal())
@@ -179,10 +196,13 @@ export class QuickLinks {
   private groupCard(g: QuickLink): string {
     const items = g.items ?? []
     const title = escapeHtml(g.title)
-    const minis = items.slice(0, 4).map(i => `<span class="ql-mini">${faviconImg(i.url, i.title, 'ql-mini__icon', 64)}</span>`).join('')
+    const minis = items.slice(0, 4).map(i => isGroup(i)
+      ? `<span class="ql-mini ql-mini--group">${icon(Folder, 14)}</span>`
+      : `<span class="ql-mini">${faviconImg(i.url, i.title, 'ql-mini__icon', 64)}</span>`).join('')
+    const count = `${items.length} ${hasSubgroup(g) ? 'items' : 'apps'}`
     return `
       <button class="ql-card-btn ql-group" type="button" data-id="${escapeHtml(g.id)}" role="listitem"
-              aria-label="${title}, group of ${items.length} apps" data-tooltip="${title} • ${items.length} apps"
+              aria-label="${title}, group of ${count}" data-tooltip="${title} • ${count}"
               style="--ql-color:${escapeHtml(g.color)}">
         <span class="ql-card__tile ql-group__tile">${minis}</span>
         <span class="ql-card__label">${title}</span>
@@ -197,13 +217,12 @@ export class QuickLinks {
     const link = findAny(links, id)
     if (!link) return
     if (isGroup(link)) { this.openFolder(link.id, true); return }
-    const parent = links.find(g => g.items?.some(x => x.id === id))
-    this.showAddModal(parent?.id, id)
+    this.showAddModal(findParent(links, id)?.id, id)
   }
 
   // ─── Drag & drop: reorder, and drop on the middle of a tile to group ─────────
 
-  private wireDnd(el: HTMLElement, id: string, opts: { groupId?: string; allowMerge: boolean }): void {
+  private wireDnd(el: HTMLElement, id: string, opts: { inGroup: boolean }): void {
     el.draggable = true
     el.addEventListener('dragstart', (e) => {
       dragId = id
@@ -220,11 +239,14 @@ export class QuickLinks {
     el.addEventListener('dragover', (e) => {
       if (!dragId || dragId === id) return
       e.preventDefault(); e.stopPropagation()
-      const dragged = findAny(getLinks(), dragId)
+      const links = getLinks()
+      const dragged = findAny(links, dragId)
+      const target  = findAny(links, id)
       const rect = el.getBoundingClientRect()
       const rel  = (e.clientX - rect.left) / rect.width
       let mode: DropMode
-      if (opts.allowMerge && dragged && !isGroup(dragged)) mode = rel < 0.28 ? 'before' : rel > 0.72 ? 'after' : 'merge'
+      if (dragged && target && this.canMerge(links, dragged, target)) mode = rel < 0.28 ? 'before' : rel > 0.72 ? 'after' : 'merge'
+      else if (opts.inGroup && dragged && isGroup(dragged) && !findParent(links, id)) return
       else mode = rel < 0.5 ? 'before' : 'after'
       el.dataset.drop = mode
     })
@@ -235,62 +257,83 @@ export class QuickLinks {
       e.preventDefault(); e.stopPropagation()
       const mode = (el.dataset.drop as DropMode | undefined) ?? 'after'
       delete el.dataset.drop
-      if (dragId) this.applyDrop(dragId, id, mode, opts.groupId)
+      if (dragId) this.applyDrop(dragId, id, mode)
       dragId = null
     })
   }
 
-  private applyDrop(dragged: string, targetId: string, mode: DropMode, groupId?: string): void {
+  /** Can `item` be dropped into `target` (joining it, or pairing up into a new group)? */
+  private canMerge(links: QuickLink[], item: QuickLink, target: QuickLink): boolean {
+    const nested = !!findParent(links, target.id)
+    // a group only moves into a top-level group, and only if it has no groups of its own
+    if (isGroup(item)) return isGroup(target) && !nested && !hasSubgroup(item)
+    // inside a group, apps do not pair up by dragging: use "New group" there
+    return isGroup(target) || !nested
+  }
+
+  private applyDrop(dragged: string, targetId: string, mode: DropMode): void {
     if (dragged === targetId) return
     const links = getLinks()
     const item = findAny(links, dragged)
     const target = findAny(links, targetId)
     if (!item || !target) return
-    if (mode === 'merge' && isGroup(item)) mode = 'after'      // groups never nest
+    if (mode === 'merge' && !this.canMerge(links, item, target)) mode = 'after'
 
-    // Home-screen capacity: moving a tile in from a group needs a free slot unless it merges
-    const cameFromGroup = !links.some(l => l.id === dragged)
-    if (cameFromGroup && !groupId && mode !== 'merge' && links.length >= MAX_TOP) { toastManager.info('The home screen is full — remove a shortcut first.'); return }
+    const from = findParent(links, dragged)
+    const into = mode === 'merge' ? (isGroup(target) ? target : undefined) : findParent(links, targetId)
+    if (into && from?.id !== into.id) {
+      if (isGroup(item) && (findParent(links, into.id) || hasSubgroup(item))) return    // one level of sub-groups
+      if (into.items!.length >= MAX_GROUP) { toastManager.info('That group is full.'); return }
+    }
+    // Home-screen capacity: moving a tile out of a group onto the home screen needs a free slot
+    if (from && !into && mode !== 'merge' && links.length >= MAX_TOP) { toastManager.info('The home screen is full — remove a shortcut first.'); return }
 
     detach(links, dragged)
     let openGroup: string | null = null
 
-    if (groupId) {
-      const g = links.find(x => x.id === groupId)
-      const ti = g?.items?.findIndex(x => x.id === targetId) ?? -1
-      if (!g || ti < 0) return
-      g.items!.splice(mode === 'before' ? ti : ti + 1, 0, item)
-    } else {
-      const ti = links.findIndex(l => l.id === targetId)
-      if (ti < 0) return
-      if (mode === 'merge') {
-        const t = links[ti]
-        if (isGroup(t)) {
-          if (t.items!.length >= MAX_GROUP) { toastManager.info('That group is full.'); return }
-          t.items!.push(item)
-        } else {
-          const g: QuickLink = { id: crypto.randomUUID(), title: 'Group', url: '', color: t.color, items: [t, item] }
-          links[ti] = g
-          openGroup = g.id
-        }
-      } else {
-        links.splice(mode === 'before' ? ti : ti + 1, 0, item)
+    if (mode === 'merge') {
+      if (into) into.items!.push(item)
+      else {
+        const ti = links.findIndex(l => l.id === targetId)
+        if (ti < 0) return
+        const g: QuickLink = { id: crypto.randomUUID(), title: 'Group', url: '', color: target.color, items: [target, item] }
+        links[ti] = g
+        openGroup = g.id
       }
+    } else {
+      const list = into?.items ?? links
+      const ti = list.findIndex(l => l.id === targetId)
+      if (ti < 0) return
+      list.splice(mode === 'before' ? ti : ti + 1, 0, item)
     }
 
     this.commit(links)
     if (openGroup) this.openFolder(openGroup, true)       // name it straight away
   }
 
-  /** Drop on the dimmed backdrop = take the app out of its group. */
+  /** Move a tile one level up: out of its sub-group, or from its group to the home screen. */
   private moveOut(id: string): void {
     const links = getLinks()
-    if (links.some(l => l.id === id)) return
-    if (links.length >= MAX_TOP) { toastManager.info('The home screen is full — remove a shortcut first.'); return }
+    const parent = findParent(links, id)
+    if (!parent) return
+    const above = findParent(links, parent.id)
+    if (above && above.items!.length >= MAX_GROUP) { toastManager.info('That group is full.'); return }
+    if (!above && links.length >= MAX_TOP) { toastManager.info('The home screen is full — remove a shortcut first.'); return }
     const item = detach(links, id)
     if (!item) return
-    links.push(item)
+    ;(above?.items ?? links).push(item)
     this.commit(links)
+  }
+
+  /** An empty group inside `parentId`, opened so it can be named and filled. */
+  private newSubgroup(parentId: string): void {
+    const links = getLinks()
+    const parent = findAny(links, parentId)
+    if (!parent?.items || parent.items.length >= MAX_GROUP) return
+    const g: QuickLink = { id: crypto.randomUUID(), title: 'Group', url: '', color: parent.color, items: [], keep: true }
+    parent.items.push(g)
+    this.commit(links)
+    this.openFolder(g.id, true)
   }
 
   // ─── Group popup (like a phone folder) ─────────────────────────────────────
@@ -320,7 +363,9 @@ export class QuickLinks {
 
     this.folderKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || document.querySelector('.ql-modal-overlay')) return
-      e.stopPropagation(); this.closeFolder()
+      e.stopPropagation()
+      const parent = this.folderId ? findParent(getLinks(), this.folderId) : undefined
+      parent ? this.showGroup(parent.id) : this.closeFolder()
     }
     document.addEventListener('keydown', this.folderKey, true)
 
@@ -338,24 +383,34 @@ export class QuickLinks {
     if (immediate) el.remove(); else setTimeout(() => el.remove(), 260)
   }
 
+  /** Swap the open popup to another group (into a sub-group, or back). */
+  private showGroup(id: string): void {
+    this.folderId = id
+    this.renderFolder()
+  }
+
   private renderFolder(focusName = false): void {
     const overlay = this.folderEl
-    const g = getLinks().find(l => l.id === this.folderId && isGroup(l))
-    if (!overlay || !g) { this.closeFolder(); return }
+    const all = getLinks()
+    const g = this.folderId ? findAny(all, this.folderId) : undefined
+    if (!overlay || !g || !isGroup(g)) { this.closeFolder(); return }
+    const parent = findParent(all, g.id)
     const panel = overlay.querySelector<HTMLElement>('.ql-folder')!
     const items = g.items ?? []
     panel.setAttribute('aria-label', `${g.title} group`)
     panel.innerHTML = `
       <div class="ql-folder__head">
+        ${parent ? `<button class="ql-folder__close ql-folder__back" type="button" aria-label="Back to ${escapeHtml(parent.title)}" data-tooltip="Back to ${escapeHtml(parent.title)}">${icon(ArrowLeft, 18)}</button>` : ''}
         <input class="ql-folder__name" type="text" value="${escapeHtml(g.title)}" maxlength="24" aria-label="Group name" spellcheck="false" />
         <button class="ql-folder__open" type="button" data-tooltip="Open every app in new tabs">${icon(FolderOpen, 16)}<span>Open all</span></button>
-        <button class="ql-folder__close" type="button" aria-label="Close">${icon(X, 18)}</button>
+        <button class="ql-folder__close" id="qf-close" type="button" aria-label="Close">${icon(X, 18)}</button>
       </div>
       <div class="ql-folder__grid" role="list">
-        ${items.map(i => this.linkCard(i)).join('')}
+        ${items.map(i => isGroup(i) ? this.groupCard(i) : this.linkCard(i)).join('')}
         ${items.length < MAX_GROUP ? `<button class="quick-links__add ql-folder__add" id="qf-add" type="button" aria-label="Add app to group"><span class="quick-links__add-icon">${icon(Plus, 20, { stroke: 2 })}</span><span class="quick-links__add-label">Add</span></button>` : ''}
+        ${!parent && items.length < MAX_GROUP ? `<button class="quick-links__add ql-folder__add" id="qf-group" type="button" aria-label="New group inside this group"><span class="quick-links__add-icon">${icon(FolderPlus, 20, { stroke: 2 })}</span><span class="quick-links__add-label">New group</span></button>` : ''}
       </div>
-      <p class="ql-folder__hint">Drag apps to reorder · drag one outside this box to take it out</p>
+      <p class="ql-folder__hint">Drag to reorder · drag one outside this box to ${parent ? 'move it up a level' : 'take it out'}</p>
     `
     hydrateFavicons(panel)
 
@@ -364,14 +419,16 @@ export class QuickLinks {
       const v = name.value.trim() || 'Group'
       if (v === g.title) return
       const links = getLinks()
-      const t = links.find(l => l.id === g.id)
+      const t = findAny(links, g.id)
       if (t) { t.title = v.slice(0, 24); saveLinks(links); this.render() }
     }
     name.addEventListener('blur', saveName)
     name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); name.blur() } })
     if (focusName) setTimeout(() => { name.focus(); name.select() }, 60)
 
-    panel.querySelector('.ql-folder__close')?.addEventListener('click', () => this.closeFolder())
+    panel.querySelector('#qf-close')?.addEventListener('click', () => this.closeFolder())
+    panel.querySelector('.ql-folder__back')?.addEventListener('click', () => this.showGroup(parent!.id))
+    panel.querySelector('#qf-group')?.addEventListener('click', () => this.newSubgroup(g.id))
     panel.querySelector('.ql-folder__open')?.addEventListener('click', () => this.openAll(g))
     panel.querySelector('#qf-add')?.addEventListener('click', () => this.showAddModal(g.id))
 
@@ -379,10 +436,10 @@ export class QuickLinks {
       const id = btn.dataset.id!
       const link = items.find(i => i.id === id)
       if (!link) return
-      btn.addEventListener('click', () => void this.openLink(link))
-      onMiddleClick(btn, () => void this.openLink(link, true))
+      btn.addEventListener('click', () => { isGroup(link) ? this.showGroup(link.id) : void this.openLink(link) })
+      if (!isGroup(link)) onMiddleClick(btn, () => void this.openLink(link, true))
       btn.addEventListener('contextmenu', (e) => { e.preventDefault(); this.showCtxMenu(id, e.clientX, e.clientY) })
-      this.wireDnd(btn, id, { groupId: g.id, allowMerge: false })
+      this.wireDnd(btn, id, { inGroup: true })
     })
   }
 
@@ -537,7 +594,7 @@ export class QuickLinks {
         id:        crypto.randomUUID(),
         title, url, color: selectedColor,
       }
-      const group = groupId ? links.find(l => l.id === groupId) : undefined
+      const group = groupId ? findAny(links, groupId) : undefined
       if (group?.items) group.items.push(created); else links.push(created)
       saveLinks(links)
       closeModal()
@@ -554,25 +611,30 @@ export class QuickLinks {
     const links = getLinks()
     const link = findAny(links, id)
     if (!link) return
-    const inGroup = !links.some(l => l.id === id)
+    const parent = findParent(links, id)
     type Item = { label: string; ico: typeof Trash2; danger?: boolean; run: () => void }
     const items: Item[] = []
 
     if (isGroup(link)) {
       items.push({ label: 'Open all in new tabs', ico: FolderOpen, run: () => this.openAll(link) })
       items.push({ label: 'Rename group', ico: Pencil, run: () => this.openFolder(link.id, true) })
+      if (parent) items.push({ label: 'Take out of group', ico: FolderOutput, run: () => this.moveOut(id) })
+      else if (!hasSubgroup(link)) links.filter(l => isGroup(l) && l.id !== id).slice(0, 4).forEach(g => items.push({
+        label: `Move into “${g.title}”`, ico: FolderPlus, run: () => this.applyDrop(id, g.id, 'merge'),
+      }))
       items.push({ label: 'Ungroup', ico: Ungroup, run: () => {
-        const ls = getLinks(); const i = ls.findIndex(l => l.id === id)
+        const ls = getLinks(); const up = findParent(ls, id); const list = up?.items ?? ls
+        const i = list.findIndex(l => l.id === id)
         if (i < 0) return
-        const kids = ls[i].items ?? []
-        if (ls.length - 1 + kids.length > MAX_TOP) { toastManager.info('Not enough room on the home screen to ungroup.'); return }
-        ls.splice(i, 1, ...kids); this.commit(ls)
+        const kids = list[i].items ?? []
+        if (list.length - 1 + kids.length > (up ? MAX_GROUP : MAX_TOP)) { toastManager.info(`Not enough room ${up ? 'in that group' : 'on the home screen'} to ungroup.`); return }
+        list.splice(i, 1, ...kids); this.commit(ls)
       } })
-      items.push({ label: 'Remove group', ico: Trash2, danger: true, run: () => { this.commit(getLinks().filter(l => l.id !== id)); toastManager.info('Group removed.') } })
+      items.push({ label: 'Remove group', ico: Trash2, danger: true, run: () => { const ls = getLinks(); detach(ls, id); this.commit(ls); toastManager.info('Group removed.') } })
     } else {
       items.push({ label: 'Edit shortcut', ico: Pencil, run: () => this.editLink(id) })
       items.push({ label: 'Open in new tab', ico: ExternalLink, run: () => { window.open(link.url, '_blank', 'noopener,noreferrer') } })
-      if (inGroup) {
+      if (parent) {
         items.push({ label: 'Take out of group', ico: FolderOutput, run: () => this.moveOut(id) })
       } else {
         // Group without dragging: join an existing group, or pair up with another tile

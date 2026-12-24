@@ -114,9 +114,9 @@ const safeUrl = (u: unknown): string | null => {
 function cleanShortcut(v: unknown, depth = 0): Record<string, unknown> | null {
   if (!isObj(v) || !str(v.id) || !str(v.title)) return null
   const base: Record<string, unknown> = { id: v.id, title: v.title.slice(0, 40), color: str(v.color) ? v.color.slice(0, 16) : '#7c6eff' }
-  if (Array.isArray(v.items) && depth === 0) {
-    const items = v.items.map(i => cleanShortcut(i, 1)).filter((i): i is Record<string, unknown> => !!i && !!i.url)
-    return { ...base, url: '', items }
+  if (Array.isArray(v.items) && depth < 2) {          // group → group → apps
+    const items = v.items.map(i => cleanShortcut(i, depth + 1)).filter((i): i is Record<string, unknown> => !!i)
+    return { ...base, url: '', items, ...(v.keep === true ? { keep: true } : {}) }
   }
   const url = safeUrl(v.url)
   if (!url) return null

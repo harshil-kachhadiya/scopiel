@@ -102,7 +102,8 @@ class CommandPalette {
 
     // Your shortcuts
     type Lk = { title: string; url: string; items?: Lk[] }
-    const links = (storageManager.get<Lk[]>(KEY_LINKS) ?? []).flatMap(l => l.items ?? [l])
+    const apps = (l: Lk): Lk[] => l.items ? l.items.flatMap(apps) : [l]
+    const links = (storageManager.get<Lk[]>(KEY_LINKS) ?? []).flatMap(apps)
     for (const l of links) {
       cmds.push({ id: `ql-${l.url}`, title: l.title, group: 'Your shortcuts', site: l.url, keywords: `${hostOf(l.url)} open site`, run: () => { openUrl(l.url) } })
     }
