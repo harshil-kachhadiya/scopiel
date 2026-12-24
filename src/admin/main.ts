@@ -29,6 +29,7 @@ const LABELS: Record<string, { label: string; kind: 'number' | 'switch' | 'secre
   otp_bypass_code:    { label: 'Access code (the key)',        kind: 'secret' },
   max_custom_engines: { label: 'Most search engines a user can add', kind: 'number' },
   max_pinned_engines: { label: 'Most engines a user can pin',  kind: 'number' },
+  max_top_links:      { label: 'Most top bar shortcuts a user can add', kind: 'number' },
 }
 
 const fmtDate = (v: string | null): string => v ? new Date(v).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
@@ -104,7 +105,7 @@ async function renderSettings(body: HTMLElement): Promise<void> {
     </section>`
   body.innerHTML =
     group('admin', 'Trial, prices and access code', 'Changes apply to everyone straight away. A new trial length only affects accounts created afterwards.') +
-    group('app', 'App limits', 'How many search engines each user may add or pin.')
+    group('app', 'App limits', 'How many search engines and top bar shortcuts each user may add or pin.')
 
   body.querySelectorAll<HTMLElement>('[data-key]').forEach(el => {
     const scope = el.dataset.scope!, key = el.dataset.key!

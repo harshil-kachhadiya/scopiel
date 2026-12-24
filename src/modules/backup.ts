@@ -18,6 +18,7 @@ const KEYS = {
   collapsed:    'scopiel_collapsed_folders',
   shortcuts:    'scopiel_quick_links',
   pinnedMarks:  'scopiel_pinned_bookmarks',
+  topLinks:     'scopiel_top_links',
   engines:      'scopiel_custom_engines',
   enginesSeeded:'scopiel_engines_seeded',
   engine:       'scopiel_search_engine',
@@ -35,7 +36,7 @@ const KEYS = {
 type Slot = keyof typeof KEYS
 
 /** Lists whose items carry an id: "add to current" merges these by id, everything else is kept as it is. */
-const MERGEABLE: Slot[] = ['notes', 'folders', 'shortcuts', 'engines']
+const MERGEABLE: Slot[] = ['notes', 'folders', 'shortcuts', 'engines', 'topLinks']
 const MAX_SHORTCUTS = 8
 
 export interface BackupFile {
@@ -135,6 +136,8 @@ function clean(slot: Slot, v: unknown): unknown {
       if (!Array.isArray(v)) return undefined
       return v.map(s => cleanShortcut(s)).filter(Boolean)
     }
+    case 'topLinks':
+      return Array.isArray(v) ? v.filter(l => isObj(l) && str(l.id) && str(l.title) && !!safeUrl(l.url)) : undefined
     case 'engines':
       return Array.isArray(v) ? v.filter(e => isObj(e) && str(e.id) && str(e.name) && !!safeUrl(String(e.search_url) + 'x')) : undefined
     case 'prefs': case 'pomoSettings':

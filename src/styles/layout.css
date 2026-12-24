@@ -190,6 +190,16 @@
   gap: var(--space-3);
 }
 
+/* Gmail and the user's own shortcuts share one row */
+#gmail-mount { display: flex; align-items: center; gap: var(--space-3); }
+/* One row only (wrapping would push icons off the top); narrow windows scroll it */
+.top-links { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: max(132px, calc(100vw - 640px)); overflow-x: auto; scrollbar-width: none; padding: 3px 0; }
+.header-bar .top-links .top-link { flex: none; width: 34px; height: 34px; }
+.header-bar .top-link__icon svg { flex: none; width: 13px; height: 13px; }
+.top-links[hidden] { display: none; }
+.top-link { text-decoration: none; }
+.top-link__icon { width: 20px; height: 20px; border-radius: 5px; object-fit: contain; display: inline-flex; align-items: center; justify-content: center; }
+
 /* ─── Hero zone (center) ─── */
 .hero-zone {
   display: flex;

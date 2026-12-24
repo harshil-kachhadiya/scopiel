@@ -16,7 +16,8 @@ import { exportBackup, parseBackup, applyBackup, BackupError } from '@/modules/b
 import type { BackupFile, BackupPreview, ImportMode } from '@/modules/backup'
 import { SPOTIFY_FEATURE, spotify, spotifyClientId, spotifyClientIdFromBuild, setSpotifyClientId, spotifyRedirectUri, SpotifyError } from '@/modules/spotify'
 import { authModule } from '@/modules/auth'
-import { escapeHtml } from '@/utils/domHelpers'
+import { topLinks } from '@/modules/topLinks'
+import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
 import { toastManager } from '@/utils/ToastManager'
 import { icon } from '@/utils/icons'
 import {
@@ -41,6 +42,7 @@ class SettingsPanel {
   private readonly root: HTMLElement
   private readonly opener = document.activeElement as HTMLElement | null
   private confirmDelete = false
+  private addingLink = false
   private pendingImport: { file: BackupFile; preview: BackupPreview; name: string; confirmReplace: boolean } | null = null
 
   constructor() {
@@ -54,6 +56,7 @@ class SettingsPanel {
   open(): void {
     document.body.appendChild(this.root)
     this.render()
+    void topLinks.loadLimit().then(() => { if (current === this) this.rerender() })
     void this.root.offsetWidth
     this.root.classList.add('is-open')
     document.addEventListener('keydown', this.onKey, true)
@@ -150,7 +153,21 @@ class SettingsPanel {
       (p.spotifyOn && spId ? this.row({ title: 'Spotify account', desc: spConnected ? 'Signed in. Your playlists and Liked Songs are on the card.' : 'Not signed in yet. You can also sign in from the card on your home screen.',
           control: spConnected ? `<button type="button" class="set-btn" data-act="spotify-off">Sign out</button>` : `<button type="button" class="set-btn set-btn--accent" data-act="spotify-on">${icon(AudioLines, 16)}<span>Sign in with Spotify</span></button>` }) : '')
 
-    const topBar =
+    const links = topLinks.list()
+    const full = links.length >= topLinks.max()
+    const linksSec =
+      this.row({ title: 'Your shortcuts', desc: `Icons beside Gmail for the sites you use every day. ${links.length} of ${topLinks.max()} added.`,
+        control: `<button type="button" class="set-btn" data-act="link-new" aria-expanded="${this.addingLink && !full}" ${full ? 'disabled' : ''}>${icon(Plus, 16)}<span>Add</span></button>` }) +
+      (links.length ? `<ul class="set-links">${links.map(l => `<li class="set-links__item">${faviconImg(l.url, l.title, 'set-links__icon', 64)}
+          <span class="set-links__text"><strong>${escapeHtml(l.title)}</strong><small>${escapeHtml(l.url)}</small></span>
+          <button type="button" class="settings__close" data-link-remove="${escapeHtml(l.id)}" aria-label="Remove ${escapeHtml(l.title)}">${icon(X, 16)}</button></li>`).join('')}</ul>` : '') +
+      (this.addingLink && !full ? `<form class="set-links__form" id="set-link-form">
+          <input class="set-input" id="set-link-title" type="text" maxlength="40" placeholder="Name (optional)" aria-label="Shortcut name" autocomplete="off" />
+          <input class="set-input set-links__url" id="set-link-url" type="text" placeholder="youtube.com" aria-label="Web address" autocomplete="off" spellcheck="false" />
+          <button type="submit" class="set-btn set-btn--brand">Save</button>
+        </form>` : '')
+
+    const topBar = linksSec +
       this.row({ title: 'Gmail button', desc: 'Show a Gmail icon in the top bar that opens your inbox, like Chrome’s own new tab.',
         control: this.toggle('gmailOn', p.gmailOn, 'Gmail button') }) +
       (p.gmailOn ? this.row({ title: 'Gmail account', desc: 'If you are signed in to several Google accounts, pick which one Gmail opens: 1 is the first account you signed in with in Chrome.',
@@ -263,6 +280,7 @@ class SettingsPanel {
           <p class="settings__note">${icon(PanelLeft, 14)}<span>Settings are saved on this device and apply instantly.</span></p>
         </div>
       </div>`
+    hydrateFavicons(this.root)
     this.wire()
     void ImageIcon; void LayoutGrid     // icons reserved for upcoming sections
   }
@@ -293,6 +311,7 @@ class SettingsPanel {
     name?.addEventListener('input', () => userPrefs.set('greetingName', name.value.trim()))
 
     this.wireAge()
+    this.wireTopLinks()
     r.querySelector<HTMLSelectElement>('#set-gmail-acct')?.addEventListener('change', (e) => userPrefs.set('gmailAccount', parseInt((e.target as HTMLSelectElement).value, 10) || 0))
     r.querySelector<HTMLSelectElement>('#set-default-engine')?.addEventListener('change', (e) => userPrefs.set('defaultEngineId', (e.target as HTMLSelectElement).value))
     this.wireBackup()
@@ -354,6 +373,20 @@ class SettingsPanel {
     r.querySelector('[data-act="reset"]')?.addEventListener('click', () => {
       userPrefs.reset(); this.rerender()
     })
+  }
+
+  private wireTopLinks(): void {
+    const r = this.root
+    const focusName = (): void => r.querySelector<HTMLInputElement>('#set-link-title')?.focus()
+    r.querySelector('[data-act="link-new"]')?.addEventListener('click', () => { this.addingLink = !this.addingLink; this.rerender(); focusName() })
+    r.querySelector('#set-link-form')?.addEventListener('submit', (e) => {
+      e.preventDefault()
+      const problem = topLinks.add(r.querySelector<HTMLInputElement>('#set-link-title')!.value, r.querySelector<HTMLInputElement>('#set-link-url')!.value)
+      if (problem) { toastManager.info(problem); return }
+      this.addingLink = false
+      this.rerender()
+    })
+    r.querySelectorAll<HTMLButtonElement>('[data-link-remove]').forEach(b => b.addEventListener('click', () => { topLinks.remove(b.dataset.linkRemove!); this.rerender() }))
   }
 
   private wireBackup(): void {

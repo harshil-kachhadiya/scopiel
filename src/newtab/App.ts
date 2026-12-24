@@ -30,6 +30,7 @@ import { syncManager } from '@/modules/syncManager'
 import { subscriptionModule } from '@/modules/subscription'
 import { UserAvatar } from '@/components/UserAvatar/UserAvatar'
 import { GmailButton } from '@/components/GmailButton/GmailButton'
+import { TopLinks } from '@/components/TopLinks/TopLinks'
 import { Launchpad } from '@/components/Launchpad/Launchpad'
 import { registerPalette, PaletteIcons as PI } from '@/components/CommandPalette/CommandPalette'
 import { userPrefs } from '@/modules/userPrefs'
@@ -195,7 +196,9 @@ export class App {
 
   private mountGmail(): void {
     const mount = document.getElementById('gmail-mount')
-    if (mount) new GmailButton().mount(mount)
+    if (!mount) return
+    new GmailButton().mount(mount)
+    new TopLinks().mount(mount)
   }
 
   private mountUserAvatar(): void {

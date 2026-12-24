@@ -50,7 +50,8 @@ CREATE TABLE IF NOT EXISTS public.app_settings (
 );
 INSERT INTO public.app_settings (key, value, description) VALUES
   ('max_custom_engines', '10', 'How many search engines a user can add'),
-  ('max_pinned_engines', '3',  'How many engines a user can pin under the search bar')
+  ('max_pinned_engines', '3',  'How many engines a user can pin under the search bar'),
+  ('max_top_links',      '10', 'How many shortcuts a user can add to the top bar')
 ON CONFLICT (key) DO NOTHING;
 
 -- Copy what was set in the old wide tables, then remove them
@@ -230,7 +231,7 @@ $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 CREATE OR REPLACE FUNCTION public.admin_set_setting(p_scope TEXT, p_key TEXT, p_value TEXT) RETURNS VOID AS $$
 BEGIN
   IF NOT public.is_admin() THEN RAISE EXCEPTION 'not allowed'; END IF;
-  IF p_key IN ('trial_days', 'trial_notice_days', 'price_monthly_inr', 'price_annual_inr', 'max_custom_engines', 'max_pinned_engines')
+  IF p_key IN ('trial_days', 'trial_notice_days', 'price_monthly_inr', 'price_annual_inr', 'max_custom_engines', 'max_pinned_engines', 'max_top_links')
      AND p_value !~ '^[0-9]{1,6}$' THEN RAISE EXCEPTION 'that setting must be a whole number'; END IF;
   IF p_key = 'otp_bypass_enabled' AND p_value NOT IN ('true', 'false') THEN RAISE EXCEPTION 'must be true or false'; END IF;
   IF p_scope = 'admin' THEN UPDATE public.admin_settings SET value = p_value, updated_at = NOW() WHERE key = p_key;

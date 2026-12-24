@@ -127,7 +127,8 @@ CREATE TABLE public.app_settings (
 );
 INSERT INTO public.app_settings (key, value, description) VALUES
   ('max_custom_engines', '10', 'How many search engines a user can add'),
-  ('max_pinned_engines', '3',  'How many engines a user can pin under the search bar');
+  ('max_pinned_engines', '3',  'How many engines a user can pin under the search bar'),
+  ('max_top_links',      '10', 'How many shortcuts a user can add to the top bar');
 
 -- ─── 8. Row-level security: each user reaches only their own rows ─────────────────
 ALTER TABLE public.users                 ENABLE ROW LEVEL SECURITY;

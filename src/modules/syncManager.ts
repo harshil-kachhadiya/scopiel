@@ -27,7 +27,7 @@ function rememberIds(kind: Kind, ids: Iterable<string>): void {
 
 /** Settings that follow the account (one row each in user_data). Per-device things (active note, engine ids) are not here. */
 const SYNC_KEYS = [
-  'scopiel_quick_links', 'scopiel_prefs', 'scopiel_pomodoro_settings', 'scopiel_wallpaper', 'scopiel_saved_wallpapers',
+  'scopiel_quick_links', 'scopiel_top_links', 'scopiel_prefs', 'scopiel_pomodoro_settings', 'scopiel_wallpaper', 'scopiel_saved_wallpapers',
   'scopiel_daily_wallpaper', 'scopiel_theme_mode', 'scopiel_pinned_note', 'scopiel_collapsed_folders',
   'scopiel_pinned_bookmarks', 'scopiel_search_newtab', 'scopiel_engine_menu_style', 'scopiel_pomodoro_log',
 ]
