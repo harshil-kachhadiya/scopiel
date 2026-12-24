@@ -35,7 +35,7 @@ import { Launchpad } from '@/components/Launchpad/Launchpad'
 import { registerPalette, PaletteIcons as PI } from '@/components/CommandPalette/CommandPalette'
 import { userPrefs } from '@/modules/userPrefs'
 import { applyDailyWallpaper } from '@/modules/dailyWallpaper'
-import { Bookmark, Focus, Keyboard, Timer, History, Image as ImageIcon, ListChecks, Settings2, StickyNote, X } from 'lucide'
+import { Bookmark, ChevronRight, Focus, Keyboard, Timer, History, Image as ImageIcon, ListChecks, Settings2, StickyNote, X } from 'lucide'
 import type { IconNode } from 'lucide'
 import { icon } from '@/utils/icons'
 
@@ -60,6 +60,7 @@ const STATIC_ICONS: Array<[id: string, node: IconNode, size: number]> = [
   ['todo-btn',     ListChecks, 20],
   ['settings-btn', Settings2,  20],
   ['wallpaper-btn-icon', ImageIcon, 18],
+  ['wallpaper-btn-chevron', ChevronRight, 16],
   ['bookmarks-btn', Bookmark, 20],
   ['shortcuts-btn', Keyboard, 20],
   ['settings-gear', Settings2, 20],
@@ -87,8 +88,10 @@ export class App {
     this.hydrateStaticIcons()
 
     // 1. Wallpaper + theme first — prevents FOUC
-    onUserWallpaperRestored((e) => { themeEngine.applyForWallpaper(e); wallpaperAdaptive.apply(e) })
+    onUserWallpaperRestored((e) => { themeEngine.applyForWallpaper(e); wallpaperAdaptive.apply(e); this.paintWallpaperThumb() })
+    eventBus.on('wallpaper:changed', () => this.paintWallpaperThumb())
     wallpaperModule.init()
+    this.paintWallpaperThumb()
     themeEngine.init()
     themeEngine.applyForWallpaper(wallpaperModule.getCurrent())
     wallpaperAdaptive.init(wallpaperModule.getCurrent())
@@ -230,6 +233,14 @@ export class App {
     const mount = document.getElementById('history-mount')
     if (!mount) return
     new HistoryPanel().mount(mount)
+  }
+
+  /** The Wallpaper button shows a preview of what is currently applied. */
+  private paintWallpaperThumb(): void {
+    const el = document.getElementById('wallpaper-btn-thumb')
+    if (!el) return
+    const { thumb, background } = wallpaperModule.getCurrent()
+    el.style.background = thumb ? `url("${thumb}") center/cover no-repeat` : background
   }
 
   private wireSettingsButton(): void {
