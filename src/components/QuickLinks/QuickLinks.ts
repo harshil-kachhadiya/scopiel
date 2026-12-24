@@ -13,7 +13,7 @@ interface QuickLink {
   color:      string
   isDefault?: boolean        // user can remove defaults too
   items?:     QuickLink[]    // present → this tile is a group (like a phone folder)
-  keep?:      boolean        // made with "New group": stays even while it has fewer than two apps
+  keep?:      boolean        // made with the former "New group" button: stays even while it has fewer than two apps
 }
 
 const KEY = 'scopiel_quick_links'
@@ -35,8 +35,8 @@ const isGroup = (l: QuickLink): boolean => Array.isArray(l.items)
 const hasSubgroup = (g: QuickLink): boolean => !!g.items?.some(isGroup)
 
 /**
- * A group with fewer than two apps is dissolved, like a phone folder, unless it was made on
- * purpose with "New group" or holds another group. Groups go one level deep: group → group → apps.
+ * A group with fewer than two apps is dissolved, like a phone folder, unless it is marked
+ * to keep or holds another group. Groups go one level deep: group → group → apps.
  */
 function normalise(links: QuickLink[]): QuickLink[] {
   const out: QuickLink[] = []
@@ -267,8 +267,9 @@ export class QuickLinks {
     const nested = !!findParent(links, target.id)
     // a group only moves into a top-level group, and only if it has no groups of its own
     if (isGroup(item)) return isGroup(target) && !nested && !hasSubgroup(item)
-    // inside a group, apps do not pair up by dragging: use "New group" there
-    return isGroup(target) || !nested
+    // one app onto another makes a group, on the home screen and inside a group, but not inside a sub-group
+    const parent = findParent(links, target.id)
+    return isGroup(target) || !parent || !findParent(links, parent.id)
   }
 
   private applyDrop(dragged: string, targetId: string, mode: DropMode): void {
@@ -294,10 +295,11 @@ export class QuickLinks {
     if (mode === 'merge') {
       if (into) into.items!.push(item)
       else {
-        const ti = links.findIndex(l => l.id === targetId)
+        const list = findParent(links, targetId)?.items ?? links
+        const ti = list.findIndex(l => l.id === targetId)
         if (ti < 0) return
         const g: QuickLink = { id: crypto.randomUUID(), title: 'Group', url: '', color: target.color, items: [target, item] }
-        links[ti] = g
+        list[ti] = g
         openGroup = g.id
       }
     } else {
@@ -323,17 +325,6 @@ export class QuickLinks {
     if (!item) return
     ;(above?.items ?? links).push(item)
     this.commit(links)
-  }
-
-  /** An empty group inside `parentId`, opened so it can be named and filled. */
-  private newSubgroup(parentId: string): void {
-    const links = getLinks()
-    const parent = findAny(links, parentId)
-    if (!parent?.items || parent.items.length >= MAX_GROUP) return
-    const g: QuickLink = { id: crypto.randomUUID(), title: 'Group', url: '', color: parent.color, items: [], keep: true }
-    parent.items.push(g)
-    this.commit(links)
-    this.openFolder(g.id, true)
   }
 
   // ─── Group popup (like a phone folder) ─────────────────────────────────────
@@ -408,9 +399,8 @@ export class QuickLinks {
       <div class="ql-folder__grid" role="list">
         ${items.map(i => isGroup(i) ? this.groupCard(i) : this.linkCard(i)).join('')}
         ${items.length < MAX_GROUP ? `<button class="quick-links__add ql-folder__add" id="qf-add" type="button" aria-label="Add app to group"><span class="quick-links__add-icon">${icon(Plus, 20, { stroke: 2 })}</span><span class="quick-links__add-label">Add</span></button>` : ''}
-        ${!parent && items.length < MAX_GROUP ? `<button class="quick-links__add ql-folder__add" id="qf-group" type="button" aria-label="New group inside this group"><span class="quick-links__add-icon">${icon(FolderPlus, 20, { stroke: 2 })}</span><span class="quick-links__add-label">New group</span></button>` : ''}
       </div>
-      <p class="ql-folder__hint">Drag to reorder · drag one outside this box to ${parent ? 'move it up a level' : 'take it out'}</p>
+      <p class="ql-folder__hint">${parent ? 'Drag to reorder · drag one outside this box to move it up a level' : 'Drag one app onto another to group them · drag it outside this box to take it out'}</p>
     `
     hydrateFavicons(panel)
 
@@ -428,7 +418,6 @@ export class QuickLinks {
 
     panel.querySelector('#qf-close')?.addEventListener('click', () => this.closeFolder())
     panel.querySelector('.ql-folder__back')?.addEventListener('click', () => this.showGroup(parent!.id))
-    panel.querySelector('#qf-group')?.addEventListener('click', () => this.newSubgroup(g.id))
     panel.querySelector('.ql-folder__open')?.addEventListener('click', () => this.openAll(g))
     panel.querySelector('#qf-add')?.addEventListener('click', () => this.showAddModal(g.id))
 
@@ -636,6 +625,9 @@ export class QuickLinks {
       items.push({ label: 'Open in new tab', ico: ExternalLink, run: () => { window.open(link.url, '_blank', 'noopener,noreferrer') } })
       if (parent) {
         items.push({ label: 'Take out of group', ico: FolderOutput, run: () => this.moveOut(id) })
+        if (!findParent(links, parent.id)) parent.items!.filter(l => l.id !== id).slice(0, 5).forEach(o => items.push({
+          label: isGroup(o) ? `Add to “${o.title}”` : `Group with ${o.title}`, ico: FolderPlus, run: () => this.applyDrop(id, o.id, 'merge'),
+        }))
       } else {
         // Group without dragging: join an existing group, or pair up with another tile
         links.filter(l => isGroup(l)).slice(0, 3).forEach(g => items.push({
