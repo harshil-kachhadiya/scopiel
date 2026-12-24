@@ -1,6 +1,6 @@
 # SCOPIEL — "Privacy practices" tab (copy & paste)
 
-Dashboard → your item → **Privacy practices**. Every answer below matches what the code does in v1.73.0.
+Dashboard → your item → **Privacy practices**. Every answer below matches what the code does in v1.74.0.
 
 ## Single purpose (max 1000 chars)
 
@@ -10,7 +10,7 @@ SCOPIEL has one purpose: to replace the Chrome new tab page with a personal dash
 
 ## Permission justifications
 
-Note: **bookmarks**, **history** and **topSites** are *optional* permissions (`optional_permissions`). They are not requested at install; Chrome asks only when the user clicks Allow in Settings → Browser data (or on the Allow card in the history panel / bookmark search). Nothing is read until then. In the Store form, put these three under optional permissions and use the text below (it already says so).
+Note: **bookmarks**, **history** and **topSites** are *optional* permissions (`optional_permissions`). They are not requested at install; Chrome asks only when the user clicks Allow in Settings → Data & backup (or on the Allow card in the history panel / bookmark search). Nothing is read until then. In the Store form, put these three under optional permissions and use the text below (it already says so).
 
 **bookmarks** (optional)
 ```
