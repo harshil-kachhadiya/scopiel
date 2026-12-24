@@ -69,7 +69,7 @@ export class SpotifyCard {
   private build(mode: 'setup' | 'signin' | 'in'): void {
     this.stopTicker()
     this.el.classList.toggle('spotify-card--cta', mode !== 'in')
-    if (mode === 'setup') return this.buildCta('Spotify', 'Add your Spotify Client ID in Settings to enable sign-in.', 'Open Settings', () => void import('@/components/Settings/Settings').then(m => m.openSettings()))
+    if (mode === 'setup') return this.buildCta('Spotify', 'Add your Spotify Client ID in Settings to enable sign-in.', 'Open Settings', () => void import('@/components/Settings/Settings').then(m => m.openSettings('home')))
     if (mode === 'signin') return this.buildCta('Connect Spotify', 'Sign in to see what you are playing, your playlists and Liked Songs, right on your home screen.', 'Sign in with Spotify', async (btn) => {
       btn.disabled = true
       try { await spotify.connect(); toastManager.success('Spotify connected.') }

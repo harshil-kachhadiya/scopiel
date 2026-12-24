@@ -21,20 +21,32 @@ import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
 import { toastManager } from '@/utils/ToastManager'
 import { icon } from '@/utils/icons'
 import {
-  X, Clock, UserRound, Image as ImageIcon, MousePointer2, Search, Keyboard, Sparkles, RotateCcw, Command,
-  PanelLeft, LayoutGrid, CircleDot, Pin, Bookmark, Hourglass, Check, Minus, Plus, AudioLines, Download, Upload, ArchiveRestore,
+  X, UserRound, MousePointer2, Search, Keyboard, Sparkles, RotateCcw, Command, Settings as GearIcon, House, HardDrive, LifeBuoy,
+  PanelLeft, Hourglass, Check, Minus, Plus, AudioLines, Download, Upload, ArchiveRestore,
 } from 'lucide'
 
 /**
- * Settings — a calm, single-page panel. Every control applies instantly and is saved on this device.
+ * Settings — a menu of pages on the left, cards of options on the right. Every control applies instantly and is saved on this device.
  * Opened from the gear button, Ctrl + ",", or the command palette.
  */
 
 let current: SettingsPanel | null = null
 
-export function openSettings(): void {
+type Page = 'general' | 'home' | 'search' | 'gestures' | 'account' | 'data' | 'help'
+
+const PAGES: Array<{ id: Page; label: string; title: string; node: typeof X }> = [
+  { id: 'general',  label: 'General',              title: 'General Settings',     node: GearIcon },
+  { id: 'home',     label: 'Home screen',          title: 'Home Screen',          node: House },
+  { id: 'search',   label: 'Search',               title: 'Search',               node: Search },
+  { id: 'gestures', label: 'Gestures & keys',      title: 'Gestures & Keys',      node: MousePointer2 },
+  ...(AUTH_ENABLED ? [{ id: 'account' as const, label: 'Account', title: 'Account', node: UserRound }] : []),
+  { id: 'data',     label: 'Data & backup',        title: 'Data & Backup',        node: HardDrive },
+  { id: 'help',     label: 'Help',                 title: 'Help',                 node: LifeBuoy },
+]
+
+export function openSettings(page: Page = 'general'): void {
   if (current) return
-  current = new SettingsPanel()
+  current = new SettingsPanel(page)
   current.open()
 }
 
@@ -45,7 +57,7 @@ class SettingsPanel {
   private addingLink = false
   private pendingImport: { file: BackupFile; preview: BackupPreview; name: string; confirmReplace: boolean } | null = null
 
-  constructor() {
+  constructor(private page: Page) {
     this.root = document.createElement('div')
     this.root.className = 'settings'
     this.root.setAttribute('role', 'dialog')
@@ -56,6 +68,7 @@ class SettingsPanel {
   open(): void {
     document.body.appendChild(this.root)
     this.render()
+    this.root.querySelector<HTMLElement>('[data-page][aria-current]')?.focus({ preventScroll: true })
     void topLinks.loadLimit().then(() => { if (current === this) this.rerender() })
     void this.root.offsetWidth
     this.root.classList.add('is-open')
@@ -100,8 +113,8 @@ class SettingsPanel {
       `<button type="button" role="radio" aria-checked="${v === value}" class="${v === value ? 'is-on' : ''}" data-seg="${key}" data-value="${v}">${text}</button>`).join('')}</div>`
   }
 
-  private section(node: typeof Clock, title: string, body: string): string {
-    return `<section class="set-sec"><h3 class="set-sec__title">${icon(node, 16)}<span>${title}</span></h3><div class="set-sec__body">${body}</div></section>`
+  private section(title: string, body: string): string {
+    return `<section class="set-card"><h4 class="set-card__title">${title}</h4><div class="set-card__body">${body}</div></section>`
   }
 
   // ─── Render ─────────────────────────────────────────────────────────────────
@@ -257,38 +270,46 @@ class SettingsPanel {
         <button type="button" class="set-btn set-btn--quiet" data-act="reset">${icon(RotateCcw, 16)}<span>Reset all settings</span></button>
       </div>`
 
+    const pages: Record<Page, string> = {
+      general:  this.section('Appearance', appearance) + this.section('Greeting', greeting),
+      home:     this.section('Top bar', topBar) + this.section('Pinned notes', pins) + this.section('Age countdown', ageSection) +
+                (SPOTIFY_FEATURE ? this.section('Spotify', spotifySection) : ''),
+      search:   this.section('Search bar', search),
+      gestures: this.section('Mouse and keyboard', gestures),
+      account:  this.section('Account & sync', accountSec),
+      data:     this.section('Browser data', browserData) + this.section('Backup', backupSec),
+      help:     this.section('Help', help),
+    }
+    const page = PAGES.find(x => x.id === this.page) ?? PAGES[0]
+
     this.root.innerHTML = `
       <div class="settings__scrim"></div>
       <div class="settings__panel">
-        <header class="settings__head">
-          <h2>Settings</h2>
-          <button type="button" class="settings__close" data-act="close" aria-label="Close settings" data-tooltip="Close  [Esc]">${icon(X, 20)}</button>
-        </header>
-        <div class="settings__scroll">
-          ${this.section(Clock, 'Clock & wallpaper', appearance)}
-          ${this.section(UserRound, 'Greeting', greeting)}
-          ${this.section(Search, 'Search', search)}
-          ${this.section(Pin, 'Pinned notes', pins)}
-          ${this.section(Search, 'Top bar', topBar)}
-          ${AUTH_ENABLED ? this.section(UserRound, 'Account & sync', accountSec) : ''}
-          ${this.section(Bookmark, 'Browser data', browserData)}
-          ${this.section(Download, 'Backup', backupSec)}
-          ${this.section(Hourglass, 'Age countdown', ageSection)}
-          ${SPOTIFY_FEATURE ? this.section(AudioLines, 'Spotify', spotifySection) : ''}
-          ${this.section(MousePointer2, 'Gestures', gestures)}
-          ${this.section(CircleDot, 'Help', help)}
-          <p class="settings__note">${icon(PanelLeft, 14)}<span>Settings are saved on this device and apply instantly.</span></p>
+        <aside class="settings__side">
+          <h2 class="settings__brand">Settings</h2>
+          <nav class="settings__nav" aria-label="Settings pages">${PAGES.map(x =>
+            `<button type="button" class="settings__tab" data-page="${x.id}" ${x === page ? 'aria-current="page"' : ''}>${icon(x.node, 20)}<span>${escapeHtml(x.label)}</span></button>`).join('')}</nav>
+        </aside>
+        <div class="settings__main">
+          <button type="button" class="settings__close settings__close--main" data-act="close" aria-label="Close settings" data-tooltip="Close  [Esc]">${icon(X, 20)}</button>
+          <div class="settings__scroll">
+            <h3 class="settings__title">${escapeHtml(page.title)}</h3>
+            ${pages[page.id]}
+            <p class="settings__note">${icon(PanelLeft, 14)}<span>Settings are saved on this device and apply instantly.</span></p>
+          </div>
         </div>
       </div>`
     hydrateFavicons(this.root)
+    this.root.querySelector('[data-page][aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })      // narrow windows: the menu is a strip
     this.wire()
-    void ImageIcon; void LayoutGrid     // icons reserved for upcoming sections
   }
 
   private wire(): void {
     const r = this.root
     r.querySelector('.settings__scrim')!.addEventListener('mousedown', () => this.close())
     r.querySelector('[data-act="close"]')!.addEventListener('click', () => this.close())
+
+    r.querySelectorAll<HTMLButtonElement>('[data-page]').forEach(b => b.addEventListener('click', () => this.showPage(b.dataset.page as Page)))
 
     r.querySelectorAll<HTMLButtonElement>('[data-toggle]').forEach(b => b.addEventListener('click', () => {
       const key = b.dataset.toggle as keyof Prefs
@@ -373,6 +394,15 @@ class SettingsPanel {
     r.querySelector('[data-act="reset"]')?.addEventListener('click', () => {
       userPrefs.reset(); this.rerender()
     })
+  }
+
+  private showPage(page: Page): void {
+    if (page === this.page) return
+    this.page = page
+    this.confirmDelete = false
+    this.addingLink = false
+    this.render()                                          // a new page starts at the top
+    this.root.querySelector<HTMLElement>(`[data-page="${page}"]`)?.focus()
   }
 
   private wireTopLinks(): void {
@@ -502,7 +532,9 @@ class SettingsPanel {
     const top = sc?.scrollTop ?? 0
     const focused = document.activeElement as HTMLElement | null
     const sig = focused?.dataset?.toggle ?? (focused?.dataset?.seg ? `${focused.dataset.seg}|${focused.dataset.value}` : null)
+    const tab = focused?.dataset?.page
     this.render()
+    if (tab) this.root.querySelector<HTMLElement>(`[data-page="${tab}"]`)?.focus({ preventScroll: true })
     const sc2 = this.root.querySelector<HTMLElement>('.settings__scroll')
     if (sc2) sc2.scrollTop = top
     if (sig) {
