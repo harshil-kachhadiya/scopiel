@@ -229,8 +229,8 @@ class SettingsPanel {
         control: this.toggle('ctrlLaunchpad', p.ctrlLaunchpad, 'Ctrl and hover shortcuts') })
 
     const browserData =
-      this.row({ title: 'Bookmarks', desc: 'Lets you search your Chrome bookmarks here. Read on your device only.', control: `<button type="button" class="btn btn--sm" data-perm="bookmarks">…</button>` }) +
-      this.row({ title: 'History & most visited', desc: 'Powers Browsing Intelligence and the sites shown when you Ctrl+hover your shortcuts. Read on your device only.', control: `<button type="button" class="btn btn--sm" data-perm="history">…</button>` })
+      this.row({ title: 'Bookmarks', desc: 'Lets you search your Chrome bookmarks here. Read on your device only.', control: `<button type="button" class="set-btn" data-perm="bookmarks">…</button>` }) +
+      this.row({ title: 'History & most visited', desc: 'Powers Browsing Intelligence and the sites shown when you Ctrl+hover your shortcuts. Read on your device only.', control: `<button type="button" class="set-btn" data-perm="history">…</button>` })
 
     const help = `
       <div class="set-actions">
