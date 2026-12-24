@@ -1,6 +1,6 @@
 import { AUTH_ENABLED } from '@/modules/featureFlags'
 import { supabase, readSavedLogin } from '@/lib/supabase'
-import type { Session } from '@supabase/supabase-js'
+import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
 import { logger } from '@/utils/Logger'
 import { errorHandler } from '@/utils/ErrorHandler'
 import { toastManager } from '@/utils/ToastManager'
@@ -39,25 +39,37 @@ class AuthModule {
       eventBus.emit('auth:signed-in', { user: this.currentUser })      // offline start: the saved login is still valid, carry on
     }
 
-    supabase.auth.onAuthStateChange(async (event, session) => {
-      logger.info('Auth', `state → ${event}`)
-
-      if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user) {
-        await this.hydrateUser(session.user.id)
-        if (event === 'SIGNED_IN') {
-          eventBus.emit('auth:signed-in', { user: this.currentUser! })
-          const name = this.currentUser?.display_name?.split(' ')[0] ?? 'there'
-          toastManager.success(`Welcome back, ${name}!`)
-        }
-      }
-
-      if (event === 'SIGNED_OUT') {
-        this.currentUser = null
-        storageManager.remove(KEY_USER)
-        storageManager.remove(KEY_IS_ADMIN)
-        eventBus.emit('auth:signed-out')
-      }
+    // Supabase holds its session lock while it waits for this callback, and every Supabase request needs that same lock.
+    // Loading the profile in here would wait for itself forever (sign-in stuck on "Opening Google…"), so only queue the work.
+    supabase.auth.onAuthStateChange((event, session) => {
+      this.authWork = this.authWork
+        .then(() => new Promise<void>(r => setTimeout(r, 0)))
+        .then(() => this.onAuthChange(event, session))
+        .catch(err => logger.error('Auth', `handling ${event} failed`, err))
     })
+  }
+
+  /** Handling of auth events, one after another. Sign-in waits for it, so the button keeps its loading state until the app is ready. */
+  private authWork: Promise<void> = Promise.resolve()
+
+  private async onAuthChange(event: AuthChangeEvent, session: Session | null): Promise<void> {
+    logger.info('Auth', `state → ${event}`)
+
+    if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user) {
+      await this.hydrateUser(session.user.id)
+      if (event === 'SIGNED_IN') {
+        eventBus.emit('auth:signed-in', { user: this.currentUser! })
+        const name = this.currentUser?.display_name?.split(' ')[0] ?? 'there'
+        toastManager.success(`Welcome back, ${name}!`)
+      }
+    }
+
+    if (event === 'SIGNED_OUT') {
+      this.currentUser = null
+      storageManager.remove(KEY_USER)
+      storageManager.remove(KEY_IS_ADMIN)
+      eventBus.emit('auth:signed-out')
+    }
   }
 
   // ─── Email OTP ──────────────────────────────────────────────────────────────
@@ -75,7 +87,7 @@ class AuthModule {
       const raw = err instanceof Error ? err.message : String(err)
       const msg = raw.includes('rate limit')
         ? 'Too many codes were requested. Wait a while and try again, or sign in with Google.'
-        : raw.includes('sending')
+        : /sending|hook/i.test(raw)          // "hook": the custom-email function (its SMTP settings or secret) failed
         ? 'The email could not be sent right now. Try again later, or sign in with Google.'
         : raw
       logger.error('Auth', 'sendOtp failed', err)
@@ -95,6 +107,7 @@ class AuthModule {
         type: 'email',
       })
       if (error) throw error
+      await this.authWork
       return { error: null }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Invalid OTP'
@@ -113,6 +126,7 @@ class AuthModule {
       if (error || !token) throw new Error('That access code did not work.')
       const { error: vErr } = await supabase.auth.verifyOtp({ token_hash: token, type: 'magiclink' })
       if (vErr) throw vErr
+      await this.authWork
       return { error: null }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Access code sign-in failed.'
@@ -141,6 +155,7 @@ class AuthModule {
 
       const { error } = await supabase.auth.exchangeCodeForSession(code)
       if (error) throw error
+      await this.authWork
       return { error: null }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Google sign-in failed.'

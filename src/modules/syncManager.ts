@@ -144,6 +144,7 @@ class SyncManager {
     if (!force && Date.now() - last < RELOAD_GAP_MS) return
     if (Date.now() - last < 15_000) return
     const editing = (): boolean => {
+      if (document.querySelector('.welcome')) return true          // a reload would restart the tour
       const el = document.activeElement as HTMLElement | null
       return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable) && el.id !== 'search-input'
     }

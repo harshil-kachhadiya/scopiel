@@ -18,7 +18,8 @@
 .welcome.is-open .welcome__panel { transform: none; }
 .welcome__body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; animation: rise-in 420ms var(--ease-out) both; }
 .welcome__body::-webkit-scrollbar { display: none; }
-.welcome__skip { position: absolute; right: 18px; top: 16px; height: 34px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 99px; background: transparent; color: var(--color-text-secondary); font: 600 13px var(--font-body); cursor: pointer; }
+/* z-index: the animated text below would otherwise lie over the lower half of this button and take its clicks */
+.welcome__skip { position: absolute; z-index: 1; right: 18px; top: 16px; height: 34px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 99px; background: transparent; color: var(--color-text-secondary); font: 600 13px var(--font-body); cursor: pointer; }
 .welcome__skip:hover { background: var(--color-bg-surface-hover); color: var(--color-text-primary); }
 
 .welcome__title { margin: 0 0 8px; font: 750 28px/1.15 var(--font-display); letter-spacing: -.02em; color: var(--color-text-primary); }

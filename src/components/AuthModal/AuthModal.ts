@@ -74,7 +74,7 @@ export class AuthModal {
     this.releaseTrap = null
     this.clearResendTimer()
     this.overlay.classList.remove('modal-overlay--visible')
-    this.overlay.addEventListener('transitionend', () => this.overlay.remove(), { once: true })
+    setTimeout(() => this.overlay.remove(), 400)          // not transitionend: it never fires when animations are off
   }
 
   private clearResendTimer(): void {

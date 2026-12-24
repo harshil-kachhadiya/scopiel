@@ -5,6 +5,7 @@ import { AccessGate } from '@/components/AccessGate/AccessGate'
 import { SpotifyCard } from '@/components/SpotifyCard/SpotifyCard'
 import { SPOTIFY_FEATURE } from '@/modules/spotify'
 import { authModule } from '@/modules/auth'
+import { accessModule } from '@/modules/access'
 import { wallpaperModule, onUserWallpaperRestored } from '@/modules/wallpaper'
 import { themeEngine } from '@/modules/themeEngine'
 import { wallpaperAdaptive } from '@/modules/wallpaperAdaptive'
@@ -265,15 +266,25 @@ export class App {
 
   // ─── Auth nudge ─────────────────────────────────────────────────────────────
 
-  /** First run only: show the welcome tour once the sign-in dialog (if any) has been dealt with. */
+  /**
+   * First run only: show the welcome tour once the person is signed in and nothing else is open.
+   * Checking for the sign-in screen alone is not enough: it opens after a server call, so on a slower connection
+   * the tour got there first and was then locked by AccessGate, with none of its buttons working.
+   */
   private showWelcomeWhenReady(): void {
     if (isOnboarded()) return
-    let tries = 0
-    const tick = () => {
-      if (document.querySelector('.modal-overlay')) { if (++tries < 900) setTimeout(tick, 400); return }
-      setTimeout(() => openWelcome(), 500)
-    }
-    tick()
+    const CHECK_MS = 400
+    let signedInFor = 0        // checks since sign-in: do not wait for the access answer forever (offline)
+    let calm = 0               // checks in a row with nothing in the way
+    const timer = setInterval(() => {
+      if (isOnboarded()) { clearInterval(timer); return }
+      const signedIn = !AUTH_ENABLED || authModule.isAuthenticated()
+      signedInFor = signedIn ? signedInFor + 1 : 0
+      const accessKnown = !AUTH_ENABLED || accessModule.get().checkedAt > 0 || signedInFor > 15
+      const free = signedIn && accessKnown && accessModule.allowed() && !document.querySelector('.modal-overlay, .settings, .cmdk, .ql-folder-overlay')
+      calm = free ? calm + 1 : 0
+      if (calm >= 2) { clearInterval(timer); openWelcome() }
+    }, CHECK_MS)
   }
 
   /** Signed out -> sign-in screen; trial over -> payment screen; trial ending -> notice. See AccessGate. */
