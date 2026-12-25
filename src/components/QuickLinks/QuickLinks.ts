@@ -2,7 +2,11 @@ import { storageManager } from '@/utils/StorageManager'
 import { openUrl, onMiddleClick } from '@/utils/openUrl'
 import { toastManager } from '@/utils/ToastManager'
 import { icon } from '@/utils/icons'
-import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
+import { openMenu } from '@/utils/menu'
+import type { MenuItem } from '@/utils/menu'
+import { escapeHtml, faviconImg, hostOf, hydrateFavicons } from '@/utils/domHelpers'
+import { webAddress } from '@/modules/topLinks'
+import { trapFocus } from '@/components/AuthModal/focusTrap'
 import { ArrowLeft, ExternalLink, Folder, FolderOutput, Link2, Pencil, Plus, Trash2, Ungroup, X, FolderPlus, FolderOpen } from 'lucide'
 
 interface QuickLink {
@@ -74,6 +78,19 @@ function detach(links: QuickLink[], id: string): QuickLink | null {
   const list = findParent(links, id)?.items ?? links
   const i = list.findIndex(l => l.id === id)
   return i >= 0 ? list.splice(i, 1)[0] : null
+}
+
+/** github.com → "Github", mail.google.com → "Mail". A name to start from; the user can change it. */
+function siteName(url: string): string {
+  const parts = hostOf(url).split('.')
+  const name = parts.length > 2 && !/^(co|com|org|net|ac|gov|edu)$/.test(parts[parts.length - 2]) ? parts[0] : parts[Math.max(0, parts.length - (parts.length > 2 ? 3 : 2))]
+  return name ? name[0].toUpperCase() + name.slice(1) : hostOf(url)
+}
+
+/** "(3) Inbox - me@example.com - Gmail" is no name for a tile: the part that names the site wins, otherwise the first one. */
+function shortTitle(title: string, site: string): string {
+  const parts = title.replace(/^\(\d+\)\s*/, '').split(/\s+[-–—|·•:]\s+|:\s+/).map(p => p.trim()).filter(Boolean)
+  return parts.find(p => p.toLowerCase().replace(/\s/g, '') === site.toLowerCase()) ?? parts.find(p => p.length <= 20) ?? site
 }
 
 /** Every app in a group, including the ones in its sub-groups. */
@@ -313,6 +330,27 @@ export class QuickLinks {
     if (openGroup) this.openFolder(openGroup, true)       // name it straight away
   }
 
+  private removeTile(id: string): void {
+    const links = getLinks()
+    const before = JSON.stringify(links)
+    const tile = findAny(links, id)
+    if (!tile) return
+    const parent = findParent(links, id)?.id
+    const at = (findParent(links, id)?.items ?? links).findIndex(l => l.id === id)
+    detach(links, id)
+    this.commit(links)
+    const after = JSON.stringify(getLinks())
+    toastManager.undo(isGroup(tile) ? `Group “${tile.title}” removed.` : `“${tile.title}” removed.`, () => {
+      const now = getLinks()
+      if (JSON.stringify(now) === after) { this.commit(JSON.parse(before)); return }       // nothing else changed: exactly as it was
+      const home = parent ? findAny(now, parent) : undefined
+      const list = home?.items && home.items.length < MAX_GROUP ? home.items : now
+      if (list === now && now.length >= MAX_TOP) { toastManager.info('The home screen is full — remove a shortcut first.'); return }
+      list.splice(Math.min(at, list.length), 0, tile)
+      this.commit(now)
+    })
+  }
+
   /** Move a tile one level up: out of its sub-group, or from its group to the home screen. */
   private moveOut(id: string): void {
     const links = getLinks()
@@ -361,14 +399,19 @@ export class QuickLinks {
     document.addEventListener('keydown', this.folderKey, true)
 
     this.renderFolder(rename)
+    this.releaseFocus = trapFocus(overlay, () => {})          // Escape is handled above; this keeps Tab inside
+    if (!rename) overlay.querySelector<HTMLElement>('.ql-folder .ql-card-btn, #qf-close')?.focus({ preventScroll: true })
     void overlay.offsetWidth
     overlay.classList.add('is-open')
   }
+
+  private releaseFocus: (() => void) | null = null
 
   private closeFolder(immediate = false): void {
     const el = this.folderEl
     if (this.folderKey) document.removeEventListener('keydown', this.folderKey, true)
     this.folderKey = null; this.folderEl = null; this.folderId = null
+    this.releaseFocus?.(); this.releaseFocus = null
     if (!el) return
     el.classList.remove('is-open')
     if (immediate) el.remove(); else setTimeout(() => el.remove(), 260)
@@ -459,7 +502,7 @@ export class QuickLinks {
 
         <label class="ql-field">
           <span class="ql-field__label">Website</span>
-          <input class="input" id="ql-url" type="url" placeholder="https://example.com" autocomplete="off" />
+          <input class="input" id="ql-url" type="text" inputmode="url" placeholder="example.com" autocomplete="off" spellcheck="false" />
         </label>
         <label class="ql-field">
           <span class="ql-field__label">Name</span>
@@ -501,8 +544,13 @@ export class QuickLinks {
 
     let fetchTimer: ReturnType<typeof setTimeout> | null = null
 
+    let ownName = false          // the name was typed by the user: never replace it
+    let latest = ''
+    titleInput.addEventListener('input', () => { ownName = !!titleInput.value.trim() })
+
     const autoFetch = async (rawUrl: string) => {
-      const url = rawUrl.trim()
+      const url = webAddress(rawUrl)
+      latest = url ?? ''
       if (!url) {
         previewIcon.innerHTML = icon(Link2, 18)
         previewTitle.textContent = 'Paste a link to preview'
@@ -511,33 +559,27 @@ export class QuickLinks {
         return
       }
 
-      let domain: string
-      try { domain = new URL(url).hostname } catch { return }
-
-      // Show favicon immediately from Google's API (letter tile if it fails)
-      previewIcon.innerHTML = faviconImg(domain, domain, 'ql-preview-icon__img', 64)
+      const domain = new URL(url).hostname
+      previewIcon.innerHTML = faviconImg(url, domain, 'ql-preview-icon__img', 64)
       hydrateFavicons(previewIcon)
 
-      // Try to get title from Chrome history (sites the user has visited)
-      let title = domain.replace('www.', '')
+      let title = siteName(url)
       try {
         const items = await new Promise<chrome.history.HistoryItem[]>((res) => {
           chrome.history.search({ text: domain, maxResults: 10 }, res)
         })
-        // Find best match — prefer exact domain match with a real title
-        const match = items.find(i => {
-          try { return new URL(i.url ?? '').hostname === domain && i.title && i.title !== domain }
-          catch { return false }
-        })
-        if (match?.title) title = match.title.slice(0, 30)
-      } catch { /* fallback to domain */ }
+        // Only the page itself: the title of another page of the same site would be the wrong name
+        const same = (u: string) => u.replace(/^https?:\/\/(www\.)?|[/#?]+$/g, '')
+        const page = items.find(i => i.title && same(i.url ?? '') === same(url))?.title
+        if (page) title = shortTitle(page, title)
+      } catch { /* history is not allowed: the site's name will do */ }
+      if (latest !== url) return             // the address changed meanwhile
 
       previewTitle.textContent = title
       previewBadge.hidden = false
       previewRow.classList.add('ql-preview-row--ready')
 
-      // Auto-fill title input if user hasn't typed anything yet
-      if (!titleInput.value) titleInput.value = title.slice(0, 20)
+      if (!ownName) titleInput.value = title.slice(0, 20)
     }
 
     urlInput.addEventListener('input', () => {
@@ -552,15 +594,15 @@ export class QuickLinks {
     if (existing) {
       urlInput.value = existing.url
       titleInput.value = existing.title
+      ownName = true
       selectedColor = existing.color      // the tile colour is not user-facing; keep whatever it already has
       void autoFetch(existing.url)
     }
 
     panel.querySelector('#ql-save')?.addEventListener('click', () => {
-      const url   = urlInput.value.trim()
-      const title = titleInput.value.trim()
-      if (!url || !title) { toastManager.warning('Enter URL and name.'); return }
-      try { if (!/^https?:$/.test(new URL(url).protocol)) throw new Error('scheme') } catch { toastManager.error('Enter a web address starting with http:// or https://'); return }
+      const url = webAddress(urlInput.value)
+      if (!url) { toastManager.warning('Enter a web address, for example youtube.com'); urlInput.focus(); return }
+      const title = titleInput.value.trim() || siteName(url).slice(0, 20)
 
       const links = getLinks()
       if (editId) {
@@ -596,13 +638,11 @@ export class QuickLinks {
   }
 
   private showCtxMenu(id: string, x: number, y: number): void {
-    document.querySelector('.ql-ctx')?.remove()
     const links = getLinks()
     const link = findAny(links, id)
     if (!link) return
     const parent = findParent(links, id)
-    type Item = { label: string; ico: typeof Trash2; danger?: boolean; run: () => void }
-    const items: Item[] = []
+    const items: MenuItem[] = []
 
     if (isGroup(link)) {
       items.push({ label: 'Open all in new tabs', ico: FolderOpen, run: () => this.openAll(link) })
@@ -619,7 +659,7 @@ export class QuickLinks {
         if (list.length - 1 + kids.length > (up ? MAX_GROUP : MAX_TOP)) { toastManager.info(`Not enough room ${up ? 'in that group' : 'on the home screen'} to ungroup.`); return }
         list.splice(i, 1, ...kids); this.commit(ls)
       } })
-      items.push({ label: 'Remove group', ico: Trash2, danger: true, run: () => { const ls = getLinks(); detach(ls, id); this.commit(ls); toastManager.info('Group removed.') } })
+      items.push({ label: 'Remove group', ico: Trash2, danger: true, run: () => this.removeTile(id) })
     } else {
       items.push({ label: 'Edit shortcut', ico: Pencil, run: () => this.editLink(id) })
       items.push({ label: 'Open in new tab', ico: ExternalLink, run: () => { window.open(link.url, '_blank', 'noopener,noreferrer') } })
@@ -637,32 +677,9 @@ export class QuickLinks {
           label: `Group with ${o.title}`, ico: FolderPlus, run: () => this.applyDrop(id, o.id, 'merge'),
         }))
       }
-      items.push({ label: 'Remove', ico: Trash2, danger: true, run: () => {
-        const ls = getLinks(); detach(ls, id); this.commit(ls); toastManager.info('Shortcut removed.')
-      } })
+      items.push({ label: 'Remove', ico: Trash2, danger: true, run: () => this.removeTile(id) })
     }
 
-    const menu = document.createElement('div')
-    menu.className = 'ql-ctx card ctx-menu'
-    menu.setAttribute('role', 'menu')
-    menu.style.cssText = `position:fixed;left:${Math.min(x, window.innerWidth - 230)}px;top:${Math.min(y, window.innerHeight - (items.length * 40 + 16))}px;z-index:900;`
-    menu.innerHTML = items.map((it, n) =>
-      `<button class="ql-ctx-item${it.danger ? ' ql-ctx-item--danger' : ''}" role="menuitem" data-n="${n}">${icon(it.ico, 16)}<span>${escapeHtml(it.label)}</span></button>`).join('')
-    document.body.appendChild(menu)
-    menu.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true })
-
-    const close = () => {
-      menu.remove()
-      document.removeEventListener('click', dismiss)
-      document.removeEventListener('keydown', onKey)
-    }
-    menu.querySelectorAll<HTMLButtonElement>('.ql-ctx-item').forEach(b => b.addEventListener('click', () => {
-      const it = items[Number(b.dataset.n)]
-      close(); it.run()
-    }))
-    const dismiss = (e: MouseEvent) => { if (!menu.contains(e.target as Node)) close() }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close() } }
-    setTimeout(() => document.addEventListener('click', dismiss), 0)
-    document.addEventListener('keydown', onKey)
+    openMenu(x, y, items)
   }
 }

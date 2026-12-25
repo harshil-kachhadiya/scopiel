@@ -2,9 +2,9 @@ import { historyModule } from '@/modules/history'
 import { icon } from '@/utils/icons'
 import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
 import { isAvailable, accessPromptHtml, wireAccessPrompt } from '@/modules/browserAccess'
-import { ChevronLeft, Globe, Clock, Flame, Inbox } from 'lucide'
+import { ChevronLeft, Clock, Flame, Inbox } from 'lucide'
 
-type Site = { url: string; title: string; domain: string; favicon: string; visitCount: number; lastVisit: number }
+type Site = { url: string; title: string; domain: string; visitCount: number; lastVisit: number }
 
 export class HistoryPanel {
   private readonly el: HTMLElement
@@ -18,6 +18,9 @@ export class HistoryPanel {
 
   mount(target: HTMLElement): void { target.appendChild(this.el) }
   getElement(): HTMLElement        { return this.el }
+
+  /** Called each time the panel opens, so it never shows an old list. */
+  refresh(): void { void this.load() }
 
   private async load(): Promise<void> {
     if (!isAvailable('history')) {
@@ -52,7 +55,7 @@ export class HistoryPanel {
     const max    = Math.max(1, ...top.map(s => s.visitCount))
 
     this.el.innerHTML = `
-      ${this.header('Last 7 days')}
+      ${this.header('Sites from the last 7 days')}
 
       <div class="history-grid">
         <div class="history-section">
@@ -92,14 +95,14 @@ export class HistoryPanel {
     return `
       <a class="history-site-row" href="${escapeHtml(site.url)}"
          rel="noopener noreferrer" aria-label="${escapeHtml(site.title)}">
-        ${faviconImg(site.domain, site.title, 'history-site-row__icon', 64)}
+        ${faviconImg(site.url, site.title, 'history-site-row__icon', 64, true)}
         <div class="history-site-row__info">
           <span class="history-site-row__title">${escapeHtml(site.title)}</span>
           <span class="history-site-row__domain">${escapeHtml(site.domain)}</span>
           ${showCount ? `<span class="history-site-row__bar"><span style="width:${pct}%"></span></span>` : ''}
         </div>
         ${showCount
-          ? `<span class="history-site-row__count">${site.visitCount}</span>`
+          ? `<span class="history-site-row__count" data-tooltip="All your visits">${site.visitCount.toLocaleString()}</span>`
           : `<span class="history-site-row__time">${this.timeAgo(site.lastVisit)}</span>`
         }
       </a>

@@ -1,78 +1,64 @@
-import { supabase } from '@/lib/supabase'
+import { callServer } from '@/lib/supabase'
+import { accessModule } from '@/modules/access'
 import { storageManager } from '@/utils/StorageManager'
-import { logger } from '@/utils/Logger'
-import { errorHandler } from '@/utils/ErrorHandler'
-import { subscriptionModule } from '@/modules/subscription'
 
 export type PlanId = 'monthly' | 'annual'
 
-const SUPABASE_URL = ((import.meta.env.VITE_SUPABASE_URL as string) ?? "")
-  .replace(/\/(rest|auth)(\/v\d+)?\/?$/, '').replace(/\/$/, '')
+/** What came of opening the payment page. `paid`: an earlier payment had arrived after all, so nothing was opened. */
+export type PaymentStart = { error: string } | { paid: true } | { renewal: boolean }
 
-const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string
+/** Kept from opening the payment page until the payment is there. `before`: the plan at that moment, to notice the change. */
+interface Waiting { startedAt: number; before: string }
+
+const KEY_WAITING = 'scopiel_pending_payment'
+const KEY_CHECKED = 'scopiel_payment_checked'
+const HOUR = 3_600_000
 
 class PaymentModule {
-  // ─── Razorpay ──────────────────────────────────────────────────────────────
-
-  /** Returns null on success, or a human-readable reason why the payment page could not be opened. */
-  async openRazorpay(plan: PlanId): Promise<string | null> {
-    try {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (!session?.user) throw new Error('Sign in required to pay')
-
-      // The server knows who you are from your login and uses the prices set by the admin
-      const { data, error } = await supabase.functions.invoke('create-order', { body: { plan } })
-      if (error) {
-        let reason = (data as { error?: string } | null)?.error
-        const res = (error as { context?: Response }).context
-        if (!reason && res && typeof res.json === 'function') reason = ((await res.json().catch(() => null)) as { error?: string } | null)?.error
-        throw new Error(reason ?? 'Could not reach the payment service. Please try again.')
-      }
-      const url = (data as { payment_link_url?: string } | null)?.payment_link_url
-      if (!url) throw new Error('No payment link returned')
-
-      if (typeof chrome !== 'undefined' && chrome.tabs?.create) chrome.tabs.create({ url }); else window.open(url, '_blank')
-      logger.info('Payment', `Razorpay opened for ${plan}`)
-      storageManager.set('scopiel_pending_payment', { plan, startedAt: Date.now() })
-      return null
-    } catch (err) {
-      errorHandler.handle(err, { module: 'Payment', action: 'openRazorpay' })
-      return err instanceof Error ? err.message : 'Could not start the payment'
-    }
+  private call<T>(name: string, body: Record<string, unknown> = {}): Promise<{ data: T } | { error: string }> {
+    return callServer<T>(name, body, 'The payment service could not be reached. Check your internet connection and try again.')
   }
 
-  /** Asks the server to check Razorpay for payments that were paid but not yet applied (covers a missing webhook). */
-  async verifyPending(): Promise<number> {
-    try {
-      const { data } = await supabase.functions.invoke('verify-payment', { body: {} })
-      return Number((data as { activated?: number } | null)?.activated ?? 0)
-    } catch (err) { logger.warn('Payment', `verify failed: ${String(err)}`); return 0 }
+  /** Opens Razorpay's page in a new tab. The server knows who is asking from the login, and uses the prices set by the admin. */
+  async open(plan: PlanId, renew: boolean): Promise<PaymentStart> {
+    const answer = await this.call<{ payment_link_url?: string; renewal?: boolean; paid?: boolean }>('create-order', { plan, renew })
+    if ('error' in answer) return answer
+    const { payment_link_url: url, renewal = false, paid } = answer.data ?? {}
+    if (paid) return { paid: true }
+    if (!url || !/^https:\/\//.test(url)) return { error: 'No payment page came back. Please try again.' }
+    storageManager.set(KEY_WAITING, { startedAt: Date.now(), before: accessModule.key() } satisfies Waiting)
+    if (typeof chrome !== 'undefined' && chrome.tabs?.create) void chrome.tabs.create({ url }); else window.open(url, '_blank')
+    return { renewal }
   }
 
-  // ─── Post-payment polling ───────────────────────────────────────────────────
-  // Called after user returns from payment page to check if subscription updated
-
-  async pollSubscription(maxAttempts = 5): Promise<boolean> {
-    for (let i = 0; i < maxAttempts; i++) {
-      await new Promise(r => setTimeout(r, 3000))
-      if (i % 2 === 0) await this.verifyPending()
-      subscriptionModule.invalidate()
-      const status = await subscriptionModule.check(true)
-      if (status.isPremium && !status.isTrialActive) {
-        logger.info('Payment', 'Subscription confirmed active')
-        storageManager.remove('scopiel_pending_payment')
-        return true
-      }
-    }
-    return false
+  /** Asks the server to look at Razorpay for payments that arrived but are not applied yet (covers a late or missing message). */
+  async check(): Promise<number> {
+    storageManager.set(KEY_CHECKED, Date.now())
+    const answer = await this.call<{ activated?: number }>('verify-payment')
+    return 'error' in answer ? 0 : Number(answer.data?.activated ?? 0)
   }
 
-  hasPendingPayment(): boolean {
-    const p = storageManager.get<{ startedAt: number }>('scopiel_pending_payment')
-    if (!p) return false
-    // Expire pending state after 30 minutes
-    return Date.now() - p.startedAt < 30 * 60 * 1000
+  /** The same, at most once a minute for all tabs together, and once in 15 minutes when the page was left open long ago. */
+  async checkNowAndThen(): Promise<number> {
+    const every = (this.waiting()?.startedAt ?? 0) > Date.now() - HOUR ? 60_000 : 15 * 60_000
+    const last = storageManager.get<number>(KEY_CHECKED) ?? 0
+    return Math.abs(Date.now() - last) < every ? 0 : this.check()
   }
+
+  /** Nothing is charged any more; the time already paid for stays. Returns what went wrong, or null. */
+  async stopRenewal(): Promise<string | null> {
+    const answer = await this.call('cancel-renewal')
+    await accessModule.refresh(true)
+    return 'error' in answer ? answer.error : null
+  }
+
+  /** The payment page was opened on this computer in the last day and no payment has come yet. */
+  waiting(): Waiting | null {
+    const w = storageManager.get<Waiting>(KEY_WAITING)
+    return w && Date.now() - w.startedAt < 24 * HOUR ? w : null
+  }
+
+  settled(): void { storageManager.remove(KEY_WAITING) }
 }
 
 export const paymentModule = new PaymentModule()

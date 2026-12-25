@@ -5,7 +5,7 @@
 --   Sign-in accounts themselves (Supabase Auth) are kept. Export anything you want to keep first.
 --
 -- How: Supabase dashboard -> SQL Editor -> paste this whole file -> Run.
--- After it: deploy the functions (delete-account, custom-email) and enable the Google provider. See README.
+-- After it: run 08, 09 and 10 from this folder, deploy the functions and enable the Google provider. See ../ADMIN.md.
 --
 -- What the app stores (everything is tied to the signed-in user and deleted with them):
 --   users                   profile of each account (email, name, picture)

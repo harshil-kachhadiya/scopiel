@@ -1,5 +1,6 @@
 import { historyModule } from '@/modules/history'
 import { userPrefs } from '@/modules/userPrefs'
+import { isAvailable, accessPromptHtml, wireAccessPrompt } from '@/modules/browserAccess'
 import { escapeHtml, faviconImg, hydrateFavicons, hostOf } from '@/utils/domHelpers'
 import { icon } from '@/utils/icons'
 import { Flame, Clock } from 'lucide'
@@ -101,7 +102,7 @@ export class Launchpad {
         <div class="lpad__grid">
           ${items.map(i => `
             <a class="lpad__app" href="${escapeHtml(i.url)}" rel="noopener noreferrer" aria-label="${escapeHtml(label(i.title, i.url))}">
-              <span class="lpad__icon">${faviconImg(i.url, i.title, 'lpad__fav', 64)}</span>
+              <span class="lpad__icon">${faviconImg(i.url, i.title, 'lpad__fav', 64, true)}</span>
               <span class="lpad__name">${escapeHtml(label(i.title, i.url))}</span>
             </a>`).join('')}
         </div>
@@ -109,6 +110,7 @@ export class Launchpad {
   }
 
   private render(): void {
+    if (!isAvailable('history')) { this.el.innerHTML = `<div class="lpad__empty">${accessPromptHtml('history')}</div>`; wireAccessPrompt(this.el); return }
     const html = this.section('Most visited', Flame, this.top) + this.section('Recently visited', Clock, this.recent)
     this.el.innerHTML = html || `<div class="lpad__empty">${icon(Clock, 24)}<p>Your most visited and recent sites will show up here.</p></div>`
     hydrateFavicons(this.el)

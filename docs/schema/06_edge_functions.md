@@ -35,7 +35,7 @@ URL: https://<project-ref>.supabase.co/functions/v1/custom-email
   "user": { "email": "user@example.com" },
   "email_data": {
     "token": "123456",
-    "email_action_type": "signup | magic_link | recovery | email_change"
+    "email_action_type": "signup | magiclink | recovery | email_change"
   }
 }
 ```

@@ -1,8 +1,10 @@
-import { pomodoroModule, POMODORO_LIMITS } from '@/modules/pomodoro'
+import { pomodoroModule, POMODORO_LIMITS, TIMER_ALERTS, TIMER_SOUNDS } from '@/modules/pomodoro'
+import type { TimerAlert, TimerSound } from '@/modules/pomodoro'
+import { toastManager } from '@/utils/ToastManager'
 import type { PomodoroState } from '@/modules/pomodoro'
 import type { PomodoroSessionType } from '@/types'
 import { icon } from '@/utils/icons'
-import { ChevronLeft, Target, Coffee, Leaf, Play, Pause, RotateCcw, SkipForward } from 'lucide'
+import { ChevronLeft, Target, Coffee, Leaf, Play, Pause, RotateCcw, SkipForward, BellRing } from 'lucide'
 
 const RADIUS = 54
 const CIRC   = 2 * Math.PI * RADIUS  // ≈ 339.3
@@ -17,6 +19,9 @@ const STATUS_LABEL: Record<string, string> = {
   idle: 'Ready', running: 'In progress', paused: 'Paused',
 }
 
+const select = (id: string, options: Record<string, string>, value: string): string =>
+  `<select class="set-input pom-alert__select" id="${id}">${Object.entries(options).map(([k, label]) => `<option value="${k}"${k === value ? ' selected' : ''}>${label}</option>`).join('')}</select>`
+
 export class PomodoroWidget {
   private readonly el: HTMLElement
 
@@ -28,9 +33,7 @@ export class PomodoroWidget {
     this.render(pomodoroModule.getState(), pomodoroModule.getSecondsLeft())
 
     pomodoroModule.onTick((state, left) => {
-      const s = pomodoroModule.getSettings()
-      const sig = `${state.status}|${state.session}|${state.workCount}|${s.work}|${s.shortBreak}|${s.longBreak}`
-      if (sig !== this.signature) this.render(state, left)      // something structural changed
+      if (this.sign(state) !== this.signature) this.render(state, left)      // something structural changed
       else this.update(state, left)                              // just the numbers
     })
   }
@@ -38,7 +41,10 @@ export class PomodoroWidget {
   mount(target: HTMLElement): void { target.appendChild(this.el) }
   getElement(): HTMLElement        { return this.el }
 
+  private sign(state: PomodoroState): string { return JSON.stringify([state.status, state.session, state.workCount, pomodoroModule.getSettings()]) }
+
   private totalSeconds(state: PomodoroState): number {
+    if (state.status !== 'idle' && state.length) return state.length
     const s = pomodoroModule.getSettings()
     return (state.session === 'work' ? s.work : state.session === 'short_break' ? s.shortBreak : s.longBreak) * 60
   }
@@ -55,7 +61,7 @@ export class PomodoroWidget {
 
   private render(state: PomodoroState, secondsLeft: number): void {
     const settings    = pomodoroModule.getSettings()
-    this.signature    = `${state.status}|${state.session}|${state.workCount}|${settings.work}|${settings.shortBreak}|${settings.longBreak}`
+    this.signature    = this.sign(state)
     const total       = this.totalSeconds(state)
     const progress    = total > 0 ? (total - secondsLeft) / total : 0
     const offset      = CIRC * (1 - progress)
@@ -132,6 +138,12 @@ export class PomodoroWidget {
           <em>min</em>
         </label>
       </div>
+
+      <div class="pom-alert">
+        <label class="pom-alert__row"><span>When time is up</span>${select('pom-alert', TIMER_ALERTS, settings.alert)}</label>
+        ${settings.alert === 'both' || settings.alert === 'sound' ? `<label class="pom-alert__row"><span>Sound</span>${select('pom-sound', TIMER_SOUNDS, settings.sound)}</label>` : ''}
+        ${settings.alert === 'off' ? '' : `<button type="button" class="chip-btn pom-alert__try" id="pom-try">${icon(BellRing, 15)}<span>Try it</span></button>`}
+      </div>
     `
 
     this.wire()
@@ -164,6 +176,13 @@ export class PomodoroWidget {
         else input.value = String(pomodoroModule.getSettings()[key])        // out of range: put the old value back
       })
     }
+    this.el.querySelector<HTMLSelectElement>('#pom-alert')?.addEventListener('change', e => { pomodoroModule.updateSettings({ alert: (e.target as HTMLSelectElement).value as TimerAlert }); this.el.querySelector<HTMLElement>('#pom-alert')?.focus() })
+    this.el.querySelector<HTMLSelectElement>('#pom-sound')?.addEventListener('change', e => { pomodoroModule.updateSettings({ sound: (e.target as HTMLSelectElement).value as TimerSound }); this.el.querySelector<HTMLElement>('#pom-sound')?.focus() })
+    this.el.querySelector('#pom-try')?.addEventListener('click', async () => {
+      const allowed = await pomodoroModule.tryAlert()
+      if (!allowed) toastManager.warning('Pop-ups are switched off for Chrome. Allow them in the notification settings of your computer.', { duration: 8000 })
+      else if (pomodoroModule.getSettings().alert !== 'sound') toastManager.info('No pop-up? Allow notifications for Chrome in the settings of your computer, and check that “Do not disturb” is off.', { duration: 7000 })
+    })
     bind('#pom-work', 'work'); bind('#pom-short', 'shortBreak'); bind('#pom-long', 'longBreak')
   }
 }

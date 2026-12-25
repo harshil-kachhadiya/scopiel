@@ -88,8 +88,27 @@ async function isChromeDefault(img: HTMLImageElement): Promise<boolean> {
   } catch { return false }
 }
 
-export function faviconUrl(urlOrHost: string, size = 64): string {
-  return faviconSources(urlOrHost, size)[0] ?? ''
+/**
+ * A logo in just white or just black cannot be seen on a tile of that colour (ChatGPT, GitHub, X...). Marks such logos,
+ * so CSS can turn them around where needed (polish.css). Pictures from other servers cannot be read: they stay as they are.
+ */
+function markTone(img: HTMLImageElement): void {
+  let light = false, dark = false
+  try {
+    const px = readPixels(img)
+    let solid = 0, white = 0, black = 0
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] < 110) continue
+      solid++
+      if (Math.min(px[i], px[i + 1], px[i + 2]) > 205) white++
+      if (Math.max(px[i], px[i + 1], px[i + 2]) < 65) black++
+    }
+    const seeThrough = solid > 0 && solid < 256 * .82               // otherwise it has a background of its own
+    light = seeThrough && white > solid * .92
+    dark  = seeThrough && black > solid * .92
+  } catch { /* not readable */ }
+  img.classList.toggle('fav--light', light)
+  img.classList.toggle('fav--dark', dark)
 }
 
 /** Default icon for sites without a logo: a globe on a soft accent gradient tile. */
@@ -100,9 +119,10 @@ function defaultTile(cls: string): string {
 /**
  * Markup for a favicon with a default-icon fallback.
  * Call `hydrateFavicons(root)` after inserting it into the DOM.
+ * `own`: only Chrome's own icon, never a web lookup. For history and bookmarks, whose addresses must not leave the computer.
  */
-export function faviconImg(urlOrHost: string, label: string, cls = '', size = 64): string {
-  const [src, ...alts] = faviconSources(urlOrHost, size)
+export function faviconImg(urlOrHost: string, label: string, cls = '', size = 64, own = false): string {
+  const [src, ...alts] = own ? [chromeFaviconUrl(urlOrHost, size)] : faviconSources(urlOrHost, size)
   void label
   if (!src) return defaultTile(cls)
   return `<img class="fav ${cls}" src="${escapeHtml(src)}" alt="" aria-hidden="true" loading="lazy" draggable="false" data-fav="1" data-fav-size="${size}"${alts.length ? ` data-fav-alts="${escapeHtml(JSON.stringify(alts))}"` : ''} />`
@@ -128,7 +148,7 @@ export function hydrateFavicons(root: ParentNode): void {
       else fallback()
     }
     const fromChrome = () => img.src.includes('/_favicon/')
-    const check = () => { if (fromChrome()) void isChromeDefault(img).then(d => { if (d) next() }); else if (isPlaceholder()) next() }
+    const check = () => { if (fromChrome()) void isChromeDefault(img).then(d => { if (d) next(); else markTone(img) }); else if (isPlaceholder()) next(); else markTone(img) }
     // A tiny image (<24px) in a large slot is a generic placeholder globe, not a real logo.
     const isPlaceholder = () => Number(img.dataset.favSize ?? 0) >= 48 && img.naturalWidth > 0 && img.naturalWidth < 24
 

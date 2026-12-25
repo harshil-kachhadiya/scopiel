@@ -1,12 +1,11 @@
 import { PAID_PLANS, ADMIN_ENABLED } from '@/modules/featureFlags'
 import { accessModule } from '@/modules/access'
-import { openPaywall } from '@/components/AccessGate/AccessGate'
+import { hadPlan, openPaywall, planDate } from '@/components/AccessGate/AccessGate'
 import { Crown, ExternalLink, Gift, Lock, LogIn, LogOut, ShieldCheck, Sparkles, Star } from 'lucide'
 import type { IconNode } from 'lucide'
 import { authModule } from '@/modules/auth'
 import { subscriptionModule } from '@/modules/subscription'
 import { eventBus } from '@/utils/EventBus'
-import { toastManager } from '@/utils/ToastManager'
 import { icon } from '@/utils/icons'
 import { escapeHtml } from '@/utils/domHelpers'
 
@@ -79,13 +78,13 @@ export class UserAvatar {
 
       const sub = await subscriptionModule.check()
       let badgeIcon: IconNode = Lock
-      let badge = 'Free plan'
+      let badge = hadPlan(accessModule.get()) ? 'Plan ended' : 'Trial ended'
       let tier = 'free'
       if (sub.isAdmin)                                   { badgeIcon = Crown; badge = 'Admin';   tier = 'admin' }
       else if (sub.isPremium && !sub.isTrialActive) {
-        const end = accessModule.get().endsAt
+        const a = accessModule.get()
         badgeIcon = Star; tier = 'premium'
-        badge = sub.plan === 'lifetime' || !end ? 'Premium — for life' : `Premium — until ${new Date(end).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`
+        badge = sub.plan === 'lifetime' || !a.endsAt ? 'Premium — for life' : a.renewal === 'on' ? `Premium — renews ${planDate(a.renewsAt)}` : a.renewal === 'failing' ? 'Premium — payment failed' : `Premium — until ${planDate(a.endsAt)}`
       }
       else if (sub.isTrialActive)                        { badgeIcon = Gift;  badge = `Trial \u2014 ${sub.daysLeft}d left`; tier = 'trial' }
 
@@ -164,7 +163,6 @@ export class UserAvatar {
       dropdown.querySelector('#ua-signout')?.addEventListener('click', async () => {
         close()
         await authModule.signOut()
-        toastManager.info('Signed out.')
       })
     })
   }

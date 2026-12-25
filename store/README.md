@@ -11,7 +11,7 @@ store/
     promo-small-440x280.png      small promo tile
     promo-marquee-1400x560.png   marquee promo tile
     screenshots/01…05 (1280×800)
-  scopiel-1.39.0.zip     ← the package to upload (built from dist/, not committed)
+  scopiel-1.74.0.zip     ← the package to upload (built from dist/, not committed)
 website/                 ← static site for scopiel.extention.in
   index.html  privacy.html  terms.html  refund.html  support.html  style.css  assets/
 ```
@@ -39,7 +39,7 @@ The site is plain static files, so any host works (Cloudflare Pages, Netlify, Gi
 npm run build
 ```
 
-Then zip the **contents** of `dist/` (not the `dist` folder itself). `store/scopiel-1.39.0.zip` is already built from the current code; rebuild it after any change:
+Then zip the **contents** of `dist/` (not the `dist` folder itself). `store/scopiel-1.74.0.zip` is already built from the current code; rebuild it after any change:
 
 ```powershell
 Compress-Archive -Path dist/* -DestinationPath store/scopiel-<version>.zip -Force
@@ -58,7 +58,7 @@ Each upload needs a higher `version` in `manifest.json`.
 
 ## 5. Before you submit — things to know (honest checklist)
 
-> **Update (v1.64.0):** accounts, a 30-day free trial and Razorpay payments are on. Signing in is required; when the trial ends the app asks for payment. Admin settings (trial length, prices, access-code switch and key, free-access emails) live in Supabase tables created by `docs/schema/08_billing_admin.sql`. Google sign-in runs through Supabase (no client secret in the package). The access code is checked on the server and only works for emails on the free-access list. Rows 4, 5 and 10 below no longer apply. For store review give testers a free-access email or the access code in the reviewer instructions.
+> **Update (v1.64.0):** accounts, a 30-day free trial and Razorpay payments are on. Signing in is required; when the trial ends the app asks for payment. Admin settings (trial length, prices, access-code switch and key, free-access emails) live in Supabase tables created by `docs/schema/08_billing_admin.sql`. Google sign-in runs through Supabase (no client secret in the package). The access code is checked on the server and only works for emails on the free-access list. Row 5 below no longer applies. For store review give testers a free-access email or the access code in the reviewer instructions.
 
 
 These are the points most likely to cause a rejection or a policy question. I already fixed the first three in `manifest.json`.
@@ -68,17 +68,17 @@ These are the points most likely to cause a rejection or a policy question. I al
 | 1 | Fixed | Removed the unused `tabs` permission (the code only calls `chrome.tabs.create`, which needs no permission). |
 | 2 | Fixed | Removed the unused host permissions `accounts.google.com`, `www.googleapis.com`, `api.razorpay.com`, `google.com/s2/favicons`, and the `web_accessible_resources` entry that exposed the payment page to every website. |
 | 3 | Fixed | Manifest description no longer mentions "sound" (that feature was removed). |
-| 4 | **Your call** | **Default OTP sign-in.** `auth.ts` calls a `default-otp-signin` server function with a shared `default_otp_code`. A shared code that logs people into accounts looks like a backdoor to reviewers and is a real security risk. Remove it or restrict it to your own admin account before submitting. |
+| 4 | Fixed | The shared default sign-in code is gone. The access code is checked on the server, only for emails on the free-access list, with 5 tries per 15 minutes. |
 | 5 | **Your call** | **Admin page** (`options_ui` → `src/admin`). It is gated server-side, but a public extension shipping an "Admin" page invites questions. Safer to remove it from the public build and keep it in a private one. |
-| 6 | **Your call** | **Payments.** Selling access with Razorpay / Stripe / PayPal / UPI outside the store is allowed, but the extension must say clearly what is free and what is paid, and must not show fake urgency. Make sure the paywall wording matches the listing (1 month free, then $4/month or $30/year). The Chrome Web Store no longer sells paid extensions, so you handle billing yourself (as you do). |
-| 7 | **Your call** | **Account deletion.** There is no in-app "delete my account" button. The Privacy Policy promises deletion by email within 30 days; make sure you can do that (delete the Supabase rows for that `user_id`). Google also expects a way to delete data if you let people sign in — consider adding a button later. |
+| 6 | **Your call** | **Payments.** Selling access with Razorpay / Stripe / PayPal / UPI outside the store is allowed, but the extension must say clearly what is free and what is paid, and must not show fake urgency. The payment screen, the listing and the website say the same: 30 days free, then $4.99 per month or $19.99 per year, renewing automatically only if the customer leaves that switched on. The Chrome Web Store no longer sells paid extensions, so you handle billing yourself (as you do). |
+| 7 | Fixed | **Account deletion** is in the app: Settings → Account → Delete my account. It ends automatic renewal and erases the account and everything synced to it at once. |
 | 8 | Check | **Google OAuth consent screen.** In Google Cloud Console → OAuth consent screen: set app name SCOPIEL, add the privacy policy and terms URLs from the website, add your authorised domain, and publish the app from *Testing* to *In production* (only the basic `openid email profile` scopes, so no verification review is needed). |
 | 9 | Check | **Extension ID and redirect.** The store assigns the ID on first upload. Your sign-in uses `https://<extension-id>.chromiumapp.org/` as the redirect, so add exactly that URI to the Google OAuth client and to Supabase → Auth → URL configuration. Until the ID is final, sign-in only works for your unpacked dev ID. |
-| 10 | **Your call** | **OAuth client secret in the bundle.** `auth.ts` sends `GOOGLE_CLIENT_SECRET` from the extension, so it is compiled into the public package and anyone can extract it. Google tells extensions not to do this. Move the code-for-token exchange into a Supabase function (keep the secret there), or switch to a PKCE-only flow / `chrome.identity.getAuthToken` with a *Chrome extension* client. Do this before you publish, then rotate the secret. Also never put the service-role key or Razorpay secret in a `VITE_` variable. |
+| 10 | Fixed | No Google client secret in the package: sign-in runs through Supabase. |
 | 11 | Check | **Images.** Built-in wallpapers load from Unsplash / Wikimedia. That is allowed; the privacy policy says so. |
 | 12 | Check | **Screenshots** were captured from the real build on a fresh profile with sample notes. Replace them with your own if you prefer. |
 
 ## 6. After approval
 
 * Add the store link to the website's "Add to Chrome" button and re-deploy.
-* Updates: bump the version, `npm run build`, zip, upload as a new package, resubmit. Updates that add permissions are re-reviewed and disable the extension for users until they approve, so avoid new permissions.
+* Updates: bump the version, `npm run build`, zip, upload as a new package, resubmit. Updates that add permissions are re-reviewed and disable the extension for users until they approve, so avoid new permissions. Version 1.74 adds `search` and `offscreen` (Chrome shows no warning for either) and drops two website permissions; fill in their texts from `privacy-practices.md`.

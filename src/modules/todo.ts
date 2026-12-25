@@ -28,10 +28,20 @@ function now(): string { return new Date().toISOString() }
 
 class TodoModule {
   private items: Todo[] = []
+  private otherTabs = new BroadcastChannel('scopiel-todos')
+
+  constructor() { this.otherTabs.onmessage = () => { void this.init().then(() => window.dispatchEvent(new CustomEvent('scopiel:todos-changed'))) } }
 
   async init(): Promise<void> {
     this.items = await storageManager.idbGetAll<Todo>('todos')
     logger.info('Todo', `Loaded ${this.items.length} todos`)
+  }
+
+  /** Tasks were changed in storage by sync: read them again, here and in the other open tabs. */
+  async changedInStorage(): Promise<void> {
+    await this.init()
+    window.dispatchEvent(new CustomEvent('scopiel:todos-changed'))
+    this.otherTabs.postMessage('changed')
   }
 
   getAll(): Todo[] {
@@ -64,7 +74,7 @@ class TodoModule {
     this.items.push(todo)
     await storageManager.idbPut('todos', todo)
     eventBus.emit('todo:added', { todo })
-    queueTodoSync('upsert', todo as unknown as Record<string, unknown>)
+    this.sync('upsert', todo)
     return todo
   }
 
@@ -75,7 +85,7 @@ class TodoModule {
     todo.updated_at = now()
     await storageManager.idbPut('todos', todo)
     eventBus.emit('todo:updated', { todo })
-    queueTodoSync('upsert', todo as unknown as Record<string, unknown>)
+    this.sync('upsert', todo)
   }
 
   async update(id: string, changes: Partial<Pick<Todo,'title'|'tag_name'|'tag_color'>>): Promise<void> {
@@ -84,38 +94,52 @@ class TodoModule {
     Object.assign(todo, changes, { updated_at: now() })
     await storageManager.idbPut('todos', todo)
     eventBus.emit('todo:updated', { todo })
-    queueTodoSync('upsert', todo as unknown as Record<string, unknown>)
+    this.sync('upsert', todo)
   }
 
-  async remove(id: string): Promise<void> {
-    const subtaskIds = this.items.filter(t => t.parent_id === id).map(t => t.id)
-    for (const sid of subtaskIds) {
-      this.items = this.items.filter(t => t.id !== sid)
-      await storageManager.idbDelete('todos', sid)
-      queueTodoSync('delete', { id: sid })
-    }
-    this.items = this.items.filter(t => t.id !== id)
-    await storageManager.idbDelete('todos', id)
-    eventBus.emit('todo:deleted', { id })
-    queueTodoSync('delete', { id })
+  /** Deletes tasks for good, with their subtasks, here and on the account. Returns how to undo that. */
+  async remove(...ids: string[]): Promise<() => Promise<void>> {
+    const gone = this.items.filter(t => ids.includes(t.id) || (!!t.parent_id && ids.includes(t.parent_id)))
+    this.items = this.items.filter(t => !gone.includes(t))
+    await storageManager.idbDelete('todos', ...gone.map(t => t.id))
+    eventBus.emit('todo:deleted', { id: ids[0] })
+    this.sync('delete', ...gone)
+    return () => this.restore(gone)
+  }
+
+  private async restore(tasks: Todo[]): Promise<void> {
+    const parentExists = (id: string | null) => [...this.items, ...tasks].some(t => t.id === id)
+    const back = tasks
+      .filter(t => !this.items.some(i => i.id === t.id))
+      .map(t => ({ ...t, parent_id: parentExists(t.parent_id) ? t.parent_id : null, updated_at: now() }))
+      .sort((a, b) => Number(!!a.parent_id) - Number(!!b.parent_id))        // tasks before their subtasks: the database refuses a subtask without its task
+    if (!back.length) return
+    this.items.push(...back)
+    await storageManager.idbPutAll('todos', back)
+    eventBus.emit('todo:added', { todo: back[0] })
+    this.sync('upsert', ...back)
   }
 
   async reorder(orderedIds: string[]): Promise<void> {
+    const moved: Todo[] = []
     orderedIds.forEach((id, idx) => {
       const todo = this.items.find(t => t.id === id)
-      if (todo) { todo.priority = idx; todo.updated_at = now() }
+      if (todo && todo.priority !== idx) { todo.priority = idx; todo.updated_at = now(); moved.push(todo) }
     })
-    await Promise.all(
-      orderedIds.map(id => {
-        const todo = this.items.find(t => t.id === id)
-        return todo ? storageManager.idbPut('todos', todo) : Promise.resolve()
-      })
-    )
+    if (!moved.length) return
+    eventBus.emit('todo:updated', { todo: moved[0] })
+    await storageManager.idbPutAll('todos', moved)
+    this.sync('upsert', ...moved)
   }
 
-  async clearCompleted(): Promise<void> {
-    const done = this.items.filter(t => t.is_done)
-    for (const t of done) await this.remove(t.id)
+  /** Tells the account and the other open tabs. Only the id goes into the queue: the task is sent as it is stored by then. */
+  private sync(op: 'upsert' | 'delete', ...tasks: Todo[]): void {
+    this.otherTabs.postMessage('changed')
+    for (const t of tasks) void queueTodoSync(op, { id: t.id })
+  }
+
+  clearCompleted(): Promise<() => Promise<void>> {
+    return this.remove(...this.items.filter(t => t.is_done).map(t => t.id))
   }
 }
 

@@ -51,7 +51,7 @@ export class AuthModal {
       if (e.target === this.overlay && !this.required) this.skipAndHide()
     })
 
-    eventBus.on('auth:signed-in', () => {
+    this.stopListening = eventBus.on('auth:signed-in', () => {
       const user = authModule.getUser()
       if (user && !user.display_name) {
         this.renderProfile()
@@ -69,7 +69,10 @@ export class AuthModal {
     requestAnimationFrame(() => this.overlay.classList.add('modal-overlay--visible'))
   }
 
+  private readonly stopListening: () => void
+
   hide(): void {
+    this.stopListening()
     this.releaseTrap?.()
     this.releaseTrap = null
     this.clearResendTimer()
@@ -99,10 +102,10 @@ export class AuthModal {
           <div class="auth-modal__step-icon auth-modal__step-icon--muted">${icon(ShieldOff, 26)}</div>
           <h2 class="auth-modal__title">Sign-in unavailable</h2>
           <p class="auth-modal__subtitle">Authentication is currently disabled by the admin.</p>
-          <button class="auth-modal__skip" id="skip-btn">Continue without signing in ${icon(ArrowRight, 14)}</button>
+          ${this.required ? '' : `<button class="auth-modal__skip" id="skip-btn">Continue without signing in ${icon(ArrowRight, 14)}</button>`}
         </div>
       `
-      this.panel.querySelector('#skip-btn')!.addEventListener('click', () => this.skipAndHide())
+      this.panel.querySelector('#skip-btn')?.addEventListener('click', () => this.skipAndHide())
       return
     }
 
@@ -115,7 +118,7 @@ export class AuthModal {
 
         <h2 class="auth-modal__title">Welcome to SCOPIEL</h2>
         <p class="auth-modal__subtitle">Sign in to start. Your notes, tasks and settings stay in sync on every device.</p>
-        <p class="auth-modal__perk">${icon(ShieldCheck, 14)}<span>Free 30-day trial &middot; No credit card</span></p>
+        <p class="auth-modal__perk">${icon(ShieldCheck, 14)}<span>Starts with a free trial &middot; No credit card</span></p>
 
         ${email_otp_enabled ? `
           <form class="auth-modal__form" id="otp-form" novalidate>

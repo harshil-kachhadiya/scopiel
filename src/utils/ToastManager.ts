@@ -11,6 +11,7 @@ interface ToastOptions {
 
 interface ActiveToast {
   el: HTMLElement
+  message: string
   timer: ReturnType<typeof setTimeout>
 }
 
@@ -41,6 +42,7 @@ class ToastManager {
       return
     }
 
+    if (!options.action && this.queue.some(t => t.message === message)) return      // it is on screen already
     if (this.queue.length >= this.maxVisible) this.dismiss(this.queue[0])
 
     const { duration = 4000, action } = options
@@ -55,13 +57,18 @@ class ToastManager {
       if (entry) this.dismiss(entry)
     }, duration)
 
-    this.queue.push({ el, timer })
+    this.queue.push({ el, message, timer })
   }
 
   success(msg: string, opts?: ToastOptions): void { this.show(msg, 'success', opts) }
   error  (msg: string, opts?: ToastOptions): void { this.show(msg, 'error',   opts) }
   warning(msg: string, opts?: ToastOptions): void { this.show(msg, 'warning', opts) }
   info   (msg: string, opts?: ToastOptions): void { this.show(msg, 'info',    opts) }
+
+  /** After a delete: says what happened and offers the way back, long enough to read and reach the button. */
+  undo(msg: string, onUndo: () => void): void {
+    this.show(msg, 'info', { duration: 8000, action: { label: 'Undo', onClick: onUndo } })
+  }
 
   private build(message: string, type: ToastType, action?: ToastOptions['action']): HTMLElement {
     const el = document.createElement('div')

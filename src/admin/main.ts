@@ -25,11 +25,13 @@ const LABELS: Record<string, { label: string; kind: 'number' | 'switch' | 'secre
   trial_notice_days:  { label: 'Show "trial ending" notice',   kind: 'number', unit: 'days before the end' },
   price_monthly_inr:  { label: 'Monthly price',                kind: 'number', unit: '₹' },
   price_annual_inr:   { label: 'Yearly price',                 kind: 'number', unit: '₹' },
+  renewal_enabled:    { label: 'Customers can choose automatic renewal', kind: 'switch' },
   otp_bypass_enabled: { label: 'Access code on sign-in screen', kind: 'switch' },
   otp_bypass_code:    { label: 'Access code (the key)',        kind: 'secret' },
   max_custom_engines: { label: 'Most search engines a user can add', kind: 'number' },
   max_pinned_engines: { label: 'Most engines a user can pin',  kind: 'number' },
   max_top_links:      { label: 'Most top bar shortcuts a user can add', kind: 'number' },
+  max_note_words:     { label: 'Most words in one note', kind: 'number' },
 }
 
 const fmtDate = (v: string | null): string => v ? new Date(v).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
@@ -105,7 +107,7 @@ async function renderSettings(body: HTMLElement): Promise<void> {
     </section>`
   body.innerHTML =
     group('admin', 'Trial, prices and access code', 'Changes apply to everyone straight away. A new trial length only affects accounts created afterwards.') +
-    group('app', 'App limits', 'How many search engines and top bar shortcuts each user may add or pin.')
+    group('app', 'App limits', 'How much each user may add.')
 
   body.querySelectorAll<HTMLElement>('[data-key]').forEach(el => {
     const scope = el.dataset.scope!, key = el.dataset.key!
@@ -123,7 +125,7 @@ async function renderSettings(body: HTMLElement): Promise<void> {
 function settingRow(r: Row): string {
   const meta = LABELS[r.key] ?? { label: r.key, kind: 'number' as const }
   const attrs = `data-scope="${escapeHtml(r.scope)}" data-key="${escapeHtml(r.key)}"`
-  const desc = r.description ? `<span class="adm-note">${escapeHtml(r.description)}</span>` : ''
+  const desc = r.description ? `<span class="adm-note">${escapeHtml(r.description.replace(/^true = (.)/, (_all: string, c: string) => 'On: ' + c))}</span>` : ''
   let control: string
   if (meta.kind === 'switch') {
     control = `<label class="adm-switch"><input type="checkbox" ${r.value === 'true' ? 'checked' : ''} aria-label="${escapeHtml(meta.label)}"><span></span></label>`

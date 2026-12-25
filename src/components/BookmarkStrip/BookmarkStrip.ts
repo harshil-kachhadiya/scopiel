@@ -62,10 +62,7 @@ export class BookmarkStrip {
       <a class="bookmark-card" href="${escapeHtml(b.url)}"
          rel="noopener noreferrer" data-id="${escapeHtml(b.id)}"
          aria-label="${escapeHtml(b.title)}" role="listitem" data-tooltip="${escapeHtml(b.title)}">
-        ${b.favicon
-          ? `<img class="fav bookmark-card__icon" src="${escapeHtml(b.favicon)}" alt="" aria-hidden="true" draggable="false"
-                  data-fav-letter="${escapeHtml(b.title.charAt(0).toUpperCase() || '?')}" />`
-          : faviconImg(b.url, b.title, 'bookmark-card__icon', 64)}
+        ${faviconImg(b.url, b.title, 'bookmark-card__icon', 64, true)}
         <span class="bookmark-card__label">${escapeHtml(label)}</span>
         ${b.isPinned ? `<span class="bookmark-card__pin" aria-label="Pinned">${icon(Pin, 11, { fill: true })}</span>` : ''}
       </a>

@@ -17,7 +17,7 @@ import { storageManager } from '@/utils/StorageManager'
 import { logger } from '@/utils/Logger'
 import { ClockWidget } from '@/components/ClockWidget/ClockWidget'
 import { WeatherWidget } from '@/components/WeatherWidget/WeatherWidget'
-import { BookmarkStrip } from '@/components/BookmarkStrip/BookmarkStrip'
+import { BookmarkSearch } from '@/components/BookmarkSearch/BookmarkSearch'
 import { TodoPanel } from '@/components/TodoPanel/TodoPanel'
 import { PomodoroWidget } from '@/components/PomodoroWidget/PomodoroWidget'
 import { SearchBar } from '@/components/SearchBar/SearchBar'
@@ -78,11 +78,18 @@ const ZONE_HINTS = {
 const INTERACTIVE_SELECTOR =
   'a,button,input,textarea,select,label,[contenteditable],[data-note-id],.btn,.card,.search-bar,' +
   '.pinned-stack,.pinned-folder,.age-countdown,.spotify-card,.bookmark-card,.ql-card-btn,.sound-player,.bottom-bar,.header-bar,.drawer,.history-panel,' +
-  '.modal-overlay,.modal,.ua-dropdown,.search-engine-dropdown,.search-suggestions,.ctx-menu,' +
-  '.bookmark-ctx-menu,.ql-ctx,.toast,.note-card-overlay,.focus-overlay,.weather-widget'
+  '.modal-overlay,.modal,.ua-dropdown,.search-engine-dropdown,.ctx-menu,' +
+  '.bookmark-ctx-menu,.ql-ctx,.toast,.note-card-overlay,.focus-overlay,.weather-widget,[role="button"],' +
+  '.settings,.cmdk,.ql-folder-overlay,.stylepanel,.welcome,.lpad,.erad,.wpx-preview'
+
+/** Something is open on top of the page: a click closes it and does nothing else. */
+const OVERLAY_SELECTOR =
+  '.modal-overlay,.settings,.cmdk,.ql-folder-overlay,.stylepanel,.welcome,.lpad.is-on,.erad.is-open,.wpx-preview,.note-card-overlay,' +
+  '.ctx-menu,.ua-dropdown,.search-engine-dropdown,.focus-overlay.focus--active'
 
 export class App {
-  private bookmarkStrip: BookmarkStrip | null = null
+  private bookmarkSearch: BookmarkSearch | null = null
+  private historyPanel: HistoryPanel | null = null
   private soundPlayer:   SoundPlayer   | null = null
 
   async init(): Promise<void> {
@@ -107,11 +114,9 @@ export class App {
 
     // 3. Everything else after the first paint — panels, history, bookmarks, weather, sync
     idle(() => {
-      notesModule.init()
-      bookmarksModule.init().then(() => this.mountBookmarks()).catch(() => {})
+      void notesModule.init().then(() => { this.mountNotes(); this.mountPinnedNote() })
+      void bookmarksModule.init()
       todoModule.init().then(() => this.mountProductivity()).catch(() => {})
-      this.mountNotes()
-      this.mountPinnedNote()
       document.getElementById('clock-mount')?.insertAdjacentElement('afterend', new AgeCountdown().element)   // sits right under the time
       if (SPOTIFY_FEATURE) new SpotifyCard().mount(document.getElementById('app')!)
       this.mountHistoryPanel()
@@ -136,7 +141,7 @@ export class App {
       { id: 'o-tasks',    title: 'Open tasks',          group: 'Open', node: PI.ListChecks, keywords: 'todo list checklist',  hint: 'T', run: () => this.toggleDrawer('tasks-drawer') },
       { id: 'o-timer',    title: 'Open Pomodoro timer', group: 'Open', node: PI.Timer,      keywords: 'focus pomodoro clock', hint: 'R', run: () => this.toggleDrawer('timer-drawer') },
       { id: 'o-history',  title: 'Open history',        group: 'Open', node: PI.History,    keywords: 'browsing intelligence visited', hint: 'H', run: () => this.togglePanel('history-panel', 'history-panel--open') },
-      { id: 'o-bookmark', title: 'Search bookmarks',    group: 'Open', node: PI.Bookmark,   keywords: 'find saved',           hint: '/', run: () => this.bookmarkStrip?.openSearch() },
+      { id: 'o-bookmark', title: 'Search bookmarks',    group: 'Open', node: PI.Bookmark,   keywords: 'find saved',           hint: '/', run: () => this.openBookmarks() },
       { id: 'o-focus',    title: 'Enter focus mode',    group: 'Open', node: PI.Focus,      keywords: 'distraction free zen fullscreen clock quote', hint: 'F', run: () => eventBus.emit('focus-mode:entered') },
       { id: 'o-keys',     title: 'Show keyboard shortcuts', group: 'Open', node: PI.Keyboard, keywords: 'help keys',         hint: '?', run: () => openShortcuts() },
       { id: 'o-tour',     title: 'Replay the welcome tour', group: 'Open', node: PI.Sparkles, keywords: 'onboarding intro help', run: () => openWelcome(true) },
@@ -183,12 +188,9 @@ export class App {
     new WeatherWidget().mount(mount)
   }
 
-  private mountBookmarks(): void {
-    const mount = document.getElementById('bookmarks-mount')
-    if (!mount) return
-    this.bookmarkStrip = new BookmarkStrip()
-    this.bookmarkStrip.mount(mount)
-    mount.hidden = true      // bookmark chips are off the home screen; search stays on `/` and the header button
+  private openBookmarks(): void {
+    this.bookmarkSearch ??= new BookmarkSearch()
+    this.bookmarkSearch.open()
   }
 
   private mountProductivity(): void {
@@ -233,7 +235,8 @@ export class App {
   private mountHistoryPanel(): void {
     const mount = document.getElementById('history-mount')
     if (!mount) return
-    new HistoryPanel().mount(mount)
+    this.historyPanel = new HistoryPanel()
+    this.historyPanel.mount(mount)
   }
 
   /** The Wallpaper button shows a preview of what is currently applied. */
@@ -252,7 +255,7 @@ export class App {
     })
     document.getElementById('shortcuts-btn')?.addEventListener('click', () => openShortcuts())
     document.getElementById('settings-gear')?.addEventListener('click', () => openSettings())
-    document.getElementById('bookmarks-btn')?.addEventListener('click', () => this.bookmarkStrip?.openSearch())
+    document.getElementById('bookmarks-btn')?.addEventListener('click', () => this.openBookmarks())
   }
 
   // ─── Theme (stored) ─────────────────────────────────────────────────────────
@@ -299,6 +302,7 @@ export class App {
     document.addEventListener('keydown', (e: KeyboardEvent) => {
       const target = e.target as HTMLElement
       // Ctrl + .  → shortcut list, from anywhere (the Windows key itself is reserved by the OS)
+      if ((e.ctrlKey || e.metaKey) && (e.key === '.' || e.key === ',') && document.querySelector('.modal-overlay, .welcome')) { e.preventDefault(); return }      // sign-in, payment or another window is waiting
       if ((e.ctrlKey || e.metaKey) && e.key === '.') { e.preventDefault(); openShortcuts(); return }
       if ((e.ctrlKey || e.metaKey) && e.key === ',') { e.preventDefault(); openSettings(); return }
       if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable) return
@@ -315,7 +319,7 @@ export class App {
         case 't':  e.preventDefault(); this.toggleDrawer('tasks-drawer'); break
         case 'r':  e.preventDefault(); this.toggleDrawer('timer-drawer'); break
         case 'h':  e.preventDefault(); this.togglePanel('history-panel', 'history-panel--open'); break
-        case '/':  e.preventDefault(); this.bookmarkStrip?.openSearch(); break
+        case '/':  e.preventDefault(); this.openBookmarks(); break
         case '?':  e.preventDefault(); openShortcuts(); break
         case 'p':  e.preventDefault(); {
           const s = pomodoroModule.getState()
@@ -492,7 +496,7 @@ export class App {
       const yRatio = e.clientY / window.innerHeight
 
       const target = e.target as HTMLElement
-      if (!userPrefs.get().edgeZones || target.closest(INTERACTIVE_SELECTOR) || document.querySelector('.modal-overlay')) { hide(); return }
+      if (!userPrefs.get().edgeZones || target.closest(INTERACTIVE_SELECTOR) || document.querySelector(OVERLAY_SELECTOR)) { hide(); return }
 
       const inLeft   = xRatio < 0.18
       const inRight  = xRatio > 0.82
@@ -515,6 +519,8 @@ export class App {
   // ─── Click outside to close ─────────────────────────────────────────────────
 
   private registerClickOutside(): void {
+    let overlayAtPress = false
+    document.addEventListener('mousedown', () => { overlayAtPress = !!document.querySelector(OVERLAY_SELECTOR) }, true)
     document.addEventListener('click', (e) => {
       const target = e.target as HTMLElement
       // Panels re-render on click (Pause, Add task…), detaching the clicked node before this
@@ -528,8 +534,8 @@ export class App {
         'tasks-drawer':        'todo-btn',
         'timer-drawer':        'todo-btn',
       }
-      // If click is inside a floating note card OR any modal, never close any drawer
-      const OVERLAY_SEL = '.note-card-overlay, .modal-overlay, .ql-modal-overlay, .ua-dropdown, .search-engine-dropdown, .ctx-menu, .bookmark-ctx-menu, .ql-ctx'
+      // If click is inside a floating note card, any modal or a message (its Undo button), never close any drawer
+      const OVERLAY_SEL = '.toast-container, .note-card-overlay, .modal-overlay, .ql-modal-overlay, .ua-dropdown, .search-engine-dropdown, .ctx-menu, .bookmark-ctx-menu, .ql-ctx'
       const insideNoteCard = path.some(n => n instanceof Element && n.matches(OVERLAY_SEL))
 
       for (const [drawerId, btnId] of Object.entries(drawerMap)) {
@@ -554,7 +560,8 @@ export class App {
 
       // ── Edge zones — left 20% opens notes, right 20% opens tasks ──────────
       // Only trigger when clicking on background (not on any interactive element)
-      const isInteractive = target.closest(INTERACTIVE_SELECTOR) || !!document.querySelector('.modal-overlay')
+      // An overlay that closed on this very click counts too: it was open when the button went down.
+      const isInteractive = overlayAtPress || !!target.closest(INTERACTIVE_SELECTOR) || !!document.querySelector(OVERLAY_SELECTOR)
       const inPanel = path.some(n => n instanceof Element && n.matches('.drawer, .history-panel'))
       if (!isInteractive && !inPanel && userPrefs.get().edgeZones) {
         const xRatio = e.clientX / window.innerWidth
@@ -659,6 +666,7 @@ export class App {
     const el = document.getElementById(id)
     if (!el) return
     const open = el.classList.contains(cls)
+    if (!open && id === 'history-panel') this.historyPanel?.refresh()
     el.hidden = open
     el.classList.toggle(cls, !open)
   }

@@ -20,7 +20,7 @@ export class BookmarkSearch {
         <div class="bookmark-search-header">
           ${icon(Search, 20)}
           <input class="bookmark-search-input" type="text"
-                 placeholder="Search bookmarks and top sites…" autocomplete="off"
+                 placeholder="Search your bookmarks…" autocomplete="off"
                  aria-label="Search bookmarks" spellcheck="false" />
           <kbd class="bookmark-search-esc">esc</kbd>
         </div>
@@ -44,7 +44,7 @@ export class BookmarkSearch {
       if (e.key === 'Escape')    { e.preventDefault(); this.close() }
       if (e.key === 'ArrowDown') { e.preventDefault(); this.navigate(1) }
       if (e.key === 'ArrowUp')   { e.preventDefault(); this.navigate(-1) }
-      if (e.key === 'Enter')     { e.preventDefault(); this.openSelected() }
+      if (e.key === 'Enter' && !(e.target as HTMLElement).closest('button')) { e.preventDefault(); this.openSelected() }
     })
   }
 
@@ -55,6 +55,7 @@ export class BookmarkSearch {
     requestAnimationFrame(() => this.overlay.classList.add('modal-overlay--visible'))
     this.input.value = ''
     this.query('')
+    void bookmarksModule.init().then(() => { if (this.isOpen) this.query(this.input.value) })      // opened before they were read
     requestAnimationFrame(() => this.input.focus())
   }
 
@@ -66,17 +67,19 @@ export class BookmarkSearch {
   }
 
   private query(q: string): void {
-    const items = q.trim()
-      ? bookmarksModule.search(q)
-      : [...bookmarksModule.getPinned(), ...bookmarksModule.getTopSites()].slice(0, 12)
-
     if (!isAvailable('bookmarks')) { this.results.innerHTML = accessPromptHtml('bookmarks'); wireAccessPrompt(this.results); return }
+    const seen = new Set<string>()
+    const items = (q.trim()
+      ? bookmarksModule.search(q)
+      : [...bookmarksModule.getPinned(), ...bookmarksModule.getTopSites(), ...bookmarksModule.getRecent()]
+    ).filter(b => !seen.has(b.id) && seen.add(b.id)).slice(0, q.trim() ? 50 : 12)
+
     this.results.innerHTML = items.length
       ? items.map((b, i) => this.resultRow(b, i)).join('')
       : `<div class="bookmark-search-empty">
            ${icon(Bookmark, 28)}
-           <p>${q.trim() ? 'No bookmarks match your search.' : 'No bookmarks or top sites yet.'}</p>
-           <span>${q.trim() ? 'Try a different keyword.' : 'Sites you visit often will appear here.'}</span>
+           <p>${q.trim() ? 'No bookmarks match your search.' : 'No bookmarks yet.'}</p>
+           <span>${q.trim() ? 'Try a different keyword.' : 'Pages you bookmark in Chrome appear here.'}</span>
          </div>`
     hydrateFavicons(this.results)
 
@@ -92,10 +95,7 @@ export class BookmarkSearch {
          href="${escapeHtml(b.url)}" rel="noopener noreferrer"
          role="option" aria-selected="${i === 0}"
          data-url="${escapeHtml(b.url)}">
-        ${b.favicon
-          ? `<img class="fav bookmark-result__icon" src="${escapeHtml(b.favicon)}" alt="" aria-hidden="true" draggable="false"
-                  data-fav-letter="${escapeHtml(b.title.charAt(0).toUpperCase() || '?')}" />`
-          : faviconImg(b.url, b.title, 'bookmark-result__icon', 64)}
+        ${faviconImg(b.url, b.title, 'bookmark-result__icon', 64, true)}
         <div class="bookmark-result__text">
           <span class="bookmark-result__title">${escapeHtml(b.title)}</span>
           <span class="bookmark-result__url">${escapeHtml(domain)}</span>

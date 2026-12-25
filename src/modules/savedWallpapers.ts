@@ -9,6 +9,7 @@ export const savedWallpapers = {
   add(id: string): void {
     storageManager.set(KEY, [id, ...this.ids().filter(x => x !== id)].slice(0, MAX))
   },
+  has(id: string): boolean { return this.ids().includes(id) },
   remove(id: string): void {
     storageManager.set(KEY, this.ids().filter(x => x !== id))
   },

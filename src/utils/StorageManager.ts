@@ -1,9 +1,12 @@
 import { logger } from './Logger'
 
-type IDBStoreName = 'todos' | 'wallpapers' | 'sync_queue' | 'notes_backup'
+type IDBStoreName = 'todos' | 'notes' | 'wallpapers' | 'sync_queue' | 'notes_backup'
 
 const DB_NAME    = 'scopiel_db'
-const DB_VERSION = 1
+const DB_VERSION = 2       // 2: added 'notes'
+
+/** Compares moments, not text: this device writes "…123Z" and the database answers "…123+00:00" for the same moment. */
+export const isNewer = (a: string, b: string): boolean => Date.parse(a) > Date.parse(b)
 
 class StorageManager {
   private db: IDBDatabase | null = null
@@ -34,6 +37,9 @@ class StorageManager {
         if (!db.objectStoreNames.contains('todos')) {
           db.createObjectStore('todos', { keyPath: 'id' })
         }
+        if (!db.objectStoreNames.contains('notes')) {
+          db.createObjectStore('notes', { keyPath: 'id' })
+        }
         if (!db.objectStoreNames.contains('wallpapers')) {
           db.createObjectStore('wallpapers', { keyPath: 'id' })
         }
@@ -48,9 +54,12 @@ class StorageManager {
 
       req.onsuccess = () => {
         this.db = req.result
+        this.db.onversionchange = () => this.db?.close()      // a newer SCOPIEL in another tab must be able to upgrade the database
         logger.info('StorageManager', 'IndexedDB ready')
         resolve()
       }
+
+      req.onblocked = () => logger.warn('StorageManager', 'Waiting for another SCOPIEL tab to let go of the database')
 
       req.onerror = () => {
         logger.error('StorageManager', 'IndexedDB failed', req.error)
@@ -70,13 +79,16 @@ class StorageManager {
     }
   }
 
-  set(key: string, value: unknown): void {
+  /** False if it could not be kept (the storage for settings is full). */
+  set(key: string, value: unknown): boolean {
     try {
       localStorage.setItem(key, JSON.stringify(value))
-      this.onChange?.(key)
     } catch (e) {
       logger.warn('StorageManager', `localStorage.set failed: ${key}`, e)
+      return false
     }
+    this.onChange?.(key)
+    return true
   }
 
   remove(key: string): void {
@@ -112,37 +124,57 @@ class StorageManager {
     })
   }
 
-  async idbPut(store: IDBStoreName, value: unknown): Promise<void> {
+  /**
+   * Runs changes in one transaction. Resolves only once Chrome has really kept them, and rejects if it had to undo
+   * them (for example, no space left). A request can succeed and still be undone, so its own success is not enough.
+   */
+  private async write(store: IDBStoreName, change: (s: IDBObjectStore) => void, commitNow = true): Promise<void> {
     await this.whenReady()
     return new Promise((resolve, reject) => {
       if (!this.db) return reject(new Error('IDB not initialized'))
-      const tx  = this.db.transaction(store, 'readwrite')
-      const req = tx.objectStore(store).put(value)
-      req.onsuccess = () => resolve()
-      req.onerror   = () => reject(req.error)
+      const tx = this.db.transaction(store, 'readwrite')
+      tx.oncomplete = () => resolve()
+      tx.onabort    = () => reject(tx.error ?? new Error('The browser cancelled the save'))
+      try {
+        change(tx.objectStore(store))
+        if (commitNow) tx.commit()      // do not wait for the page: it may be closing
+      } catch (err) {                   // something that cannot be stored: keep none of it
+        reject(err)
+        tx.abort()
+      }
     })
   }
 
-  async idbDelete(store: IDBStoreName, key: IDBValidKey): Promise<void> {
-    await this.whenReady()
-    return new Promise((resolve, reject) => {
-      if (!this.db) return reject(new Error('IDB not initialized'))
-      const tx  = this.db.transaction(store, 'readwrite')
-      const req = tx.objectStore(store).delete(key)
-      req.onsuccess = () => resolve()
-      req.onerror   = () => reject(req.error)
-    })
+  idbPut(store: IDBStoreName, value: unknown): Promise<void> {
+    return this.write(store, s => { s.put(value) })
   }
 
-  async idbClear(store: IDBStoreName): Promise<void> {
-    await this.whenReady()
-    return new Promise((resolve, reject) => {
-      if (!this.db) return reject(new Error('IDB not initialized'))
-      const tx  = this.db.transaction(store, 'readwrite')
-      const req = tx.objectStore(store).clear()
-      req.onsuccess = () => resolve()
-      req.onerror   = () => reject(req.error)
-    })
+  /** All of them or none of them. */
+  idbPutAll(store: IDBStoreName, values: unknown[]): Promise<void> {
+    return this.write(store, s => { for (const v of values) s.put(v) })
+  }
+
+  /** Like idbPutAll, but never replaces a copy that is newer than the one given. */
+  idbPutNewer(store: IDBStoreName, rows: Array<{ id: string; updated_at: string }>): Promise<void> {
+    return this.write(store, s => {
+      for (const row of rows) {
+        const have = s.get(row.id)
+        have.onsuccess = () => { if (!have.result || !isNewer(have.result.updated_at, row.updated_at)) s.put(row) }
+      }
+    }, false)
+  }
+
+  /** Swaps the whole store in one step: if the new content does not fit, the old content stays. */
+  idbReplaceAll(store: IDBStoreName, values: unknown[]): Promise<void> {
+    return this.write(store, s => { s.clear(); for (const v of values) s.put(v) })
+  }
+
+  idbDelete(store: IDBStoreName, ...keys: IDBValidKey[]): Promise<void> {
+    return this.write(store, s => { for (const k of keys) s.delete(k) })
+  }
+
+  idbClear(store: IDBStoreName): Promise<void> {
+    return this.write(store, s => { s.clear() })
   }
 }
 

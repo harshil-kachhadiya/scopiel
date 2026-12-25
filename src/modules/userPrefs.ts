@@ -17,7 +17,7 @@ export type UiScale  = '0.8' | '0.9' | '1'
 export interface Prefs {
   letterKeys:     boolean           // single-letter shortcuts (N, T, R, H, F, P)
   engineResets:   boolean           // after a search, go back to the default engine
-  defaultEngineId:string            // the engine to go back to ('' = Google)
+  defaultEngineId:string            // the engine to go back to ('' = the one chosen in Chrome)
   uiScale:        UiScale           // interface size: 0.8 compact, 0.9 medium (default), 1 large
   clock24:        boolean       // 24-hour clock
   showName:       boolean       // show a name in the greeting
@@ -34,7 +34,7 @@ export interface Prefs {
   gmailOn:        boolean           // show the Gmail button in the top bar
   gmailAccount:   number            // which signed-in Google account Gmail opens (0 = first)
   ageOn:          boolean           // show the age countdown on the home screen
-  birthDate:      string            // YYYY-MM-DD, '' = not set (stored on this device only)
+  birthDate:      string            // YYYY-MM-DD, '' = not set (synced with the other settings)
   targetAge:      number            // the birthday to count down to
   ageUnits:       AgeUnit[]         // which units the countdown shows
 }
@@ -83,10 +83,17 @@ export const userPrefs = {
     window.dispatchEvent(new CustomEvent('scopiel:prefs-changed', { detail: { key, value } }))
   },
 
-  reset(): void {
+  /** Everything back to normal. Returns the way back. */
+  reset(): () => void {
+    const before = storageManager.get<Partial<Prefs>>(KEY), menu = getEngineMenuStyle()
     storageManager.remove(KEY)
     setEngineMenuStyle('list')
     window.dispatchEvent(new CustomEvent('scopiel:prefs-changed', { detail: { key: '*', value: null } }))
+    return () => {
+      if (before) storageManager.set(KEY, before)
+      setEngineMenuStyle(menu)
+      window.dispatchEvent(new CustomEvent('scopiel:prefs-changed', { detail: { key: '*', value: null } }))
+    }
   },
 }
 

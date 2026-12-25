@@ -1,6 +1,6 @@
-import { MapPin } from 'lucide'
+import { CloudOff, MapPin } from 'lucide'
 import { weatherModule, getWeatherIcon } from '@/modules/weather'
-import { logger } from '@/utils/Logger'
+import type { WeatherProblem, WeatherState } from '@/modules/weather'
 import { icon } from '@/utils/icons'
 import { escapeHtml } from '@/utils/domHelpers'
 
@@ -13,7 +13,7 @@ export class WeatherWidget {
     this.el.setAttribute('aria-label', 'Weather')
     const last = weatherModule.peek()
     if (last) this.render(last); else this.renderLoading()
-    this.load()
+    void this.load()
   }
 
   mount(target: HTMLElement): void {
@@ -22,23 +22,14 @@ export class WeatherWidget {
 
   getElement(): HTMLElement { return this.el }
 
-  private async load(): Promise<void> {
-    try {
-      const state = await weatherModule.init()
-      if (state) {
-        this.render(state)
-      } else {
-        this.renderError()
-      }
-    } catch (err) {
-      logger.warn('WeatherWidget', 'Failed to load', err)
-      this.renderError()
-    }
+  private async load(ask = false): Promise<void> {
+    const got = await weatherModule.load(ask)
+    if (typeof got === 'string') this.renderProblem(got); else this.render(got)
   }
 
-  private render(state: { temperature: number; condition: number; city: string }): void {
+  private render(state: WeatherState): void {
     const { label, svg } = getWeatherIcon(state.condition)
-    this.el.classList.remove('weather-widget--empty')
+    this.el.classList.remove('weather-widget--empty', 'weather-widget--loading')
     this.el.removeAttribute('role')
     this.el.removeAttribute('tabindex')
 
@@ -49,10 +40,13 @@ export class WeatherWidget {
         ${svg}
       </svg>
       <span class="weather-widget__temp">${state.temperature}°</span>
-      <span class="weather-widget__city">${escapeHtml(state.city)}</span>
+      ${state.city ? `<span class="weather-widget__city">${escapeHtml(state.city)}</span>` : ''}
     `
-    this.el.setAttribute('data-tooltip', `${label} in ${state.city}`)
-    this.el.setAttribute('aria-label', `${state.temperature}°C, ${label} in ${state.city}`)
+    const place = state.city ? `${label} in ${state.city}` : label
+    const old = Date.now() - state.fetchedAt > 2 * 60 * 60 * 1000
+      ? ` · from ${new Date(state.fetchedAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : ''
+    this.el.setAttribute('data-tooltip', place + old)
+    this.el.setAttribute('aria-label', `${state.temperature}°C, ${place}${old}`)
   }
 
   private renderLoading(): void {
@@ -61,16 +55,17 @@ export class WeatherWidget {
     this.el.setAttribute('aria-label', 'Loading weather')
   }
 
-  private renderError(): void {
+  private renderProblem(what: WeatherProblem): void {
+    const text = what === 'location' ? 'Enable location' : 'No weather'
     this.el.classList.remove('weather-widget--loading')
     this.el.classList.add('weather-widget--empty')
     this.el.setAttribute('role', 'button')
     this.el.setAttribute('tabindex', '0')
-    this.el.setAttribute('aria-label', 'Enable location for weather. Press to retry.')
-    this.el.setAttribute('data-tooltip', 'Allow location to see local weather')
+    this.el.setAttribute('aria-label', what === 'location' ? 'Enable location for weather' : 'Weather is not available. Press to try again.')
+    this.el.setAttribute('data-tooltip', what === 'location' ? 'Allow location to see local weather' : 'No answer from the weather service. Click to try again.')
     this.el.innerHTML = `
-      ${icon(MapPin, 16)}
-      <span class="weather-widget__err">Enable location</span>
+      ${icon(what === 'location' ? MapPin : CloudOff, 16)}
+      <span class="weather-widget__err">${text}</span>
     `
     const retry = () => {
       this.el.removeEventListener('click', retry)
@@ -79,7 +74,7 @@ export class WeatherWidget {
       this.el.removeAttribute('tabindex')
       this.el.removeAttribute('data-tooltip')
       this.renderLoading()
-      this.load()
+      void this.load(true)
     }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); retry() }

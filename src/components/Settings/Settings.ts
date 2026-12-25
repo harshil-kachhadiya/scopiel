@@ -5,9 +5,10 @@ import { applyDailyWallpaper } from '@/modules/dailyWallpaper'
 import { AGE_UNITS, MAX_TARGET_AGE, MIN_TARGET_AGE, UNIT_LABEL, clampAge, currentAge, formatDate, parseBirth, remaining, targetDate } from '@/modules/ageCountdown'
 import type { AgeUnit } from '@/modules/ageCountdown'
 import { AUTH_ENABLED } from '@/modules/featureFlags'
-import { supabase } from '@/lib/supabase'
+import { callServer } from '@/lib/supabase'
 import { accessModule } from '@/modules/access'
-import { openPaywall } from '@/components/AccessGate/AccessGate'
+import { hadPlan, openPaywall, planDate } from '@/components/AccessGate/AccessGate'
+import { paymentModule } from '@/modules/payment'
 import { syncManager } from '@/modules/syncManager'
 import { customEngines } from '@/modules/customEngines'
 import { isAvailable, requestAccess, revokeAccess } from '@/modules/browserAccess'
@@ -54,6 +55,8 @@ class SettingsPanel {
   private readonly root: HTMLElement
   private readonly opener = document.activeElement as HTMLElement | null
   private confirmDelete = false
+  private confirmStop = false
+  private stopping = false
   private addingLink = false
   private pendingImport: { file: BackupFile; preview: BackupPreview; name: string; confirmReplace: boolean } | null = null
 
@@ -87,7 +90,7 @@ class SettingsPanel {
   private onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.close() }
     else if (e.key === 'Tab') {
-      const items = [...this.root.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled])')].filter(el => el.offsetParent !== null)
+      const items = [...this.root.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]')].filter(el => el.offsetParent !== null)
       if (!items.length) return
       const first = items[0], last = items[items.length - 1]
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
@@ -144,7 +147,7 @@ class SettingsPanel {
       this.row({ title: 'Back to my default engine', desc: 'After each search, the search bar goes back to your default engine, so a quick one-off search with another engine never changes it.',
         control: this.toggle('engineResets', p.engineResets, 'Back to my default engine') }) +
       (p.engineResets ? this.row({ title: 'Default engine', desc: 'The engine the search bar returns to.',
-        control: `<select class="set-input" id="set-default-engine" aria-label="Default engine">${[{ id: '', name: 'Google' }, ...customEngines.listLocal().filter(e => e.name.toLowerCase() !== 'google')].map(e => `<option value="${escapeHtml(e.id)}" ${p.defaultEngineId === e.id || (!p.defaultEngineId && e.id === '') ? 'selected' : ''}>${escapeHtml(e.name)}</option>`).join('')}</select>` }) : '')
+        control: `<select class="set-input" id="set-default-engine" aria-label="Default engine">${[{ id: '', name: 'Your Chrome search engine' }, ...customEngines.listLocal()].map(e => `<option value="${escapeHtml(e.id)}" ${p.defaultEngineId === e.id || (!p.defaultEngineId && e.id === '') ? 'selected' : ''}>${escapeHtml(e.name)}</option>`).join('')}</select>` }) : '')
 
     const pins =
       this.row({ title: 'Pinned notes style', desc: 'How notes you pin appear on the home screen: a fan of coloured cards, or a folder whose notes pop out on hover.',
@@ -187,7 +190,7 @@ class SettingsPanel {
         control: `<select class="set-input" id="set-gmail-acct" aria-label="Gmail account">${[0,1,2,3,4,5,6,7,8,9].map(n => `<option value="${n}"${n === p.gmailAccount ? ' selected' : ''}>Account ${n + 1}</option>`).join('')}</select>` }) : '')
 
     const ageSection =
-      this.row({ title: 'Show age countdown', desc: 'A live countdown on the home screen to the birthday you choose. Your date of birth stays on this device.',
+      this.row({ title: 'Show age countdown', desc: 'A live countdown on the home screen to the birthday you choose. Your date of birth is stored with your settings in your account and shown to nobody else.',
         control: this.toggle('ageOn', p.ageOn, 'Show age countdown') }) +
       (p.ageOn ? `<div class="age-set">
         <div class="age-set__field">
@@ -216,16 +219,23 @@ class SettingsPanel {
     const user = authModule.getUser()
     const last = syncManager.getLastSync()
     const acc = accessModule.get(), left = accessModule.daysLeft()
+    const planName = acc.plan === 'monthly' ? 'Monthly plan' : acc.plan === 'annual' ? 'Yearly plan' : 'Paid plan'
     const planLine = acc.status === 'lifetime' ? 'Free access for life.'
-      : acc.status === 'paid' ? `${acc.plan === 'monthly' ? 'Monthly' : acc.plan === 'annual' ? 'Yearly' : 'Paid'} plan active${acc.endsAt ? ` until ${new Date(acc.endsAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}.`
+      : acc.status === 'paid' ? (acc.renewal === 'on' ? `${planName}. Renews by itself on ${planDate(acc.renewsAt)}.`
+        : acc.renewal === 'failing' ? `${planName}. The last automatic payment did not go through.`
+        : `${planName}${acc.endsAt ? `, active until ${planDate(acc.endsAt)}. It does not renew by itself` : ' active'}.`)
       : acc.status === 'trial' ? `Free trial · ${left} day${left === 1 ? '' : 's'} left.`
-      : acc.status === 'expired' ? 'Your trial has ended.' : ''
+      : acc.status === 'expired' ? (hadPlan(acc) ? 'Your plan has ended.' : 'Your free trial has ended.') : ''
+    const canPay = acc.status === 'trial' || acc.status === 'expired' || acc.renewal === 'failing' || (acc.status === 'paid' && !acc.renewal && left !== null && left <= RENEW_WINDOW_DAYS)
+    const payLabel = acc.renewal === 'failing' ? 'Pay now' : acc.status === 'paid' || hadPlan(acc) ? 'Renew' : 'Upgrade'
     const accountSec = user
       ? this.row({ title: user.display_name ? escapeHtml(user.display_name) : 'Signed in', desc: `${escapeHtml(user.email)}<br>${planLine ? `<strong>${escapeHtml(planLine)}</strong><br>` : ''}Everything syncs to your account automatically, as you make changes. ${last ? 'Last synced ' + escapeHtml(new Date(last).toLocaleString()) + '.' : 'Not synced yet.'}${syncManager.getLastError() ? `<br><span class="sync-problem">Problem: ${escapeHtml(syncManager.getLastError()!)}</span>` : ''}`,
-          control: `<div class="set-actions-inline">${acc.status === 'lifetime' || (acc.status === 'paid' && (left === null || left > RENEW_WINDOW_DAYS)) ? '' : `<button type="button" class="set-btn set-btn--brand" data-act="upgrade">${acc.status === 'paid' ? 'Renew' : 'Upgrade'}</button>`}<button type="button" class="set-btn set-btn--quiet" data-act="sign-out">Sign out</button></div>` }) +
+          control: `<div class="set-actions-inline">${canPay ? `<button type="button" class="set-btn set-btn--brand" data-act="upgrade">${payLabel}</button>` : ''}<button type="button" class="set-btn set-btn--quiet" data-act="sign-out">Sign out</button></div>` }) +
+        (acc.renewal ? this.row({ title: 'Automatic renewal', desc: `Razorpay charges you again by itself${acc.renewsAt ? `, next on ${planDate(acc.renewsAt)}` : ''}. When you turn it off, nothing is charged any more and you keep the time you have paid for.`,
+          control: `<button type="button" class="set-btn ${this.confirmStop ? 'set-btn--danger' : 'set-btn--quiet'}" data-act="stop-renewal"${this.stopping ? ' disabled' : ''}>${this.stopping ? 'Turning off…' : this.confirmStop ? 'Click again to turn it off' : 'Turn off'}</button>` }) : '') +
         this.row({ title: 'Delete my account', desc: 'Permanently erases your account and everything synced to it from our database. Nothing is kept. The copy on this device stays until you remove it.',
           control: `<button type="button" class="set-btn ${this.confirmDelete ? 'set-btn--danger' : 'set-btn--quiet'}" data-act="delete-account">${this.confirmDelete ? 'Click again to delete for good' : 'Delete account…'}</button>` })
-      : this.row({ title: 'Sync across devices', desc: 'Sign in with Google to keep your notes, tasks, shortcuts, search engines and settings on all your computers. SCOPIEL works fine without an account.',
+      : this.row({ title: 'Sync across devices', desc: 'Sign in with Google to keep your notes, tasks, shortcuts, search engines and settings on all your computers.',
           control: `<button type="button" class="set-btn set-btn--brand" data-act="sign-in">${icon(UserRound, 16)}<span>Sign in with Google</span></button>` })
 
     const pi = this.pendingImport
@@ -351,18 +361,25 @@ class SettingsPanel {
       this.rerender()
     })
     r.querySelector('[data-act="upgrade"]')?.addEventListener('click', () => { this.close(); setTimeout(openPaywall, 260) })
+    r.querySelector('[data-act="stop-renewal"]')?.addEventListener('click', async () => {
+      if (!this.confirmStop) { this.confirmStop = true; this.rerender(); return }
+      this.confirmStop = false; this.stopping = true; this.rerender()
+      const problem = await paymentModule.stopRenewal()
+      this.stopping = false; this.rerender()
+      if (problem) toastManager.error(problem, { duration: 8000 })
+      else toastManager.success(`Automatic renewal is off. You keep your plan until ${planDate(accessModule.get().endsAt)}.`, { duration: 7000 })
+    })
     r.querySelector('[data-act="sign-out"]')?.addEventListener('click', async () => { await authModule.signOut(); this.rerender() })
     r.querySelector('[data-act="delete-account"]')?.addEventListener('click', async (e) => {
       if (!this.confirmDelete) { this.confirmDelete = true; this.rerender(); return }
       const btn = e.currentTarget as HTMLButtonElement
       btn.disabled = true
-      try {
-        const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' })
-        if (error) throw error
-        await authModule.signOut()
+      const answer = await callServer('delete-account', {}, 'Could not delete the account right now. Try again, or email support and we will do it.')
+      if ('error' in answer) toastManager.error(answer.error, { duration: 9000 })
+      else {
+        await syncManager.accountDeleted()
+        await authModule.signOut(true)
         toastManager.success('Your account and all synced data were deleted.')
-      } catch {
-        toastManager.error('Could not delete the account right now. Try again, or email support and we will do it.')
       }
       this.confirmDelete = false
       this.rerender()
@@ -392,7 +409,8 @@ class SettingsPanel {
       this.close(); const { openPalette } = await import('@/components/CommandPalette/CommandPalette'); setTimeout(() => openPalette(), 260)
     })
     r.querySelector('[data-act="reset"]')?.addEventListener('click', () => {
-      userPrefs.reset(); this.rerender()
+      const back = userPrefs.reset(); this.rerender()
+      toastManager.undo('All settings are back to normal.', () => { back(); if (current === this) this.rerender() })
     })
   }
 
@@ -400,6 +418,7 @@ class SettingsPanel {
     if (page === this.page) return
     this.page = page
     this.confirmDelete = false
+    this.confirmStop = false
     this.addingLink = false
     this.render()                                          // a new page starts at the top
     this.root.querySelector<HTMLElement>(`[data-page="${page}"]`)?.focus()
@@ -449,7 +468,7 @@ class SettingsPanel {
         toastManager.success(mode === 'replace' ? 'Backup restored. Reloading…' : `Added ${added} item${added === 1 ? '' : 's'}. Reloading…`)
         this.pendingImport = null
         setTimeout(() => location.reload(), 900)
-      } catch { toastManager.error('The import failed. Nothing was changed that you could not undo with Export.') }
+      } catch (e) { toastManager.error(e instanceof BackupError ? e.message : 'The import did not work. Try again, or check that the file is a SCOPIEL backup.') }
     }
     r.querySelector('[data-act="import-merge"]')?.addEventListener('click', () => void run('merge'))
     r.querySelector('[data-act="import-replace"]')?.addEventListener('click', () => {

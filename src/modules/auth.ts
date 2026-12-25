@@ -1,8 +1,8 @@
 import { AUTH_ENABLED } from '@/modules/featureFlags'
-import { supabase, readSavedLogin } from '@/lib/supabase'
+import { supabase, readSavedLogin, forgetSavedLogin } from '@/lib/supabase'
+import { account } from '@/modules/account'
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
 import { logger } from '@/utils/Logger'
-import { errorHandler } from '@/utils/ErrorHandler'
 import { toastManager } from '@/utils/ToastManager'
 import { storageManager } from '@/utils/StorageManager'
 import { eventBus } from '@/utils/EventBus'
@@ -26,18 +26,14 @@ class AuthModule {
   }
 
   private async _doInit(): Promise<void> {
-    let { data: { session } } = await supabase.auth.getSession()
-    if (!session) session = await this.recoverSavedLogin()
-
+    const { data: { session } } = await supabase.auth.getSession()
     if (session?.user) {
       await this.hydrateUser(session.user.id)
       // Notify components that a session was restored from storage
       if (this.currentUser) {
         eventBus.emit('auth:signed-in', { user: this.currentUser })
       }
-    } else if (this.currentUser) {
-      eventBus.emit('auth:signed-in', { user: this.currentUser })      // offline start: the saved login is still valid, carry on
-    }
+    } else await this.recoverSavedLogin()
 
     // Supabase holds its session lock while it waits for this callback, and every Supabase request needs that same lock.
     // Loading the profile in here would wait for itself forever (sign-in stuck on "Opening Google…"), so only queue the work.
@@ -55,21 +51,24 @@ class AuthModule {
   private async onAuthChange(event: AuthChangeEvent, session: Session | null): Promise<void> {
     logger.info('Auth', `state → ${event}`)
 
-    if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user) {
+    // Supabase says SIGNED_IN again each time the tab gets focus; only a real sign-in counts
+    if (event === 'SIGNED_IN' && session?.user && session.user.id !== this.currentUser?.id) {
       await this.hydrateUser(session.user.id)
-      if (event === 'SIGNED_IN') {
-        eventBus.emit('auth:signed-in', { user: this.currentUser! })
-        const name = this.currentUser?.display_name?.split(' ')[0] ?? 'there'
-        toastManager.success(`Welcome back, ${name}!`)
-      }
+      if (!this.currentUser) return
+      eventBus.emit('auth:signed-in', { user: this.currentUser })
+      toastManager.success(`Welcome, ${this.currentUser.display_name?.split(' ')[0] ?? 'there'}!`)
     }
 
-    if (event === 'SIGNED_OUT') {
-      this.currentUser = null
-      storageManager.remove(KEY_USER)
-      storageManager.remove(KEY_IS_ADMIN)
-      eventBus.emit('auth:signed-out')
-    }
+    if (event === 'SIGNED_OUT') this.signedOut()
+  }
+
+  private signedOut(): void {
+    if (!this.currentUser) return
+    this.currentUser = null
+    storageManager.remove(KEY_USER)
+    storageManager.remove(KEY_IS_ADMIN)
+    account.forget()
+    eventBus.emit('auth:signed-out')
   }
 
   // ─── Email OTP ──────────────────────────────────────────────────────────────
@@ -96,14 +95,10 @@ class AuthModule {
   }
 
   async verifyOtp(email: string, token: string): Promise<{ error: string | null }> {
-    const trimmed = token.trim()
-
-    // ── .env bypass (no DB needed — for testing/development) ────────────────
-    // ── Normal Supabase OTP verification ────────────────────────────────────
     try {
       const { error } = await supabase.auth.verifyOtp({
         email,
-        token,
+        token: token.trim(),
         type: 'email',
       })
       if (error) throw error
@@ -164,13 +159,20 @@ class AuthModule {
     }
   }
 
-  async signOut(): Promise<void> {
-    try {
-      const { error } = await supabase.auth.signOut()
-      if (error) throw error
-    } catch (err) {
-      errorHandler.handle(err, { module: 'Auth', action: 'signOut' })
+  /** Signs out on this computer only. Changes that are still waiting are sent first, unless the account was just deleted. */
+  async signOut(deleted = false): Promise<void> {
+    const { syncManager } = await import('@/modules/syncManager')
+    const sent = deleted || await syncManager.sendEverything()
+    const { error } = await supabase.auth.signOut({ scope: 'local' }).catch(err => ({ error: err as Error }))
+    if (error) {                                                 // offline: the server cannot be told, but this computer can forget the login
+      logger.warn('Auth', 'signed out without the server', error)
+      await forgetSavedLogin()
     }
+    await this.authWork
+    this.signedOut()
+    if (deleted) return
+    if (sent) toastManager.success('You are signed out.')
+    else toastManager.warning('You are signed out. Some changes could not be sent yet: they are kept on this computer and sent when you sign in again.', { duration: 9000 })
   }
 
   async updateProfile(displayName: string): Promise<{ error: string | null }> {
@@ -219,55 +221,59 @@ class AuthModule {
   }
 
   /**
-   * After Chrome restarts the saved login is expired and has to be refreshed. If that one request fails because the network
-   * is not ready yet, Supabase reports "no session" although the login is still saved. Keep trying for a while, and only
-   * give up (show sign-in) when the server says the login is really invalid. If we stay offline, carry on as the saved user.
+   * After Chrome restarts the saved login is expired and has to be renewed. If that one request fails because the network
+   * is not ready yet, Supabase reports "no session" although the login is still saved. Carry on as the saved person right away,
+   * keep trying in the background, and only show the sign-in screen when the server says the login is really not valid.
    */
-  private async recoverSavedLogin(): Promise<Session | null> {
+  private async recoverSavedLogin(): Promise<void> {
     let saved: { refresh_token?: string; user?: { id?: string } } | null = null
     try { saved = JSON.parse((await readSavedLogin()) ?? 'null') } catch { /* unreadable: treat as signed out */ }
-    if (!saved?.refresh_token) return null
-
-    for (let attempt = 0; attempt < 5; attempt++) {
-      const { data, error } = await supabase.auth.refreshSession({ refresh_token: saved.refresh_token })
-      if (data.session) { logger.info('Auth', 'saved login recovered'); return data.session }
-      const status = (error as { status?: number } | null)?.status
-      const definitive = typeof status === 'number' && status >= 400 && status < 500 && status !== 429 && status !== 408
-      logger.warn('Auth', `saved login refresh failed (${status ?? 'network'})`, error)
-      if (definitive) return null                       // the server refused it: really signed out
-      await new Promise(r => setTimeout(r, 1500 * (attempt + 1)))
-    }
-    // Still offline / server unreachable: keep the user signed in with the last saved profile
+    if (!saved?.refresh_token) return
     const cached = storageManager.get<User>(KEY_USER)
     if (cached && cached.id === saved.user?.id) {
       this.currentUser = cached
-      logger.warn('Auth', 'offline: continuing as saved user')
+      eventBus.emit('auth:signed-in', { user: cached })
+      void this.renewLogin()
+    } else await this.renewLogin()
+  }
+
+  private async renewLogin(): Promise<void> {
+    for (let attempt = 0; ; attempt++) {
+      // Read again each time: another tab may have renewed it already, which makes the older token useless
+      const saved = JSON.parse((await readSavedLogin().catch(() => null)) ?? 'null') as { refresh_token?: string } | null
+      const { data, error } = saved?.refresh_token ? await supabase.auth.refreshSession({ refresh_token: saved.refresh_token }) : { data: { session: null }, error: { status: 400 } }
+      if (data.session?.user) {
+        logger.info('Auth', 'saved login renewed')
+        await this.hydrateUser(data.session.user.id)
+        if (this.currentUser) eventBus.emit('auth:signed-in', { user: this.currentUser })
+        return
+      }
+      const status = (error as { status?: number } | null)?.status
+      logger.warn('Auth', `renewing the saved login failed (${status ?? 'network'})`, error)
+      if (typeof status === 'number' && status >= 400 && status < 500 && status !== 429 && status !== 408) { this.signedOut(); return }      // refused: really signed out
+      if (!this.currentUser && attempt >= 4) return
+      await new Promise(r => setTimeout(r, Math.min(60_000, 1500 * 2 ** attempt)))
     }
-    return null
   }
 
   /**
-   * Loads the profile row. A valid session must never look "signed out" just because this one request failed
-   * (slow network, token refreshing in another tab): retry once, then fall back to the last saved profile or the session's own details.
+   * Loads the profile. The saved one is used at once and renewed in the background, so a new tab does not wait for the server.
+   * A valid session must never look "signed out" just because a request failed: then the session's own details are used.
    */
   private async hydrateUser(userId: string): Promise<void> {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const { data, error } = await supabase.from('users').select('*').eq('id', userId).single()
-        if (error) throw error
-        const user       = data as unknown as User
-        this.currentUser = user
-        storageManager.set(KEY_USER, this.currentUser)
-        storageManager.set(KEY_IS_ADMIN, user.is_admin === true)      // set by the owner in the database (users.is_admin)
-        logger.info('Auth', `User: ${user.email}`, { isAdmin: user.is_admin === true })
-        return
-      } catch (err) {
-        logger.warn('Auth', `hydrateUser attempt ${attempt + 1} failed`, err)
-        if (attempt === 0) await new Promise(r => setTimeout(r, 1200))
-      }
-    }
     const saved = storageManager.get<User>(KEY_USER)
-    if (saved?.id === userId) { this.currentUser = saved; return }
+    if (saved?.id === userId) {
+      this.currentUser = saved
+      void this.profile(userId).then(user => {
+        if (!user || this.currentUser?.id !== userId) return
+        const changed = JSON.stringify(user) !== JSON.stringify(this.currentUser)
+        this.keep(user)
+        if (changed) eventBus.emit('auth:profile-updated', { user })
+      })
+      return
+    }
+    const user = await this.profile(userId) ?? (await new Promise(r => setTimeout(r, 1200)), await this.profile(userId))
+    if (user) { this.keep(user); return }
     const { data: { session } } = await supabase.auth.getSession()
     const u = session?.user
     if (u && u.id === userId) {
@@ -277,6 +283,21 @@ class AuthModule {
         is_admin: false, created_at: u.created_at, updated_at: u.created_at,
       }
     }
+  }
+
+  private keep(user: User): void {
+    this.currentUser = user
+    storageManager.set(KEY_USER, user)
+    storageManager.set(KEY_IS_ADMIN, user.is_admin === true)      // set by the owner in the database (users.is_admin)
+  }
+
+  private async profile(userId: string): Promise<User | null> {
+    const state = await account.load()
+    if (state?.uid === userId && state.user) return state.user
+    if (!account.old) return null
+    const { data, error } = await supabase.from('users').select('*').eq('id', userId).single()
+    if (error) logger.warn('Auth', 'could not load the profile', error)
+    return (data as unknown as User) ?? null
   }
 }
 

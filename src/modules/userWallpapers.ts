@@ -82,7 +82,9 @@ export const userWallpapers = {
   },
 
   async get(id: string): Promise<WallpaperEntry | null> {
-    return (await this.list()).find(e => e.id === id) ?? null
+    if (cache) return cache.find(e => e.id === id) ?? null
+    const row = await storageManager.idbGet<Record_>(STORE, id).catch(() => undefined)      // only this one: the others can be large
+    return row?.dataUrl ? toEntry(row) : null
   },
 
   /** Resize + store one image. Returns the new entry. */
@@ -107,8 +109,11 @@ export const userWallpapers = {
     }
   },
 
-  async remove(id: string): Promise<void> {
+  /** Deletes it and returns the way back. */
+  async remove(id: string): Promise<() => Promise<void>> {
+    const row = await storageManager.idbGet<Record_>(STORE, id)
     await storageManager.idbDelete(STORE, id)
     cache = null
+    return async () => { if (row) { await storageManager.idbPut(STORE, row); cache = null } }
   },
 }

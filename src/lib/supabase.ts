@@ -1,3 +1,4 @@
+import { logger } from '@/utils/Logger'
 import { createClient } from '@supabase/supabase-js'
 import type { Tables } from '@/types'
 
@@ -48,6 +49,7 @@ const chromeStorageAdapter = {
 /** Where the saved login lives (same key the Supabase client uses). */
 export const AUTH_STORAGE_KEY = `sb-${(supabaseUrl || '').replace(/^https?:\/\//, '').split('.')[0]}-auth-token`
 export const readSavedLogin = (): Promise<string | null> => chromeStorageAdapter.getItem(AUTH_STORAGE_KEY)
+export const forgetSavedLogin = (): Promise<void> => chromeStorageAdapter.removeItem(AUTH_STORAGE_KEY)
 
 export const supabase = createClient(
   supabaseUrl || "https://placeholder.invalid",
@@ -61,3 +63,18 @@ export const supabase = createClient(
     },
   }
 )
+
+/** Runs one of our server functions. A problem comes back as a sentence for the person: the server's own, or `unreachable`. */
+export async function callServer<T>(name: string, body: Record<string, unknown>, unreachable: string): Promise<{ data: T } | { error: string }> {
+  try {
+    const { data, error } = await supabase.functions.invoke(name, { body })
+    if (!error) return { data: data as T }
+    const res = (error as { context?: Response }).context
+    const said = res && typeof res.json === 'function' ? ((await res.json().catch(() => null)) as { error?: unknown } | null)?.error : undefined
+    logger.warn('Server', `${name}: ${String(said ?? error.message)}`)
+    return { error: typeof said === 'string' ? said : unreachable }
+  } catch (err) {
+    logger.warn('Server', `${name} failed`, err)
+    return { error: unreachable }
+  }
+}

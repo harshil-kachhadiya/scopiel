@@ -1,4 +1,3 @@
-import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 // Admin access code ("OTP bypass"). It is checked HERE, on the server, against admin_settings:
@@ -24,21 +23,9 @@ function safeEqual(a: string, b: string): boolean {
   return diff === 0
 }
 
-// Failed attempts live in public.bypass_attempts (docs/schema/09_rate_limits.sql) so a restart cannot reset them.
-// If that table is not created yet, the in-memory map below still slows guessing down.
-const failures = new Map<string, { n: number; until: number }>()
-async function recent(mail: string): Promise<{ n: number; until: number } | undefined> {
-  const { data, error } = await admin.from('bypass_attempts').select('n, until').eq('email', mail).maybeSingle()
-  if (error || !data) return failures.get(mail)
-  return { n: data.n, until: new Date(data.until).getTime() }
-}
-async function recordFailure(mail: string, prev?: { n: number; until: number }): Promise<void> {
-  const next = { n: (prev?.n ?? 0) + 1, until: Date.now() + 15 * 60_000 }
-  failures.set(mail, next)
-  await admin.from('bypass_attempts').upsert({ email: mail, n: next.n, until: new Date(next.until).toISOString() })
-}
+const MAX_TRIES = 5                    // per e-mail address, in 15 minutes
 
-serve(async (req: Request) => {
+Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
@@ -47,27 +34,31 @@ serve(async (req: Request) => {
     const mail = (email ?? '').trim().toLowerCase()
     if (!mail || !code) return json({ error: 'Missing email or code' }, 400)
 
-    const f = await recent(mail)
-    if (f && f.n >= 5 && Date.now() < f.until) return json({ error: 'Too many attempts. Try again later.' }, 429)
-
     const { data: rows } = await admin.from('admin_settings').select('key, value').in('key', ['otp_bypass_enabled', 'otp_bypass_code'])
     const enabled = rows?.find(r => r.key === 'otp_bypass_enabled')?.value === 'true'
     const secret = rows?.find(r => r.key === 'otp_bypass_code')?.value ?? ''
     const { data: listed } = await admin.from('free_access_emails').select('email').eq('email', mail).maybeSingle()
 
-    const ok = enabled && !!secret && !!listed && safeEqual(code.trim(), secret)
+    // Counted in the database BEFORE the code is compared, so guesses sent at the same moment count too
+    // (docs/schema/10_notes_sync_renewal.sql). Unknown addresses can never sign in, so nothing is written for them.
+    // Too many tries get the same answer as a wrong code: anything else would tell strangers who is on the list.
+    let ok = enabled && !!secret && !!listed
+    if (ok) {
+      const { data: tries, error: uncounted } = await admin.rpc('bypass_try', { p_email: mail })
+      if (uncounted) console.error('[bypass-signin] Could not count the try. Was docs/schema/10_notes_sync_renewal.sql run?', uncounted.message)
+      ok = !uncounted && tries <= MAX_TRIES && safeEqual(code.trim(), secret)
+    }
     if (!ok) {
-      await recordFailure(mail, f)
       await new Promise(r => setTimeout(r, 800))
       return json({ error: 'Invalid code' }, 401)
     }
-    failures.delete(mail)
     await admin.from('bypass_attempts').delete().eq('email', mail)
 
     const { data, error } = await admin.auth.admin.generateLink({ type: 'magiclink', email: mail })
     if (error || !data?.properties?.hashed_token) return json({ error: 'Could not sign in' }, 500)
     return json({ token_hash: data.properties.hashed_token })
   } catch (err) {
-    return json({ error: String(err) }, 500)
+    console.error('[bypass-signin]', err)
+    return json({ error: 'Could not sign in' }, 500)
   }
 })

@@ -255,8 +255,8 @@ CREATE INDEX idx_subscriptions_user_id ON public.subscriptions(user_id);
 |------|---------|-----|------|
 | User session | localStorage | Session | N/A |
 | User settings | localStorage | Permanent | On change |
-| Todos | IndexedDB | Permanent | On change + on auth |
-| Notes content | localStorage | Permanent | Every 2s auto-save |
+| Todos | IndexedDB | Permanent | On change, only what changed |
+| Notes content (Markdown) | IndexedDB | Permanent | On change, only what changed |
 | Pomodoro sessions | localStorage | Permanent | On session complete |
 | Weather data | localStorage | 30 minutes | Background refresh |
 | Wallpaper blob | IndexedDB | Permanent | Manual upload only |

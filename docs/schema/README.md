@@ -1,15 +1,26 @@
 # SCOPIEL — Schema Documentation
 
 > All Supabase database definitions in one place.
-> Run files in order on a fresh project. For existing projects, use `05_migrations.sql`.
+> Admin settings and deployment: see `../ADMIN.md`.
 
 ---
 
-## Start here: `00_fresh_start.sql`
+## Start here
 
-**One file builds the whole database** (seven tables: `users`, `notes`, `note_folders`, `todos`, `custom_search_engines`, `user_data`, `app_settings`) with security rules and indexes. It first **deletes the old SCOPIEL tables**, so run it on a project you are happy to reset. The numbered files below are the old, longer schema and are **no longer needed** (the app does not use payments, subscriptions, error logs or the soft-delete helpers any more).
+Run these four in the Supabase SQL editor, in this order:
 
-## File Order (old schema, kept for reference)
+| File | What it does | Run again? |
+|------|--------------|------------|
+| `00_fresh_start.sql` | Builds the database. **Deletes the old SCOPIEL tables first**: only on a project you are happy to reset | No |
+| `08_billing_admin.sql` | Trial, payments, free access, Admin page | Yes, then run 10 again |
+| `09_rate_limits.sql` | Counts tries of the access code | Yes |
+| `10_notes_sync_renewal.sql` | Markdown notes, light sync, safe payments, automatic renewal, closed rights | Yes |
+
+An existing SCOPIEL database only needs the ones it has not had yet: 10 for version 1.74.
+
+## Old schema (kept for reference, no longer needed)
+
+Everything below describes the first version of the database.
 
 | File | Run When | Purpose |
 |------|----------|---------|
@@ -24,7 +35,7 @@
 
 ---
 
-## Quick Setup (Fresh Project)
+## Quick Setup of the old schema
 
 ```sql
 -- Run in Supabase SQL Editor in this order:

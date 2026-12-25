@@ -1,5 +1,4 @@
 import { isAvailable } from '@/modules/browserAccess'
-import { faviconUrl } from '@/utils/domHelpers'
 import { storageManager } from '@/utils/StorageManager'
 import { logger } from '@/utils/Logger'
 
@@ -7,7 +6,6 @@ export interface SiteVisit {
   url:        string
   domain:     string
   title:      string
-  favicon:    string
   visitCount: number
   lastVisit:  number
 }
@@ -26,14 +24,17 @@ export interface HistoryData {
 }
 
 const KEY_CACHE = 'scopiel_history_cache_v2'
-const CACHE_TTL = 15 * 60 * 1000  // 15 minutes
+const CACHE_TTL = 60 * 1000       // 1 minute
 const DAYS      = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
 
 class HistoryModule {
   async analyze(): Promise<HistoryData> {
+    if (!isAvailable('history')) {                 // access was taken away: forget what was read before
+      storageManager.remove(KEY_CACHE)
+      return { topSites: [], recentSites: [], suggestions: [], weekStats: [] }
+    }
     const cached = storageManager.get<{ data: HistoryData; ts: number }>(KEY_CACHE)
     if (cached && Date.now() - cached.ts < CACHE_TTL) return cached.data
-    if (!isAvailable('history')) return { topSites: [], recentSites: [], suggestions: [], weekStats: [] }
 
     try {
       const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000
@@ -47,7 +48,7 @@ class HistoryModule {
         if (!item.url || !item.lastVisitTime) continue
         let domain: string
         try { domain = new URL(item.url).hostname } catch { continue }
-        if (domain.startsWith('chrome') || domain === 'newtab') continue
+        if (!/^https?:/.test(item.url) || !domain) continue
 
         const existing = domainMap.get(domain)
         if (!existing || item.lastVisitTime > existing.lastVisit) {
@@ -56,7 +57,6 @@ class HistoryModule {
               url:        item.url,
               domain,
               title:      item.title || domain,
-              favicon:    faviconUrl(domain, 32),
               visitCount: (existing?.visits.visitCount ?? 0) + (item.visitCount ?? 1),
               lastVisit:  item.lastVisitTime,
             },

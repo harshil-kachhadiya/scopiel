@@ -73,7 +73,7 @@ function json(body: unknown, status: number) {
 function getSubject(type: string): string {
   const map: Record<string, string> = {
     signup:       'Your SCOPIEL sign-up code',
-    magic_link:   'Your SCOPIEL sign-in code',
+    magiclink:    'Your SCOPIEL sign-in code',
     recovery:     'Reset your SCOPIEL password',
     email_change: 'Confirm your new email — SCOPIEL',
   }

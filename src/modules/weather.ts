@@ -34,81 +34,66 @@ export function getWeatherIcon(code: number, hour = new Date().getHours()): { la
   return WEATHER_ICONS.storm
 }
 
-class WeatherModule {
-  private state: WeatherState | null = null
+const LOCATION_TTL = 24 * 60 * 60 * 1000   // people travel: look again once a day
 
+interface Place { lat: number; lon: number; at?: number }
+
+/** 'location' = the user has not allowed it (yet); 'offline' = no answer and nothing stored. */
+export type WeatherProblem = 'location' | 'offline'
+
+class WeatherModule {
   /** Last stored reading (any age) — shown instantly while a fresh one loads. */
   peek(): WeatherState | null { return storageManager.get<WeatherState>(KEY_WEATHER) ?? null }
 
-  async init(): Promise<WeatherState | null> {
-    const cached = storageManager.get<WeatherState>(KEY_WEATHER)
-    if (cached && Date.now() - cached.fetchedAt < CACHE_TTL) {
-      this.state = cached
-      logger.debug('Weather', 'Using cached data')
-      return cached
-    }
-    return this.fetch()
-  }
+  /** @param ask Chrome may show its location question. Only after the user pressed "Enable location". */
+  async load(ask = false): Promise<WeatherState | WeatherProblem> {
+    const last = this.peek()
+    if (last && Date.now() - last.fetchedAt < CACHE_TTL) return last
 
-  getState(): WeatherState | null { return this.state }
-
-  private async fetch(): Promise<WeatherState | null> {
-    try {
-      const { lat, lon } = await this.getCoords()
-
-      const [weatherRes, cityRes] = await Promise.allSettled([
-        fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weathercode&timezone=auto`),
-        fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`, {
-          headers: { 'User-Agent': 'SCOPIEL/1.0' }
-        }),
-      ])
-
-      const weatherData = weatherRes.status === 'fulfilled' ? await weatherRes.value.json() : null
-      const cityData    = cityRes.status    === 'fulfilled' ? await cityRes.value.json()    : null
-
-      const city = cityData?.address?.city
-            ?? cityData?.address?.town
-            ?? cityData?.address?.village
-            ?? cityData?.address?.county
-            ?? 'Unknown'
-
-      const state: WeatherState = {
-        temperature: Math.round(weatherData?.current?.temperature_2m ?? 0),
-        condition:   weatherData?.current?.weathercode ?? 0,
-        city,
-        fetchedAt:   Date.now(),
-      }
-
-      this.state = state
-      storageManager.set(KEY_WEATHER, state)
-      logger.info('Weather', `${state.temperature}°C in ${state.city}`)
-      return state
-
-    } catch (err) {
-      logger.warn('Weather', 'Fetch failed', err)
-      return this.state  // return stale if available
+    const place = await this.place(ask)
+    if (!place) return 'location'
+    try { return await this.fetch(place, last) }
+    catch (err) {
+      logger.warn('Weather', 'No answer', err)
+      return last ?? 'offline'
     }
   }
 
-  private getCoords(): Promise<{ lat: number; lon: number }> {
-    const saved = storageManager.get<{ lat: number; lon: number }>(KEY_LOCATION)
-    if (saved) return Promise.resolve(saved)
+  private async fetch({ lat, lon }: Place, last: WeatherState | null): Promise<WeatherState> {
+    const json = async (url: string) => { const r = await fetch(url); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json() }
+    const [now, where] = await Promise.all([
+      json(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weathercode&timezone=auto`),
+      json(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`).catch(() => null),
+    ])
+    const temperature = now?.current?.temperature_2m
+    if (typeof temperature !== 'number') throw new Error('No temperature in the answer')
+    const a = where?.address
+    const state: WeatherState = {
+      temperature: Math.round(temperature),
+      condition:   now.current.weathercode ?? 0,
+      city:        a?.city ?? a?.town ?? a?.village ?? a?.county ?? last?.city ?? '',
+      fetchedAt:   Date.now(),
+    }
+    storageManager.set(KEY_WEATHER, state)
+    return state
+  }
 
-    return new Promise((resolve, reject) => {
-      if (!navigator.geolocation) {
-        reject(new Error('Geolocation not available'))
-        return
-      }
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const coords = { lat: pos.coords.latitude, lon: pos.coords.longitude }
-          storageManager.set(KEY_LOCATION, coords)
-          resolve(coords)
-        },
-        (err) => reject(err),
-        { timeout: 8000, maximumAge: 3600000 },
-      )
-    })
+  private async place(ask: boolean): Promise<Place | null> {
+    const saved = storageManager.get<Place>(KEY_LOCATION) ?? null
+    if (saved?.at && Date.now() - saved.at < LOCATION_TTL) return saved
+    if (!navigator.geolocation) return saved
+    const allowed = await navigator.permissions.query({ name: 'geolocation' }).then(p => p.state, () => 'prompt')
+    if (allowed === 'denied') return ask ? null : saved
+    if (allowed !== 'granted' && !ask) return saved
+    return new Promise(resolve => navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const found: Place = { lat: pos.coords.latitude, lon: pos.coords.longitude, at: Date.now() }
+        storageManager.set(KEY_LOCATION, found)
+        resolve(found)
+      },
+      () => resolve(saved),
+      { timeout: 8000, maximumAge: 3600000 },
+    ))
   }
 }
 

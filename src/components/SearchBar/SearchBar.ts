@@ -1,8 +1,8 @@
 import { storageManager } from '@/utils/StorageManager'
 import { appSettings } from '@/modules/appSettings'
-import { customEngines } from '@/modules/customEngines'
+import { customEngines, CHROME_ENGINE } from '@/modules/customEngines'
 import { toastManager } from '@/utils/ToastManager'
-import { supabase } from '@/lib/supabase'
+import { logger } from '@/utils/Logger'
 import { icon } from '@/utils/icons'
 import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
 import { openEngineRadial } from './EngineRadial'
@@ -12,33 +12,22 @@ import { ArrowRight, Check, ChevronDown, Globe, Pin, PinOff, Plus, Search, Trash
 export interface SearchEngine {
   id:          string
   name:        string
-  searchUrl:   string
-  suggestUrl:  ((q: string) => string) | null
+  searchUrl:   string              // '' = the engine chosen in Chrome (see CHROME_ENGINE)
   /** Short fallback label used when the favicon cannot load (brand marks use favicons). */
   icon:        string
   isCustom?:   boolean
   dbId?:       string
 }
 
-/**
- * Google and ChatGPT are only first-run starters (see customEngines.ts) and can be deleted.
- * This Google entry is a silent fallback so search still works if the user deletes every engine.
- */
-export const FALLBACK_ENGINE: SearchEngine = {
-  id: 'google', name: 'Google',
-  searchUrl:  'https://www.google.com/search?q=',
-  suggestUrl: (q) => `https://suggestqueries.google.com/complete/search?client=chrome&q=${encodeURIComponent(q)}`,
-  icon: 'G',
-}
-
 const KEY_ENGINE         = 'scopiel_search_engine'
 const KEY_NEWTAB         = 'scopiel_search_newtab'
 const KEY_PINNED_ENGINES = 'scopiel_pinned_engines'
 
-/** Brand mark for an engine: real favicon, letter-tile fallback. */
+/** Brand mark for an engine: its real favicon. Chrome never says which engine it uses, so that one gets a neutral globe. */
 function engineMark(e: SearchEngine, cls = ''): string {
-  return `<span class="engine-mark ${cls}">${faviconImg(e.searchUrl, e.name, 'engine-mark__img', 64)}</span>`
+  return `<span class="engine-mark ${cls}">${e.searchUrl ? faviconImg(e.searchUrl, e.name, 'engine-mark__img', 64) : icon(Globe, 18)}</span>`
 }
+const searchHint = (e: SearchEngine): string => (e.searchUrl ? `Search ${e.name}…` : 'Search the web…')
 
 export class SearchBar {
   private readonly el:    HTMLElement
@@ -48,21 +37,16 @@ export class SearchBar {
   private engine:         SearchEngine
   private openNew:        boolean
   private fastPicked = false          // the engine was chosen from the pinned bar / round menu / list: use it once, in this tab
-  private activeIdx       = -1
-  private suggestions:    string[] = []
-  private debounceTimer:  ReturnType<typeof setTimeout> | null = null
-  private dropdown:       HTMLElement | null = null
   private engineDropdown: HTMLElement | null = null
   private engineRadial: { close: () => void; refresh: () => void } | null = null
   private radialHoverTimer: ReturnType<typeof setTimeout> | null = null
-  private abortCtrl:      AbortController | null = null
   private customList:     SearchEngine[] = customEngines.listLocal()
   private maxPinned       = 10
   private maxCustom       = 10
   private disposeEngineDropdown: (() => void) | null = null
 
   constructor() {
-    this.engine  = this.allEngines().find(e => e.id === storageManager.get<string>(KEY_ENGINE)) ?? this.allEngines()[0]
+    this.engine  = this.startEngine()
     this.openNew = storageManager.get<boolean>(KEY_NEWTAB) ?? false
 
     this.wrap = document.createElement('div')
@@ -84,7 +68,9 @@ export class SearchBar {
     this.anchor.appendChild(this.el)
     this.wrap.append(this.anchor, this.pinnedRow)
     this.render()
-    this.loadRemoteData()
+    void this.loadLimits()
+    window.addEventListener('scopiel:engines-changed', () => this.enginesChanged())
+    window.addEventListener('storage', e => { if (e.key === 'scopiel_custom_engines') this.enginesChanged() })
 
     // Any printable keypress on page → focus search
     document.addEventListener('keydown', this.globalKeyHandler)
@@ -98,43 +84,45 @@ export class SearchBar {
       this.render()
       toastManager.info(`Searching with ${found.name}`)
     })
+    window.addEventListener('scopiel:prefs-changed', (e) => {
+      if (!['defaultEngineId', 'engineResets', '*'].includes((e as CustomEvent<{ key: string }>).detail.key)) return
+      this.engine = this.startEngine()
+      this.render()
+    })
     window.addEventListener('scopiel:search', (e) => {
       const q = String((e as CustomEvent<string>).detail ?? '').trim()
       if (q) this.navigate(q)
     })
   }
 
-  private async loadRemoteData(): Promise<void> {
-    let engines = this.customList
-    try {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (user) {
-        const [settings, list] = await Promise.all([appSettings.get(), customEngines.list()])
-        this.maxPinned = settings.max_pinned_engines
-        this.maxCustom = settings.max_custom_engines
-        engines = list
-      }
-    } catch { /* offline / signed out: keep local engines */ }
-    this.customList = engines
-
-    // Restore a saved custom engine, or reset if it no longer exists
-    const savedId = storageManager.get<string>(KEY_ENGINE)
-    if (savedId?.startsWith('custom_')) {
-      const found = engines.find(e => e.id === savedId)
-      if (found) {
-        this.engine = found
-      } else {
-        this.engine = this.allEngines()[0]
-        storageManager.set(KEY_ENGINE, this.engine.id)
-      }
-    }
-
-    this.render()
+  private async loadLimits(): Promise<void> {
+    const settings = await appSettings.get()
+    this.maxPinned = settings.max_pinned_engines
+    this.maxCustom = settings.max_custom_engines
   }
 
-  /** The user's own engines; the silent Google fallback only while there are none. */
+  /** The list was changed by sync, or in another tab. What is being typed stays. */
+  private enginesChanged(): void {
+    this.customList = customEngines.listLocal()
+    this.engine = this.findEngine(this.engine.id) ?? this.startEngine()
+    const typing = document.activeElement === this.getInput()
+    this.render()
+    if (typing) { const input = this.getInput()!; input.focus(); input.setSelectionRange(input.value.length, input.value.length) }
+  }
+
+  /** The engine chosen in Chrome always comes first and cannot be removed; then the user's own list. */
   private allEngines(): SearchEngine[] {
-    return this.customList.length ? this.customList : [FALLBACK_ENGINE]
+    return [CHROME_ENGINE, ...this.customList]
+  }
+
+  private findEngine(id: string | null | undefined): SearchEngine | undefined {
+    return this.allEngines().find(e => e.id === id)
+  }
+
+  /** What a new tab starts with: the default engine from Settings, or the last one used when "Back to my default engine" is off. */
+  private startEngine(): SearchEngine {
+    const prefs = userPrefs.get()
+    return this.findEngine(prefs.engineResets ? prefs.defaultEngineId : storageManager.get<string>(KEY_ENGINE)) ?? CHROME_ENGINE
   }
 
   private getPinnedIds(): string[] {
@@ -181,16 +169,12 @@ export class SearchBar {
         class="search-input"
         id="search-input"
         type="search"
-        placeholder="Search ${escapeHtml(this.engine.name)}…"
+        placeholder="${escapeHtml(searchHint(this.engine))}"
         autocomplete="off"
         autocorrect="off"
         autocapitalize="off"
         spellcheck="false"
         aria-label="Search the web"
-        aria-autocomplete="list"
-        aria-haspopup="listbox"
-        role="combobox"
-        aria-expanded="false"
       />
 
       <button class="search-submit" id="search-submit" type="button"
@@ -232,46 +216,18 @@ export class SearchBar {
     const input = this.getInput()!
 
     input.addEventListener('input', () => {
-      const q = input.value.trim()
-      this.activeIdx = -1
-      this.el.classList.toggle('search-bar--has-text', q.length > 0)
-      if (!q) { this.closeDropdown(); return }
-      this.scheduleSearch(q)
+      this.el.classList.toggle('search-bar--has-text', input.value.trim().length > 0)
     })
 
     input.addEventListener('keydown', (e: KeyboardEvent) => {
-      const count = this.suggestions.length
-
-      if (e.key === 'ArrowDown') {
-        if (!count) return
+      if (e.key === 'Enter') {
         e.preventDefault()
-        this.activeIdx = this.activeIdx + 1 >= count ? -1 : this.activeIdx + 1
-        this.updateActiveItem()
-      } else if (e.key === 'ArrowUp') {
-        if (!count) return
-        e.preventDefault()
-        this.activeIdx = this.activeIdx - 1 < -1 ? count - 1 : this.activeIdx - 1
-        this.updateActiveItem()
-      } else if (e.key === 'Enter') {
-        e.preventDefault()
-        const query = this.activeIdx >= 0
-          ? this.suggestions[this.activeIdx]
-          : input.value.trim()
+        const query = input.value.trim()
         if (query) this.navigate(query, (e.ctrlKey || e.metaKey) ? true : undefined)
       } else if (e.key === 'Escape') {
-        if (this.dropdown) {
-          this.closeDropdown()
-        } else {
-          input.value = ''
-          this.el.classList.remove('search-bar--has-text')
-          this.closeDropdown()
-        }
+        input.value = ''
+        this.el.classList.remove('search-bar--has-text')
       }
-    })
-
-    input.addEventListener('blur', () => {
-      // Delay so clicks on suggestions register first
-      setTimeout(() => this.closeDropdown(), 150)
     })
 
     this.el.querySelector('#search-submit')?.addEventListener('click', () => {
@@ -311,93 +267,6 @@ export class SearchBar {
     else this.openEngineDropdown({ hover })
   }
 
-  // ─── Suggestions ────────────────────────────────────────────────────────────
-
-  private scheduleSearch(q: string): void {
-    if (this.debounceTimer) clearTimeout(this.debounceTimer)
-    this.debounceTimer = setTimeout(() => this.fetchSuggestions(q), 200)
-  }
-
-  private async fetchSuggestions(q: string): Promise<void> {
-    if (!this.engine.suggestUrl) { this.closeDropdown(); return }
-
-    this.abortCtrl?.abort()
-    this.abortCtrl = new AbortController()
-
-    try {
-      const url = this.engine.suggestUrl(q)
-      const res = await fetch(url, { signal: this.abortCtrl.signal })
-      if (!res.ok) return
-
-      const data = await res.json()
-      // Google/YouTube format: [query, [suggestion, ...]]
-      // DuckDuckGo format: [query, [suggestion, ...]]
-      this.suggestions = Array.isArray(data[1])
-        ? (data[1] as string[]).slice(0, 8)
-        : []
-
-      if (this.suggestions.length) {
-        this.renderDropdown(q)
-      } else {
-        this.closeDropdown()
-      }
-    } catch (err: unknown) {
-      if ((err as Error)?.name !== 'AbortError') this.closeDropdown()
-    }
-  }
-
-  private renderDropdown(q: string): void {
-    if (!this.dropdown) {
-      this.dropdown = document.createElement('ul')
-      this.dropdown.className = 'search-suggestions'
-      this.dropdown.setAttribute('role', 'listbox')
-      this.dropdown.setAttribute('aria-label', 'Search suggestions')
-      this.anchor.appendChild(this.dropdown)
-      this.getInput()?.setAttribute('aria-expanded', 'true')
-    }
-
-    const safeQ = escapeHtml(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    this.dropdown.innerHTML = this.suggestions.map((s, i) => {
-      const highlighted = escapeHtml(s).replace(new RegExp(`^(${safeQ})`, 'i'), '<mark>$1</mark>')
-      return `
-        <li class="search-suggestion-item ${i === this.activeIdx ? 'search-suggestion-item--active' : ''}"
-            role="option" aria-selected="${i === this.activeIdx}"
-            data-idx="${i}">
-          ${icon(Search, 15, { cls: 'search-suggestion-item__icon' })}
-          <span class="search-suggestion-item__text">${highlighted}</span>
-          ${icon(ArrowRight, 14, { cls: 'search-suggestion-item__go' })}
-        </li>
-      `
-    }).join('')
-
-    this.dropdown.querySelectorAll<HTMLLIElement>('[data-idx]').forEach(item => {
-      item.addEventListener('mousedown', (e) => {
-        e.preventDefault() // prevent blur before click
-        const idx = parseInt(item.dataset.idx!)
-        this.navigate(this.suggestions[idx])
-      })
-      item.addEventListener('mouseenter', () => {
-        this.activeIdx = parseInt(item.dataset.idx!)
-        this.updateActiveItem(false)
-      })
-    })
-  }
-
-  private updateActiveItem(syncInput = true): void {
-    if (!this.dropdown) return
-    const items = this.dropdown.querySelectorAll<HTMLLIElement>('.search-suggestion-item')
-    items.forEach((item, i) => {
-      const active = i === this.activeIdx
-      item.classList.toggle('search-suggestion-item--active', active)
-      item.setAttribute('aria-selected', String(active))
-    })
-    // Update input value to reflect selection (keyboard only)
-    const input = this.getInput()
-    if (syncInput && input && this.activeIdx >= 0) {
-      input.value = this.suggestions[this.activeIdx]
-    }
-  }
-
   // ─── Pinned engine shortcuts ────────────────────────────────────────────────
 
   private wirePinnedEngines(): void {
@@ -411,7 +280,7 @@ export class SearchBar {
         this.fastPicked = true
         storageManager.set(KEY_ENGINE, engine.id)
 
-        // Update visual state without full re-render (keeps input value + dropdown)
+        // Update visual state without full re-render (keeps what is typed)
         this.pinnedRow.querySelectorAll<HTMLButtonElement>('[data-pinned]').forEach(b => {
           const active = b.dataset.pinned === engine.id
           b.classList.toggle('search-pinned-btn--active', active)
@@ -419,14 +288,8 @@ export class SearchBar {
         })
         this.updateEngineBtn()
 
-        // Re-fetch suggestions for new engine if there's already text
-        const input = this.getInput()
-        const q = input?.value.trim()
-        if (q) this.scheduleSearch(q)
-        else this.closeDropdown()
-
         // Focus the input so user can start typing immediately
-        input?.focus()
+        this.getInput()?.focus()
       })
     })
   }
@@ -444,24 +307,13 @@ export class SearchBar {
       }
     }
     const input = this.getInput()
-    if (input) input.placeholder = `Search ${this.engine.name}…`
+    if (input) input.placeholder = searchHint(this.engine)
   }
-
-  private closeDropdown(): void {
-    this.dropdown?.remove()
-    this.dropdown = null
-    this.suggestions = []
-    this.activeIdx = -1
-    this.getInput()?.setAttribute('aria-expanded', 'false')
-  }
-
-  // ─── Engine dropdown ─────────────────────────────────────────────────────────
 
   // ─── Round engine menu ───────────────────────────────────────────────────────
 
   private openEngineRadial(anchor: HTMLElement, focus: boolean): void {
     this.closeEngineDropdown()
-    const findEngine = (id: string) => this.allEngines().find(e => e.id === id)
     const radial = openEngineRadial({
       engines:   () => this.allEngines().map(e => ({ id: e.id, name: e.name, isCustom: e.isCustom })),
       activeId:  () => this.engine.id,
@@ -469,14 +321,13 @@ export class SearchBar {
       maxPinned: this.maxPinned,
       canAdd:    () => this.customList.length < this.maxCustom,
       openNew:   () => this.openNew,
-      mark:      (e) => engineMark(findEngine(e.id) ?? this.engine, 'engine-mark--lg'),
+      mark:      (e) => engineMark(this.findEngine(e.id) ?? this.engine, 'engine-mark--lg'),
       hydrate:   (root) => hydrateFavicons(root),
 
       onSelect: (id) => {
-        const found = findEngine(id)
+        const found = this.findEngine(id)
         if (!found) return
         this.engine = found
-        this.fastPicked = true
         this.fastPicked = true
         storageManager.set(KEY_ENGINE, this.engine.id)
         this.closeEngineDropdown()
@@ -484,12 +335,12 @@ export class SearchBar {
         requestAnimationFrame(() => this.getInput()?.focus())
       },
       onAdd: () => { this.closeEngineDropdown(); this.openAddEngineModal() },
-      onEdit: (id) => { const eng = findEngine(id); this.closeEngineDropdown(); if (eng?.isCustom) this.openAddEngineModal(eng) },
+      onEdit: (id) => { const eng = this.findEngine(id); this.closeEngineDropdown(); if (eng?.isCustom) this.openAddEngineModal(eng) },
       onTogglePin: (id) => {
         const was = this.getPinnedIds().includes(id)
         if (!was && this.getPinnedIds().length >= this.maxPinned) { toastManager.warning(`The bar is full (max ${this.maxPinned}).`); return }
         this.togglePin(id)
-        const eng = findEngine(id)
+        const eng = this.findEngine(id)
         if (eng) toastManager.info(was ? `${eng.name} removed from the bar` : `${eng.name} pinned to the bar`)
         this.render()
       },
@@ -506,10 +357,7 @@ export class SearchBar {
     const { error } = await customEngines.remove(eng.dbId)
     if (error) { toastManager.error(`Failed to remove: ${error}`); return }
     this.customList = this.customList.filter(c => c.id !== id)
-    if (this.engine.id === id) {
-      this.engine = this.allEngines()[0]
-      storageManager.set(KEY_ENGINE, this.engine.id)
-    }
+    if (this.engine.id === id) this.engine = this.startEngine()
     storageManager.set(KEY_PINNED_ENGINES, this.getPinnedIds().filter(x => x !== id))
     this.render()
   }
@@ -546,7 +394,7 @@ export class SearchBar {
             </button>
             ${e.isCustom ? `
               <button class="search-pin-btn" type="button" data-edit="${escapeHtml(e.dbId ?? '')}" data-tooltip="Edit engine" aria-label="Edit ${escapeHtml(e.name)}">${icon(Pencil, 15)}</button>
-              <button class="search-remove-btn" type="button" data-remove="${escapeHtml(e.dbId ?? '')}"
+              <button class="search-remove-btn" type="button" data-remove="${escapeHtml(e.id)}"
                       data-tooltip="Remove engine" aria-label="Remove ${escapeHtml(e.name)}">
                 ${icon(Trash2, 15)}
               </button>
@@ -562,7 +410,6 @@ export class SearchBar {
         <span>Search engine</span>
       </div>
       <div class="search-engine-dropdown__list">${engineRows}</div>
-      ${this.customList.length === 0 ? `<p class="search-engine-empty">You have no engines. Searching with Google until you add one.</p>` : ''}
       <div class="search-engine-dropdown__divider"></div>
       <button class="search-add-engine-btn ${!canAddMore ? 'search-add-engine-btn--disabled' : ''}"
               id="add-engine-btn" type="button"
@@ -634,20 +481,8 @@ export class SearchBar {
     dd.querySelectorAll<HTMLButtonElement>('[data-remove]').forEach(btn => {
       btn.addEventListener('click', async (e) => {
         e.stopPropagation()
-        const dbId = btn.dataset.remove!
         this.closeEngineDropdown()
-        const { error } = await customEngines.remove(dbId)
-        if (error) { toastManager.error(`Failed to remove: ${error}`); return }
-        this.customList = this.customList.filter(ce => ce.dbId !== dbId)
-        // If the removed engine was active, reset to Google
-        if (this.engine.dbId === dbId) {
-          this.engine = this.allEngines()[0]
-          storageManager.set(KEY_ENGINE, this.engine.id)
-        }
-        // Remove from pinned if pinned
-        const ids = this.getPinnedIds().filter(id => id !== `custom_${dbId}`)
-        storageManager.set(KEY_PINNED_ENGINES, ids)
-        this.render()
+        await this.deleteEngine(btn.dataset.remove!)
         requestAnimationFrame(() => this.openEngineDropdown())
       })
     })
@@ -835,7 +670,6 @@ export class SearchBar {
       }
 
       this.customList.push(engine)
-      if (this.engine.id === FALLBACK_ENGINE.id) { this.engine = engine; storageManager.set(KEY_ENGINE, engine.id) }
       close()
       toastManager.success(`"${name}" added.`)
       this.render()
@@ -860,27 +694,28 @@ export class SearchBar {
   // ─── Navigation ─────────────────────────────────────────────────────────────
 
   private navigate(query: string, newTab?: boolean): void {
-    this.closeDropdown()
-    const url = this.engine.searchUrl + encodeURIComponent(query)
+    const { searchUrl } = this.engine
     // An engine picked from the quick menus searches in THIS tab. Otherwise the "open in new tab" setting decides (Ctrl+Enter always opens a new tab).
     const inNewTab = newTab ?? (this.fastPicked ? false : this.openNew)
     // Clear the box first, so it is empty in this tab after the search opens (and when the user comes Back)
     const input = this.getInput()
     if (input) { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })) }
     this.returnToDefaultEngine()
-    inNewTab ? window.open(url, '_blank') : (window.location.href = url)
+    if (searchUrl) {
+      const url = searchUrl + encodeURIComponent(query)
+      if (inNewTab) window.open(url, '_blank'); else window.location.href = url
+    } else {
+      chrome.search.query({ text: query, disposition: inNewTab ? 'NEW_TAB' : 'CURRENT_TAB' })
+        .catch(err => { logger.error('Search', 'Chrome could not search', err); toastManager.error('Chrome could not open the search. Please try again.') })
+    }
   }
 
-  /** After a search, the bar goes back to the engine you chose in Settings (Google unless you picked another). */
+  /** After a search, the bar goes back to the engine you chose in Settings (the one from Chrome unless you picked another). */
   private returnToDefaultEngine(): void {
     this.fastPicked = false
-    const prefs = userPrefs.get()
-    if (!prefs.engineResets) return
-    const all = this.allEngines()
-    const target = all.find(e => e.id === prefs.defaultEngineId) ?? all.find(e => e.name.toLowerCase() === 'google') ?? all[0]
-    if (!target || target.id === this.engine.id) return
+    const target = this.startEngine()
+    if (target.id === this.engine.id) return
     this.engine = target
-    storageManager.set(KEY_ENGINE, target.id)
     this.render()
   }
 

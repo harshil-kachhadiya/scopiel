@@ -39,20 +39,20 @@
 
 /* Icon buttons inside panels: 40px+ hit area, clear states */
 .todo-panel .btn--icon, .pomodoro-widget .btn--icon, .history-panel-content .btn--icon,
-.notes-panel-v2 .btn--icon, .note-card .btn--icon, .wallpaper-picker .btn--icon {
+.notes-panel .btn--icon, .note-card .btn--icon, .wallpaper-picker .btn--icon {
   width: 36px; height: 36px; padding: 0;
   display: inline-flex; align-items: center; justify-content: center;
   border-radius: 12px;
   color: var(--color-text-secondary);
 }
 .todo-panel .btn--icon:hover, .pomodoro-widget .btn--icon:hover, .history-panel-content .btn--icon:hover,
-.notes-panel-v2 .btn--icon:hover, .note-card .btn--icon:hover, .wallpaper-picker .btn--icon:hover {
+.notes-panel .btn--icon:hover, .note-card .btn--icon:hover, .wallpaper-picker .btn--icon:hover {
   background: var(--color-bg-surface-hover);
   color: var(--color-text-primary);
 }
 .btn--icon svg, .btn--icon:hover svg { transform: none; }
 
-:is(.todo-panel, .pomodoro-widget, .history-panel-content, .notes-panel-v2, .note-card, .wallpaper-picker)
+:is(.todo-panel, .pomodoro-widget, .history-panel-content, .notes-panel, .note-card, .wallpaper-picker)
   :is(button, input, [contenteditable], [role="button"]):focus-visible {
   outline: 2px solid var(--color-accent-primary);
   outline-offset: 2px;
@@ -215,93 +215,11 @@
 .todo-item__actions .btn--icon { width: 32px; height: 32px; }
 .todo-delete-btn:hover { color: var(--color-error) !important; background: rgba(248,113,113,0.12) !important; }
 
+.todo-edit-form { padding: 6px; }
+.todo-edit-form .todo-add__input { height: 36px; }
+.todo-edit-form .todo-add__submit { width: 36px; height: 36px; border-radius: 12px; }
+
 .todo-done-section { margin-top: var(--space-2); }
-
-/* ─── Notes sidebar ───────────────────────────────── */
-.notes-sidebar { max-height: none; border-top: 0; flex: 1; }
-.notes-sidebar__header.panel-header {
-  position: sticky; top: 0; z-index: 2;
-  margin: 0; padding: var(--space-3) var(--space-3);
-  background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
-  justify-content: flex-start;
-}
-.notes-sidebar__title {
-  font-size: var(--text-lg); text-transform: none; letter-spacing: -0.02em;
-  color: var(--color-text-primary); font-weight: 700;
-}
-.notes-tree { gap: 2px; padding: var(--space-2); }
-
-.note-row, .folder-row {
-  display: flex; align-items: center; gap: var(--space-2);
-  min-height: 40px; padding: 0 var(--space-2);
-  border-radius: 12px; cursor: pointer;
-  color: var(--color-text-secondary);
-  transition: background var(--transition-fast), color var(--transition-fast);
-}
-.note-row:hover, .folder-row:hover { background: var(--color-bg-surface-hover); color: var(--color-text-primary); }
-.note-row--indent { margin-left: var(--space-6); }
-.note-row__icon, .folder-row__icon { display: grid; place-items: center; flex-shrink: 0; color: var(--color-text-muted); }
-.folder-row__icon { color: var(--color-accent-secondary); }
-.note-row__title, .folder-row__name {
-  flex: 1; min-width: 0; font-size: var(--text-sm);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.folder-row__name { font-weight: 600; outline: none; border-radius: 6px; }
-.folder-row__name[contenteditable="true"] { background: var(--color-bg-elevated); padding: 2px 6px; text-overflow: clip; }
-.folder-chevron { display: grid; place-items: center; opacity: 0.6; transition: transform var(--transition-fast); }
-.folder-chevron--collapsed { transform: rotate(-90deg); }
-.note-row__del, .folder-row__actions { opacity: 0; transition: opacity var(--transition-fast); }
-.note-row:hover .note-row__del, .note-row:focus-within .note-row__del,
-.folder-row:hover .folder-row__actions, .folder-row:focus-within .folder-row__actions { opacity: 1; }
-.folder-row__actions { display: flex; gap: 2px; }
-.note-row__del, .folder-row__actions .btn--icon { width: 28px !important; height: 28px !important; }
-.note-row__del:hover, .folder-row__actions [data-del-folder]:hover { color: var(--color-error) !important; background: rgba(248,113,113,0.12) !important; }
-.folder-empty { padding: 4px var(--space-4) 4px var(--space-10); font-size: var(--text-xs); }
-.notes-empty-state { height: auto; padding-top: var(--space-12); }
-
-/* ─── Note card (editor) ──────────────────────────── */
-.note-card {
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-float), var(--glass-hairline);
-  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
-}
-.note-card__header { padding: var(--space-3) var(--space-4); }
-.note-card__breadcrumb { gap: var(--space-2); }
-.note-card__folder { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-xs); color: var(--color-text-muted); }
-.note-card__sep { color: var(--color-text-muted); }
-.note-card__title { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700; letter-spacing: -0.02em; height: 36px; }
-.note-card__actions { display: flex; align-items: center; gap: 2px; }
-.note-card__divider { width: 1px; height: 20px; margin: 0 var(--space-1); background: var(--color-border); flex-shrink: 0; }
-.note-card__delete:hover { color: var(--color-error) !important; background: rgba(248,113,113,0.12) !important; }
-
-.note-toolbar {
-  display: flex; align-items: center; gap: 2px;
-  padding: var(--space-2) var(--space-4);
-  border-bottom: 1px solid var(--color-border);
-  flex-shrink: 0;
-}
-.note-tool {
-  width: 36px; height: 36px; padding: 0;
-  display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: 10px; background: transparent;
-  color: var(--color-text-secondary); cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast);
-}
-.note-tool:hover { background: var(--color-bg-surface-hover); color: var(--color-text-primary); }
-.note-tool:active { background: var(--color-accent-glow); color: var(--color-accent-secondary); }
-.note-tool:focus-visible { outline: 2px solid var(--color-accent-primary); outline-offset: 1px; }
-
-.note-card__editor { font-size: var(--text-base) !important; line-height: 1.7; }
-.note-card__editor ul, .note-card__editor ol { padding-left: var(--space-6); margin: var(--space-2) 0; }
-
-.note-card__footer {
-  align-items: center; padding: var(--space-2) var(--space-5);
-  font-size: var(--text-xs);
-}
-.note-status { display: inline-flex; align-items: center; gap: 6px; transition: color var(--transition-fast); }
-.note-status--saved { color: var(--color-success); }
-.note-status--saving { color: var(--color-text-muted); }
-.note-status--saving svg { animation: spin 0.9s linear infinite; }
 
 /* ─── Pomodoro ────────────────────────────────────── */
 .pomodoro-widget { display: flex; flex-direction: column; align-items: stretch; margin-top: var(--space-6); }
@@ -506,7 +424,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pom-ring-wrap--running::before, .note-status--saving svg { animation: none; }
+  .pom-ring-wrap--running::before { animation: none; }
   .todo-check svg, .wp-card__check, .todo-progress__bar span, .pom-ring__progress { transition: none !important; }
 }
 
@@ -534,3 +452,9 @@ button.pom-mode:focus-visible { outline: 2px solid var(--color-accent-primary); 
 .todo-add__extra .tag-color-picker { flex: 1 1 100%; flex-wrap: wrap; }
 .todo-add__tag { flex: 1 1 140px; min-width: 120px; }
 .todo-add-form:focus-within .todo-add__extra { max-height: 110px; }
+
+/* ─── Timer: how you are told that the time is up ─── */
+.pom-alert { display: grid; gap: 10px; margin-top: 14px; padding: 14px; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-bg-surface); }
+.pom-alert__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; white-space: nowrap; font: 600 12.5px var(--font-body); color: var(--color-text-secondary); }
+.pom-alert .pom-alert__select { flex: none; width: 158px; height: 36px; padding: 0 6px 0 10px; font-size: 13px; }
+.pom-alert__try { justify-self: end; }

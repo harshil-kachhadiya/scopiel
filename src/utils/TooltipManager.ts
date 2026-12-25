@@ -56,7 +56,7 @@ class TooltipManager {
     this.el.setAttribute('role', 'tooltip')
     this.el.setAttribute('aria-hidden', 'true')
     // Trailing "[X]" becomes a keycap
-    const m = text.match(/^(.*?)\s*\[([^\]]+)\]\s*$/)
+    const m = text.match(/^(.*?)\s+\[(.+)\]\s*$/)
     const textEl = document.createElement('span')
     textEl.className = 'scopiel-tooltip__text'
     textEl.append(document.createTextNode(m ? m[1] : text))

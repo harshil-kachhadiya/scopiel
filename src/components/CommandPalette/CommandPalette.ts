@@ -4,7 +4,7 @@ import Fuse from 'fuse.js'
 import { wallpaperModule, PRESETS } from '@/modules/wallpaper'
 import { themeEngine } from '@/modules/themeEngine'
 import { bookmarksModule } from '@/modules/bookmarks'
-import { customEngines } from '@/modules/customEngines'
+import { customEngines, CHROME_ENGINE } from '@/modules/customEngines'
 import { pomodoroModule } from '@/modules/pomodoro'
 import { authModule } from '@/modules/auth'
 import { storageManager } from '@/utils/StorageManager'
@@ -37,7 +37,8 @@ export interface Command {
 const KEY_LINKS  = 'scopiel_quick_links'
 const KEY_ENGINE = 'scopiel_search_engine'
 const KEY_RECENT = 'scopiel_palette_recent'
-const MAX_RESULTS = 40
+const MAX_RESULTS = 24
+const MAX_WALLPAPERS = 8
 
 let instance: CommandPalette | null = null
 
@@ -93,6 +94,10 @@ class CommandPalette {
     }
 
     // Search engines
+    cmds.push({
+      id: `en-${CHROME_ENGINE.id}`, title: 'Search with your Chrome search engine', group: 'Search engine', node: Globe, keywords: 'switch engine change default',
+      run: () => { window.dispatchEvent(new CustomEvent('scopiel:set-engine', { detail: CHROME_ENGINE.id })) },
+    })
     for (const e of customEngines.listLocal()) {
       cmds.push({
         id: `en-${e.id}`, title: `Search with ${e.name}`, group: 'Search engine', site: e.searchUrl, keywords: 'switch engine change default',
@@ -143,7 +148,10 @@ class CommandPalette {
       id: 'web', title: `Search the web for “${q}”`, group: 'Search', node: Search,
       run: () => { window.dispatchEvent(new CustomEvent('scopiel:search', { detail: q })) },
     }
-    return [...hits, ...marks, web].slice(0, MAX_RESULTS)
+    // "wallpaper" matches every one of them: a few are enough, so the rest of the list stays in reach
+    let papers = 0
+    const shown = hits.filter(c => !c.id.startsWith('wp-') || c.id === 'wp-more' || ++papers <= MAX_WALLPAPERS)
+    return [...shown.slice(0, MAX_RESULTS), ...marks, web]
   }
 
   // ─── UI ──────────────────────────────────────────────────────────────────────
@@ -248,7 +256,7 @@ class CommandPalette {
     let html = '', last = ''
     this.shown.forEach((c, i) => {
       if (c.group !== last) { html += `<div class="cmdk__group" role="presentation">${escapeHtml(c.group)}</div>`; last = c.group }
-      const ico = c.site ? `<span class="cmdk__ico cmdk__ico--site">${faviconImg(c.site, c.title, 'cmdk__fav', 64)}</span>` : `<span class="cmdk__ico">${icon(c.node ?? Bookmark, 17)}</span>`
+      const ico = c.site ? `<span class="cmdk__ico cmdk__ico--site">${faviconImg(c.site, c.title, 'cmdk__fav', 64, c.group === 'Bookmarks')}</span>` : `<span class="cmdk__ico">${icon(c.node ?? Bookmark, 17)}</span>`
       html += `<div class="cmdk__row" id="cmdk-r${i}" role="option" aria-selected="false" data-i="${i}">${ico}<span class="cmdk__title">${escapeHtml(c.title)}</span>${c.hint ? `<kbd class="cmdk__hint">${escapeHtml(c.hint)}</kbd>` : ''}</div>`
     })
     list.innerHTML = html

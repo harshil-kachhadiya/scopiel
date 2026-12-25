@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { account } from '@/modules/account'
 import { storageManager } from '@/utils/StorageManager'
 import { logger } from '@/utils/Logger'
 
@@ -20,26 +21,37 @@ export interface Access {
   priceMonthlyInr: number
   priceAnnualInr:  number
   checkedAt:       number
+  renewal:         'on' | 'failing' | null     // Razorpay charges again by itself; failing: the last try did not go through
+  renewsAt:        string | null
+  renewalOffered:  boolean                     // the admin allows automatic renewal
+  paying:          boolean                     // a payment was started, or an automatic one is due: worth asking Razorpay
+  skew:            number          // how far this computer's clock is behind the server's, in ms: a wrong clock must not end a paid plan
 }
 
 const KEY = 'scopiel_access'
-const EMPTY: Access = { status: 'unknown', endsAt: null, plan: null, noticeDays: 5, priceMonthlyInr: 449, priceAnnualInr: 1799, checkedAt: 0 }
+const EMPTY: Access = { status: 'unknown', endsAt: null, plan: null, noticeDays: 5, priceMonthlyInr: 449, priceAnnualInr: 1799, checkedAt: 0,
+  renewal: null, renewsAt: null, renewalOffered: false, paying: false, skew: 0 }
 
 class AccessModule {
-  private cur: Access = storageManager.get<Access>(KEY) ?? EMPTY
+  private cur: Access = { ...EMPTY, ...storageManager.get<Access>(KEY) }
+
+  private now(): number { return Date.now() + this.cur.skew }
 
   /** The latest known answer, with the end date re-checked against today. */
   get(): Access {
     const a = this.cur
-    if ((a.status === 'trial' || a.status === 'paid') && a.endsAt && new Date(a.endsAt).getTime() <= Date.now()) return { ...a, status: 'expired' }
+    if ((a.status === 'trial' || a.status === 'paid') && a.endsAt && new Date(a.endsAt).getTime() <= this.now()) return { ...a, status: 'expired' }
     return a
   }
+
+  /** Changes when the plan or its end changes. */
+  key(): string { const a = this.get(); return `${a.status}|${a.endsAt}` }
 
   /** Whole days left (rounded up), or null when there is no end (lifetime). */
   daysLeft(): number | null {
     const a = this.get()
     if (!a.endsAt) return null
-    return Math.max(0, Math.ceil((new Date(a.endsAt).getTime() - Date.now()) / 86_400_000))
+    return Math.max(0, Math.ceil((new Date(a.endsAt).getTime() - this.now()) / 86_400_000))
   }
 
   /** May the person use the app? Unknown (never checked / server unreachable) counts as yes: an outage must not lock people out. */
@@ -48,11 +60,17 @@ class AccessModule {
     return s === 'lifetime' || s === 'paid' || s === 'trial' || s === 'unknown'
   }
 
-  async refresh(): Promise<Access> {
+  /** Asks the database again. `now`: also when the last answer is only seconds old (after a payment). */
+  async refresh(now = false): Promise<Access> {
     try {
-      const { data, error } = await (supabase as any).rpc('get_access')
-      if (error) throw error
-      const d = (data ?? {}) as Record<string, unknown>
+      const state = await account.load(now ? 0 : undefined)
+      let d = state?.access
+      if (!d && account.old) {
+        const { data, error } = await (supabase as any).rpc('get_access')
+        if (error) throw error
+        d = (data ?? {}) as Record<string, unknown>
+      }
+      if (!d) return this.get()                       // offline: the last known answer
       const next: Access = {
         status: (d.status as AccessStatus) ?? 'unknown',
         endsAt: (d.ends_at as string | null) ?? null,
@@ -60,7 +78,12 @@ class AccessModule {
         noticeDays: Number(d.notice_days ?? EMPTY.noticeDays),
         priceMonthlyInr: Number(d.price_monthly_inr ?? EMPTY.priceMonthlyInr),
         priceAnnualInr: Number(d.price_annual_inr ?? EMPTY.priceAnnualInr),
+        renewal: (d.renewal as Access['renewal']) ?? null,
+        renewsAt: (d.renews_at as string | null) ?? null,
+        renewalOffered: d.renewal_offered === true,
+        paying: d.paying === true,
         checkedAt: Date.now(),
+        skew: state ? Date.parse(state.now) - state.at : 0,
       }
       this.cur = next
       storageManager.set(KEY, next)

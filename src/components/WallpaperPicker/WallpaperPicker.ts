@@ -250,12 +250,18 @@ export class WallpaperPicker {
       tile.querySelector('.wpx__eye')?.addEventListener('click', (e) => { e.stopPropagation(); this.openPreview(id) })
       tile.querySelector('.wpx__del')?.addEventListener('click', async (e) => {
         e.stopPropagation()
-        await userWallpapers.remove(id)
+        const own = this.library.find(w => w.id === id)
+        const bringBack = await userWallpapers.remove(id)
         savedWallpapers.remove(id)
-        if (wallpaperModule.getCurrent().id === id) { await wallpaperModule.setPreset(PRESETS[0]); themeEngine.applyForWallpaper(PRESETS[0]) }
-        await this.refreshLibrary()
-        this.syncControls(); this.renderGrid()
-        toastManager.info('Wallpaper deleted')
+        const inUse = wallpaperModule.getCurrent().id === id
+        if (inUse) { await wallpaperModule.setPreset(PRESETS[0]); themeEngine.applyForWallpaper(PRESETS[0]) }
+        const redraw = async () => { await this.refreshLibrary(); if (this.panel.isConnected) { this.syncControls(); this.renderGrid() } }
+        await redraw()
+        toastManager.undo(own ? `“${own.name}” deleted.` : 'Wallpaper deleted.', async () => {
+          await bringBack()
+          if (inUse && own) { wallpaperModule.applyEntry(own); themeEngine.applyForWallpaper(own) }
+          await redraw()
+        })
       })
     })
     grid.querySelector('#wpx-empty-upload')?.addEventListener('click', () => {

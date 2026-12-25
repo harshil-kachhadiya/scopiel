@@ -153,6 +153,7 @@ class WallpaperModule {
 
   private fadeTimer: ReturnType<typeof setTimeout> | null = null
   private fadeToken = 0
+  private chosen = false
 
   /**
    * Fade the new wallpaper in on top of the old one.
@@ -160,6 +161,7 @@ class WallpaperModule {
    * layer is retired on a timer (a `transitionend` listener never fires for it).
    */
   private crossfade(entry: WallpaperEntry): void {
+    this.chosen = true
     this.current = entry
     rememberBoot(entry)
     const my  = ++this.fadeToken
@@ -201,6 +203,7 @@ class WallpaperModule {
 
   private async loadUserFromIDB(id: string): Promise<void> {
     const entry = await userWallpapers.get(id)
+    if (this.chosen) return                       // another one was picked while this was being read
     if (entry) { this.applyDirect(entry); themeApplyHook?.(entry); return }
     this.applyDirect(PRESETS[0])
   }
@@ -233,23 +236,6 @@ class WallpaperModule {
   async removeCustom(): Promise<void> {
     try { await storageManager.idbDelete(IDB_STORE, 'custom') } catch { /* nothing stored */ }
     if (this.current.id === 'custom') await this.setPreset(PRESETS[0])
-  }
-
-  private async loadCustomFromIDB(): Promise<void> {
-    try {
-      const stored = await storageManager.idbGet<{ id: string; dataUrl: string }>(IDB_STORE, 'custom')
-      if (stored?.dataUrl) {
-        const entry: WallpaperEntry = {
-          id: 'custom', name: 'Custom',
-          background: `url("${stored.dataUrl}") center/cover no-repeat`, thumb: stored.dataUrl,
-          palette: { primary:'#7c6eff', secondary:'#a78bfa', glow:'rgba(124,110,255,0.25)', isDark:true },
-          type: 'custom', theme: 'dark', category: 'gradient',
-        }
-        this.applyDirect(entry)
-        return
-      }
-    } catch { /* fall through */ }
-    this.applyDirect(PRESETS[0])
   }
 
   private readFile(file: File): Promise<string> {

@@ -8,10 +8,11 @@ const URL_RE = /\bhttps?:\/\/[^\s<>"']+/gi
 const TRAILING = /[.,;:!?)\]}'"]+$/
 const SAFE_PROTOCOL = /^(https?:|mailto:)/i
 
+/** Text in links and code stays as it is. */
 function textNodesOutsideLinks(root: HTMLElement): Text[] {
   const out: Text[] = []
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode: (n) => (n.parentElement?.closest('a') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    acceptNode: (n) => (n.parentElement?.closest('a, pre, code') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
   })
   for (let n = walker.nextNode(); n; n = walker.nextNode()) out.push(n as Text)
   return out

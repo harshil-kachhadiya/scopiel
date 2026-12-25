@@ -63,7 +63,7 @@ class StylePanel {
   private onOutside = (e: MouseEvent) => {
     const t = e.target as Node
     if (this.el.contains(t) || this.anchor.contains(t)) return
-    if ((t as HTMLElement).closest?.('.wpx-preview, .modal-overlay')) return   // the big library is its own layer
+    if ((t as HTMLElement).closest?.('.wpx-preview, .modal-overlay, .toast-container')) return   // the big library is its own layer
     this.close()
   }
   private onKey = (e: KeyboardEvent) => {
@@ -163,12 +163,22 @@ class StylePanel {
       b.addEventListener('click', async (e) => {
         e.stopPropagation()
         const id = b.dataset.del!
-        if (this.uploads.some(u => u.id === id)) {
-          await userWallpapers.remove(id)
+        const own = this.uploads.find(u => u.id === id)
+        if (own) {
+          const bringBack = await userWallpapers.remove(id)
           this.uploads = await userWallpapers.list()
-          if (wallpaperModule.getCurrent().id === id) { await wallpaperModule.setPreset(PRESETS[0]); themeEngine.applyForWallpaper(PRESETS[0]) }
-        } else savedWallpapers.remove(id)
-        toastManager.info('Removed from your wallpapers')
+          const inUse = wallpaperModule.getCurrent().id === id
+          if (inUse) { await wallpaperModule.setPreset(PRESETS[0]); themeEngine.applyForWallpaper(PRESETS[0]) }
+          toastManager.undo(`“${own.name}” deleted.`, async () => {
+            await bringBack()
+            if (inUse) { wallpaperModule.applyEntry(own); themeEngine.applyForWallpaper(own) }
+            this.uploads = await userWallpapers.list()
+            if (this.el.isConnected) this.render()
+          })
+        } else {
+          savedWallpapers.remove(id)
+          toastManager.undo('Removed from your wallpapers.', () => { savedWallpapers.add(id); if (this.el.isConnected) this.render() })
+        }
         this.render()
       })
     })
@@ -181,10 +191,10 @@ class StylePanel {
       const input = e.target as HTMLInputElement
       const files = [...(input.files ?? [])]
       input.value = ''
-      let last: WallpaperEntry | null = null
+      let last: WallpaperEntry | null = null, added = 0
       for (const file of files) {
         if (file.size > 10 * 1024 * 1024) { toastManager.warning(`${file.name} is over 10MB — skipped.`); continue }
-        try { last = await userWallpapers.add(file, 'art') }
+        try { last = await userWallpapers.add(file, 'art'); added++ }
         catch (err) { toastManager.error(err instanceof Error ? err.message : 'Could not add that image.') }
       }
       if (!last) return
@@ -192,7 +202,7 @@ class StylePanel {
       this.variant = last.theme
       wallpaperModule.applyEntry(last)
       themeEngine.applyForWallpaper(last)
-      toastManager.success(files.length > 1 ? `${files.length} wallpapers added.` : 'Wallpaper updated.')
+      toastManager.success(files.length > 1 ? `${added} wallpaper${added === 1 ? '' : 's'} added.` : 'Wallpaper added.')
       this.render()
     })
 

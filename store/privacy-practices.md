@@ -14,17 +14,17 @@ Note: **bookmarks**, **history** and **topSites** are *optional* permissions (`o
 
 **bookmarks** (optional)
 ```
-Optional: requested only when the user clicks Allow. Used to show the user's existing Chrome bookmarks on the new tab and in search/command palette (chrome.bookmarks.getTree), and to add or remove a bookmark only when the user explicitly saves or deletes a shortcut inside SCOPIEL (chrome.bookmarks.create / remove). Bookmarks are processed locally and never sent to our servers.
+Optional: requested only when the user clicks Allow. Used to show the user's existing Chrome bookmarks on the new tab and in search/command palette (chrome.bookmarks.getTree). SCOPIEL never adds, changes or removes a bookmark. Bookmarks are processed locally and never sent to our servers.
 ```
 
 **history** (optional)
 ```
-Optional: requested only when the user clicks Allow. Used to power the in-page History panel, the "recent sites" list of the Ctrl-hover launchpad, and shortcut suggestions (chrome.history.search, read-only). Results are rendered locally to the user and are never uploaded, stored on a server, or shared.
+Optional: requested only when the user clicks Allow. Used to power the in-page History panel, the "recent sites" list of the Ctrl-hover launchpad, and to fill in the name when the user adds a shortcut to a page they have visited (chrome.history.search, read-only). Results are rendered locally to the user and are never uploaded, stored on a server, or shared.
 ```
 
 **topSites** (optional)
 ```
-Optional: requested only together with history, when the user clicks Allow. Used to show the user's most visited sites as quick-link suggestions and in the Ctrl-hover launchpad (chrome.topSites.get). Read-only, processed locally, never transmitted.
+Optional: requested only together with history, when the user clicks Allow. Used to put the user's most visited bookmarks first when they search their bookmarks (chrome.topSites.get). Read-only, processed locally, never transmitted.
 ```
 
 **favicon**
@@ -37,6 +37,16 @@ Used to show each shortcut, bookmark and history entry with the same site icon C
 Stores the user's settings, theme, wallpaper choice, pinned notes and installation info locally (chrome.storage.local). Required for the extension to remember preferences between sessions.
 ```
 
+**search**
+```
+The search box on the new tab searches with the search engine the user has chosen in Chrome (chrome.search.query). SCOPIEL does not change or replace the user's default search engine.
+```
+
+**offscreen**
+```
+Plays the short sound that tells the user their Pomodoro focus session or break is over (chrome.offscreen, reason AUDIO_PLAYBACK). A service worker cannot play sound itself. The page contains nothing else and closes itself as soon as the sound ends. The user can choose the sound or switch it off.
+```
+
 **alarms**
 ```
 Schedules the end of a Pomodoro focus or break session (chrome.alarms) so the timer finishes correctly even when the new tab page is closed.
@@ -44,7 +54,7 @@ Schedules the end of a Pomodoro focus or break session (chrome.alarms) so the ti
 
 **notifications**
 ```
-Shows a single desktop notification when a Pomodoro focus session or break ends (chrome.notifications.create), so the user knows when to take a break or return to work. No other notifications are sent.
+Shows a single desktop notification when a Pomodoro focus session or break ends (chrome.notifications.create), so the user knows when to take a break or return to work. The user can switch it off in the timer. No other notifications are sent.
 ```
 
 **identity**
@@ -69,16 +79,6 @@ Fetches current weather for the weather widget, using coordinates only after the
 Converts the user's coordinates to a city name for the weather widget (reverse geocoding), only after the user presses "Enable location".
 ```
 
-**https://suggestqueries.google.com/***
-```
-Fetches search suggestions as the user types in the new-tab search box when Google is the selected search engine.
-```
-
-**https://duckduckgo.com/ac/***
-```
-Fetches search suggestions as the user types in the new-tab search box when DuckDuckGo is the selected search engine.
-```
-
 ## Remote code
 
 **Are you using remote code?** → **No, I am not using remote code.**
@@ -92,15 +92,15 @@ Tick **only** these categories under "What user data do you plan to collect from
 
 | Category | Tick? | Why |
 |---|---|---|
-| Personally identifiable information | **Yes** | Email, name and picture from the optional Google sign-in |
+| Personally identifiable information | **Yes** | Email address, and name and picture when the user signs in with Google |
 | Health information | No | |
-| Financial and payment information | **Yes** | Subscription status and a Razorpay payment reference, plan and amount for each payment. Card, bank and UPI details are entered on Razorpay's page and never reach us |
-| Authentication information | **Yes** | Session tokens for the optional account |
+| Financial and payment information | **Yes** | Subscription status, a Razorpay payment reference, plan and amount for each payment, and the Razorpay subscription reference if the user chooses automatic renewal. Card, bank and UPI details are entered on Razorpay's page and never reach us |
+| Authentication information | **Yes** | Session tokens for the account |
 | Personal communications | No | |
 | Location | **Yes** | Optional coordinates for weather, only on user action |
 | Web history | **Yes** | Reads history, top sites and bookmarks locally (declared conservatively; not transmitted) |
 | User activity | No | No analytics, no click or keystroke tracking |
-| Website content | **Yes** | Notes, tasks and shortcuts synced to the account when signed in; text typed in the search box goes to the chosen engine's suggestion service |
+| Website content | **Yes** | Notes, tasks and shortcuts synced to the account. Text typed in the search box is not collected: it goes only to the search engine, when the user searches |
 
 ## Certifications — tick all three
 

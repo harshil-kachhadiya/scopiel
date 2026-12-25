@@ -13,7 +13,7 @@ export interface SubStatus {
 
 class SubscriptionModule {
   async check(forceRefresh = false): Promise<SubStatus> {
-    if (forceRefresh || !accessModule.get().checkedAt) await accessModule.refresh()
+    if (forceRefresh || !accessModule.get().checkedAt) await accessModule.refresh(forceRefresh)
     const a = accessModule.get()
     const trial = a.status === 'trial'
     return {
@@ -24,10 +24,6 @@ class SubscriptionModule {
       daysLeft: accessModule.daysLeft(),
     }
   }
-
-  getCached(): SubStatus | null { return null }
-
-  invalidate(): void { /* the answer is re-read from the database on the next check */ }
 }
 
 export const subscriptionModule = new SubscriptionModule()
