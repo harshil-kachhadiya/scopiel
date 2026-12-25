@@ -373,12 +373,13 @@ export class App {
       const now  = new Date()
       const h    = now.getHours()
       const m    = String(now.getMinutes()).padStart(2, '0')
-      const ampm = h < 12 ? 'AM' : 'PM'
-      const h12  = (h % 12 || 12)
+      const { clock24, clockAmPm } = userPrefs.get()
+      const hour = clock24 ? String(h).padStart(2, '0') : h % 12 || 12
+      const ampm = clock24 || !clockAmPm ? '' : ` <span class="focus-clock__ampm">${h < 12 ? 'AM' : 'PM'}</span>`
       const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
       const mons = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
       clockEl.innerHTML = `
-        <div class="focus-clock__time">${h12}:${m} <span class="focus-clock__ampm">${ampm}</span></div>
+        <div class="focus-clock__time">${hour}:${m}${ampm}</div>
         <div class="focus-clock__date">${days[now.getDay()]}, ${now.getDate()} ${mons[now.getMonth()]}</div>
       `
     }
@@ -522,7 +523,6 @@ export class App {
     let overlayAtPress = false
     document.addEventListener('mousedown', () => { overlayAtPress = !!document.querySelector(OVERLAY_SELECTOR) }, true)
     document.addEventListener('click', (e) => {
-      const target = e.target as HTMLElement
       // Panels re-render on click (Pause, Add task…), detaching the clicked node before this
       // handler runs. The event path is captured at dispatch, so it still includes the panel.
       const path = e.composedPath()
@@ -561,9 +561,8 @@ export class App {
       // ── Edge zones — left 20% opens notes, right 20% opens tasks ──────────
       // Only trigger when clicking on background (not on any interactive element)
       // An overlay that closed on this very click counts too: it was open when the button went down.
-      const isInteractive = overlayAtPress || !!target.closest(INTERACTIVE_SELECTOR) || !!document.querySelector(OVERLAY_SELECTOR)
-      const inPanel = path.some(n => n instanceof Element && n.matches('.drawer, .history-panel'))
-      if (!isInteractive && !inPanel && userPrefs.get().edgeZones) {
+      const isInteractive = overlayAtPress || path.some(n => n instanceof Element && n.matches(INTERACTIVE_SELECTOR)) || !!document.querySelector(OVERLAY_SELECTOR)
+      if (!isInteractive && userPrefs.get().edgeZones) {
         const xRatio = e.clientX / window.innerWidth
         const yRatio = e.clientY / window.innerHeight
 

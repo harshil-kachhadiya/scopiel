@@ -58,7 +58,7 @@ class ClockModule {
       hours:   String(use24h ? h24 : h12).padStart(2, '0'),
       minutes: String(mm).padStart(2, '0'),
       seconds: String(ss).padStart(2, '0'),
-      ampm:    use24h ? null : (h24 < 12 ? 'AM' : 'PM'),
+      ampm:    use24h || !prefs.clockAmPm ? null : (h24 < 12 ? 'AM' : 'PM'),
       date:    `${DAYS[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]}`,
       greeting: this.greeting(h24),
       name:    firstName,

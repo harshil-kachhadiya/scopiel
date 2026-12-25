@@ -80,9 +80,20 @@ class PomodoroModule {
 
   /** Another tab started, stopped or finished the timer. */
   private follow(): void {
+    const before = this.state
     this.state = { ...IDLE, ...storageManager.get<Partial<PomodoroState>>(KEY_STATE) }
     if (this.state.status === 'running') this.startTimer(); else this.stopTimer()
+    if (before.status === 'running' && this.state.status === 'idle' && this.state.session !== before.session) this.tell(before)
     this.notify()
+  }
+
+  /** Says in the tab you look at that a session ran out, also when a hidden tab was the one that counted it. */
+  private tell({ session, endsAt }: PomodoroState): void {
+    const ago = Date.now() - (endsAt ?? 0)
+    if (document.hidden || ago < 0 || ago > 60_000) return          // skipped before the end, or long ago
+    const work = session === 'work'
+    toastManager.show(work ? 'Focus session done. Time for a break.' : 'Your break is over.', 'success', {
+      duration: 15_000, action: { label: work ? 'Start the break' : 'Start to focus', onClick: () => this.start() } })
   }
 
   getState():    PomodoroState    { return { ...this.state } }
@@ -195,17 +206,13 @@ class PomodoroModule {
     this.stopTimer()
     const stored = storageManager.get<PomodoroState>(KEY_STATE)
     if (stored && (stored.status !== 'running' || stored.endsAt !== this.state.endsAt)) { this.follow(); return }      // another tab was first: it counts once
-    const completed = this.state.session
+    const ended = this.state, completed = ended.session
     const session = this.nextSession(true)
     if (completed === 'work') this.logSession()
     this.state = { ...this.state, session, workCount: this.state.workCount + (completed === 'work' ? 1 : 0) }
-    const justNow = Date.now() - (this.state.endsAt ?? 0) < 60_000
     this.state = { ...this.state, status: 'idle', endsAt: null, pausedLeft: null }
     this.persist()
-    if (justNow && !document.hidden) {
-      toastManager.show(completed === 'work' ? 'Focus session done. Time for a break.' : 'Your break is over.', 'success', {
-        duration: 15_000, action: { label: completed === 'work' ? 'Start the break' : 'Start to focus', onClick: () => this.start() } })
-    }
+    this.tell(ended)
     eventBus.emit('pomodoro:session-complete', { type: completed })
     this.notify()
     logger.info('Pomodoro', `Session complete: ${completed}`)

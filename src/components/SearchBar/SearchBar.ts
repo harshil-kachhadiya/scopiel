@@ -145,8 +145,7 @@ export class SearchBar {
 
   mount(target: HTMLElement): void {
     target.appendChild(this.wrap)
-    // Immediate focus — behaves like Chrome's address bar on new tab
-    requestAnimationFrame(() => this.getInput()?.focus())
+    // Not focused on opening: the letter shortcuts (N, T, R...) would be typed into the box. Typing anything else starts a search, see globalKeyHandler.
   }
 
   getElement(): HTMLElement { return this.wrap }
@@ -697,6 +696,11 @@ export class SearchBar {
     const { searchUrl } = this.engine
     // An engine picked from the quick menus searches in THIS tab. Otherwise the "open in new tab" setting decides (Ctrl+Enter always opens a new tab).
     const inNewTab = newTab ?? (this.fastPicked ? false : this.openNew)
+    // Loaded from a folder and rebuilt: the page is new, but Chrome still runs the extension without the "search" permission
+    if (!searchUrl && !chrome.search) {
+      toastManager.warning('SCOPIEL was updated. Press reload on it in chrome://extensions, then search again.')
+      return
+    }
     // Clear the box first, so it is empty in this tab after the search opens (and when the user comes Back)
     const input = this.getInput()
     if (input) { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })) }
@@ -706,7 +710,12 @@ export class SearchBar {
       if (inNewTab) window.open(url, '_blank'); else window.location.href = url
     } else {
       chrome.search.query({ text: query, disposition: inNewTab ? 'NEW_TAB' : 'CURRENT_TAB' })
-        .catch(err => { logger.error('Search', 'Chrome could not search', err); toastManager.error('Chrome could not open the search. Please try again.') })
+        .catch(err => {
+          logger.error('Search', 'Chrome could not search', err)
+          toastManager.error('Chrome could not open the search. Please try again.')
+          const box = this.getInput()
+          if (box && !box.value) { box.value = query; box.dispatchEvent(new Event('input', { bubbles: true })) }      // nothing opened: give the text back
+        })
     }
   }
 

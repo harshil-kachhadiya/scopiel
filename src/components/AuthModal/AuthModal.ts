@@ -329,7 +329,7 @@ export class AuthModal {
       })
 
       getToken = () => cells.map(c => c.value).join('')
-      requestAnimationFrame(() => cells[0].focus())
+      requestAnimationFrame(() => { if (!cells.includes(document.activeElement as HTMLInputElement)) cells[0].focus() })      // on a slow computer typing may have begun
     }
 
     let verifying = false

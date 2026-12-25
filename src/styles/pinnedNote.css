@@ -53,8 +53,8 @@
   backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%);
   box-shadow: 0 18px 40px -16px rgba(var(--wp-shadow-rgb), .85), inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(255,255,255,.08);
 }
-.pin--glass .pinned-card::after, .pin--glass .pf-card::after { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--bg, var(--color-accent-primary)); box-shadow: 0 0 12px var(--bg, var(--color-accent-primary)); opacity: .9; }
-.pin--glass .pinned-card__head svg { color: var(--bg); filter: drop-shadow(0 0 6px var(--bg)); }
+.pin--glass .pinned-card::after, .pin--glass .pf-card::after { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--edge); box-shadow: 0 0 12px var(--edge); opacity: .9; }
+.pin--glass .pinned-card__head svg { color: var(--edge); filter: drop-shadow(0 0 6px var(--edge)); }
 .pin--glass .pinned-card__body { opacity: .8; }
 .pin--glass .pinned-card__off, .pin--glass .pf-card__off { background: rgba(255,255,255,.2); color: var(--color-text-primary); }
 .pin--glass .pf-card__body { color: var(--color-text-secondary); }

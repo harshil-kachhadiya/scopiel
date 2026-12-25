@@ -129,8 +129,9 @@ class SettingsPanel {
     const appearance =
       this.row({ title: 'Interface size', desc: 'How large everything looks. Medium (90%) is the default. Compact fits more on screen; Large is the classic size.',
         control: this.seg('uiScale', p.uiScale, [['0.8', 'Compact'], ['0.9', 'Medium'], ['1', 'Large']] as Array<[UiScale, string]>, 'Interface size') }) +
-      this.row({ title: 'Clock format', desc: 'Show the time as 12-hour (3:45 PM) or 24-hour (15:45).',
+      this.row({ title: 'Clock format', desc: 'Show the time as 12-hour (3:45) or 24-hour (15:45).',
         control: this.seg('clock24', p.clock24 ? '24' : '12', [['12', '12-hour'], ['24', '24-hour']], 'Clock format') }) +
+      (p.clock24 ? '' : this.row({ title: 'Show AM / PM', desc: 'Adds AM or PM beside the 12-hour clock.', control: this.toggle('clockAmPm', p.clockAmPm, 'Show AM / PM') })) +
       this.row({ title: 'Wallpaper of the day', desc: 'A new wallpaper each day, chosen for you. Your own pick stays until tomorrow.',
         control: this.toggle('dailyWallpaper', p.dailyWallpaper, 'Wallpaper of the day') }) +
       (p.dailyWallpaper ? this.row({ id: 'pool', title: 'Choose from', desc: 'Which kind of wallpaper the daily pick uses.',

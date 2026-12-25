@@ -20,6 +20,7 @@ export interface Prefs {
   defaultEngineId:string            // the engine to go back to ('' = the one chosen in Chrome)
   uiScale:        UiScale           // interface size: 0.8 compact, 0.9 medium (default), 1 large
   clock24:        boolean       // 24-hour clock
+  clockAmPm:      boolean       // show AM or PM beside the 12-hour clock
   showName:       boolean       // show a name in the greeting
   greetingName:   string        // '' = use the account's first name
   edgeZones:      boolean       // click the page edges to open Notes / Tasks / Timer / History
@@ -47,6 +48,7 @@ const DEFAULTS: Omit<Prefs, 'engineMenu'> = {
   engineResets: true,
   defaultEngineId: '',
   clock24: false,
+  clockAmPm: false,
   showName: true,
   greetingName: '',
   edgeZones: true,
