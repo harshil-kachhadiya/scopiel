@@ -16,7 +16,7 @@ Run these four in the Supabase SQL editor, in this order:
 | `09_rate_limits.sql` | Counts tries of the access code | Yes |
 | `10_notes_sync_renewal.sql` | Markdown notes, light sync, safe payments, automatic renewal, closed rights | Yes |
 
-An existing SCOPIEL database only needs the ones it has not had yet: 10 for version 1.74.
+An existing SCOPIEL database only needs the ones it has not had yet: 10 for version 1.75.
 
 ## Old schema (kept for reference, no longer needed)
 

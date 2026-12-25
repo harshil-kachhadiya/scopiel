@@ -11,7 +11,7 @@ store/
     promo-small-440x280.png      small promo tile
     promo-marquee-1400x560.png   marquee promo tile
     screenshots/01…05 (1280×800)
-  scopiel-1.74.0.zip     ← the package to upload (built from dist/, not committed)
+  scopiel-1.75.0.zip     ← the package to upload (built from dist/, not committed)
 website/                 ← static site for scopiel.extention.in
   index.html  privacy.html  terms.html  refund.html  support.html  style.css  assets/
 ```
@@ -39,7 +39,7 @@ The site is plain static files, so any host works (Cloudflare Pages, Netlify, Gi
 npm run build
 ```
 
-Then zip the **contents** of `dist/` (not the `dist` folder itself). `store/scopiel-1.74.0.zip` is already built from the current code; rebuild it after any change:
+Then zip the **contents** of `dist/` (not the `dist` folder itself). `store/scopiel-1.75.0.zip` is already built from the current code; rebuild it after any change:
 
 ```powershell
 Compress-Archive -Path dist/* -DestinationPath store/scopiel-<version>.zip -Force
@@ -81,4 +81,4 @@ These are the points most likely to cause a rejection or a policy question. I al
 ## 6. After approval
 
 * Add the store link to the website's "Add to Chrome" button and re-deploy.
-* Updates: bump the version, `npm run build`, zip, upload as a new package, resubmit. Updates that add permissions are re-reviewed and disable the extension for users until they approve, so avoid new permissions. Version 1.74 adds `search` and `offscreen` (Chrome shows no warning for either) and drops two website permissions; fill in their texts from `privacy-practices.md`.
+* Updates: bump the version, `npm run build`, zip, upload as a new package, resubmit. Updates that add permissions are re-reviewed and disable the extension for users until they approve, so avoid new permissions. Version 1.75 adds `search` and `offscreen` (Chrome shows no warning for either) and drops two website permissions; fill in their texts from `privacy-practices.md`.
