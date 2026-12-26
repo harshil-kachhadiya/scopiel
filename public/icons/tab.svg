@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- Tab icon only: the Startnook page and sun in one flat grey, like Chrome's own tab icons. The store and toolbar icon is icon.svg. -->
+  <style>
+    path { fill: #80868b }
+    @media (prefers-color-scheme: dark) { path { fill: #c7c7c7 } }
+  </style>
+  <path fill-rule="evenodd" d="M4.5 1H8v3.5A2.5 2.5 0 0 0 10.5 7H14v5.5A2.5 2.5 0 0 1 11.5 15h-7A2.5 2.5 0 0 1 2 12.5v-9A2.5 2.5 0 0 1 4.5 1zM5 12h6a3 3 0 0 0-6 0z"/>
+  <path d="M9.5 1.3L13.7 5.5H10.5a1 1 0 0 1-1-1z"/>
+</svg>
