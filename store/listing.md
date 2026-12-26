@@ -62,16 +62,16 @@ Google Chrome is a trademark of Google LLC. SCOPIEL is not made or endorsed by G
 | Small promo tile | 440×280 PNG | `promo-small-440x280.png` |
 | Marquee promo tile | 1400×560 PNG | `promo-marquee-1400x560.png` |
 
-Suggested screenshot captions:
-1. A beautiful new tab page with your shortcuts and notes
-2. Notes that pin to your home screen
-3. Command palette — everything with Ctrl+K
-4. A focus timer that tells you when to take a break
-5. Wallpapers that adapt the whole interface
+What each screenshot shows:
+1. Love every new tab (night and day look)
+2. Write it down before it’s gone (notes)
+3. Folders inside folders (shortcuts)
+4. Plan it. Time it. Done. (tasks and Pomodoro timer)
+5. One click. New mood. (wallpapers)
 
 ## Tips to avoid rejection
 
-* Screenshots must show the real product (they do — captured from the built extension).
+* Screenshots must show the real product (they do: every screen is captured from the built extension with sample data; only the headline and background are designed).
 * Do not mention other brands as endorsements, and do not put "best / #1" claims in the listing.
 * The description above only describes features that exist today.
 * Keep every keyword at five mentions or fewer in the description, and never list search terms: Google treats that as keyword spam.
