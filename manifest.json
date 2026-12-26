@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "SCOPIEL — Personal Command Center",
+  "name": "SCOPIEL: New Tab Page with Notes, Tasks & Wallpapers",
   "short_name": "SCOPIEL",
-  "version": "1.75.0",
-  "description": "Your new tab, reimagined: beautiful search, notes, tasks, a Pomodoro timer and shortcuts on wallpapers that adapt to you.",
+  "version": "1.76.1",
+  "description": "Custom new tab page: notes, to-do list, Pomodoro timer, speed dial shortcuts, weather and wallpapers in one beautiful dashboard.",
 
   "chrome_url_overrides": {
     "newtab": "src/newtab/index.html"

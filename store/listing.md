@@ -6,9 +6,9 @@ Dashboard → your item → **Store listing**.
 
 | Field | Value |
 |---|---|
-| Name (from manifest, max 75) | SCOPIEL — Personal Command Center |
-| Summary (from manifest `description`, max 132) | Your new tab, reimagined: beautiful search, notes, tasks, a Pomodoro timer and shortcuts on wallpapers that adapt to you. |
-| Category | Productivity |
+| Name (from manifest, max 75) | SCOPIEL: New Tab Page with Notes, Tasks & Wallpapers |
+| Summary (from manifest `description`, max 132) | Custom new tab page: notes, to-do list, Pomodoro timer, speed dial shortcuts, weather and wallpapers in one beautiful dashboard. |
+| Category | Functionality & UI ("Productivity" no longer exists; Google describes this one as extensions that improve the Chrome interface) |
 | Language | English |
 | Homepage URL | https://scopiel.extention.in |
 | Support URL | https://scopiel.extention.in/support.html |
@@ -20,35 +20,37 @@ Dashboard → your item → **Store listing**.
 ## Detailed description (paste as is)
 
 ```
-SCOPIEL turns your Chrome new tab into a calm, beautiful command center — fast to open, easy on the eyes, and built for everyday use.
+SCOPIEL turns every new tab into a beautiful home page: a big clock, fast search, your favourite sites, notes, a to-do list and a focus timer, on wallpapers you choose. If you are looking for a better Chrome UI, start with the page you open most.
 
 WHAT YOU GET
-• A big clock, a friendly greeting and a fast search bar over gorgeous wallpapers. The whole interface adapts to light or dark wallpapers automatically.
-• Notes in simple Markdown: type # for a heading, - for a list or [ ] for a checkbox and see the result at once. Tables, pictures, colours, folders, search and a word count. Save any note as an .md file, or drop .md files in.
-• Pin up to six notes to your home screen as colourful or transparent glass cards, in a fan or a folder layout.
-• Tasks and a Pomodoro focus timer, each in its own drawer. Choose how the timer tells you it's time for a break: a pop-up, a sound, or both.
-• Command palette (Ctrl+K): open any panel, switch search engines, change wallpapers, start a timer, search your bookmarks or the web.
-• Quick links with real site icons you can drag, group like phone folders and edit, custom search engines, and a Ctrl-hover launchpad showing your most visited and recently visited sites.
-• A wallpaper library plus your own uploads (kept on your device), optional daily wallpaper, weather, an optional age countdown under the clock, and a first-run tour.
-• Sync across devices with your account, plus backup and restore to a file (Settings → Data & backup).
-• Settings for clock format, greeting name, search-menu style, edge-click gestures, single-letter shortcuts and more — every gesture and shortcut can be switched off.
+• Home screen: clock, greeting, weather and a search bar that uses your own search engine. The interface turns light or dark to match the picture behind it.
+• Speed dial shortcuts: real site icons you can drag into place and group like phone folders, up to three folders deep.
+• Notes in simple Markdown: headings, checklists, tables, pictures and colours that look finished while you type. Sort them into folders, and let quick ones delete themselves after an hour (or any time you set).
+• Sticky cards: pin up to six notes to the home screen, colourful or like clear glass.
+• To-do list with subtasks, and a Pomodoro timer that tells you when to take a break, with a pop-up, a sound or both.
+• Command palette (Ctrl+K): open anything, switch search engines, find a bookmark or start a timer from the keyboard.
+• Wallpapers: a built-in library, your own photos, or a fresh picture every day.
+• Sync across your computers, plus backup to a file.
 
 PRIVATE BY DESIGN
-• Your notes, tasks and settings are stored on your device and synced to your account across your computers.
-• Bookmarks, history and top sites are optional: SCOPIEL asks only when you turn them on in Settings, reads them on your device only, and never uploads them.
 • No ads, no trackers, no analytics.
-• Location is used only if you press "Enable location", only for the weather.
+• Bookmarks, history and top sites are optional. SCOPIEL asks only when you turn them on, reads them on your device and never uploads them.
+• Location is used only if you press "Enable location", and only for the weather.
 
-ACCOUNT AND PRICING
-Signing in (Google or an email code) is required, so your free trial, plan and synced data stay with you.
-Try everything free for 30 days, no card needed. After that: $4.99 per month or $19.99 per year (taken in Indian rupees, currently ₹449 or ₹1,799, by UPI, card or netbanking through Razorpay). Pay once, or let it renew automatically; you can turn renewal off at any time in Settings.
+ACCOUNT AND PRICE
+You sign in with Google or an email code, so your trial, plan and synced data stay with you.
+Everything is free for 30 days, no card needed. After that: $4.99 per month or $19.99 per year (taken in Indian rupees, currently ₹449 or ₹1,799, by UPI, card or netbanking through Razorpay). Pay once, or let it renew automatically and turn that off at any time in Settings.
 
-SHORTCUTS TO TRY
-? — all shortcuts · Ctrl+K — command palette · Ctrl+, — settings · N / T / R / H — notes, tasks, timer, history (can be turned off in Settings) · / — search bookmarks
+GOOD TO KNOW
+• Press ? to see every keyboard shortcut. Each one can be switched off.
+• SCOPIEL changes the new tab page only. Your toolbar, tabs and themes stay as they are.
+• To go back to the normal new tab page, turn SCOPIEL off in chrome://extensions.
 
 Support: https://scopiel.extention.in/support.html
 Privacy Policy: https://scopiel.extention.in/privacy.html
 Terms: https://scopiel.extention.in/terms.html
+
+Google Chrome is a trademark of Google LLC. SCOPIEL is not made or endorsed by Google.
 ```
 
 ## Graphic assets (already generated in `store/assets/`)
@@ -61,7 +63,7 @@ Terms: https://scopiel.extention.in/terms.html
 | Marquee promo tile | 1400×560 PNG | `promo-marquee-1400x560.png` |
 
 Suggested screenshot captions:
-1. Your new tab, a personal command center
+1. A beautiful new tab page with your shortcuts and notes
 2. Notes that pin to your home screen
 3. Command palette — everything with Ctrl+K
 4. A focus timer that tells you when to take a break
@@ -72,3 +74,4 @@ Suggested screenshot captions:
 * Screenshots must show the real product (they do — captured from the built extension).
 * Do not mention other brands as endorsements, and do not put "best / #1" claims in the listing.
 * The description above only describes features that exist today.
+* Keep every keyword at five mentions or fewer in the description, and never list search terms: Google treats that as keyword spam.

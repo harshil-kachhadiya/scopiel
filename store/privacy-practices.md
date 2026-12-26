@@ -1,6 +1,6 @@
 # SCOPIEL — "Privacy practices" tab (copy & paste)
 
-Dashboard → your item → **Privacy practices**. Every answer below matches what the code does in v1.75.0.
+Dashboard → your item → **Privacy practices**. Every answer below matches what the code does in v1.76.1.
 
 ## Single purpose (max 1000 chars)
 

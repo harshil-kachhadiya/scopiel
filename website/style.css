@@ -36,3 +36,9 @@ table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.94rem}th,td{t
 footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--muted);font-size:14px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px 26px;justify-content:space-between}footer a{color:var(--muted);margin-right:18px}
 @media(max-width:600px){.card{padding:28px 22px;border-radius:18px}nav a{margin-left:14px}.hero{padding-top:56px}}
+.shot{display:block;width:100%;max-width:960px;height:auto;margin:44px auto 0;border-radius:20px;border:1px solid var(--line);box-shadow:0 40px 80px -40px rgba(20,18,60,.6)}
+.card .shot{margin:18px 0 22px}.card .btn{color:#fff}.card ol{padding-left:22px}
+h2.mid{margin:56px 0 0;text-align:center;font-size:1.8rem;letter-spacing:-.03em}h2.mid+.grid{padding-top:26px}#screenshots h2.mid{margin-top:8px}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:22px;padding:26px 0 0}.shots figure{margin:0}.shots img{display:block;width:100%;height:auto;border-radius:16px;border:1px solid var(--line)}.shots figcaption{margin-top:8px;color:var(--muted);font-size:.95rem;text-align:center}
+.faq{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:8px 40px;padding:22px 0 70px}.faq h3{margin:14px 0 2px;font-size:1.05rem}.faq p{margin:0;color:var(--muted)}
+@media(max-width:600px){.shot{border-radius:12px;margin-top:30px}}

@@ -12,7 +12,7 @@ store/
     promo-small-440x280.png      small promo tile
     promo-marquee-1400x560.png   marquee promo tile
     screenshots/01…05 (1280×800)
-  scopiel-1.75.0.zip     ← the package to upload (built from dist/, not committed)
+  scopiel-1.76.1.zip     ← the package to upload (built from dist/, not committed)
 website/                 ← static site for scopiel.extention.in
   index.html  privacy.html  terms.html  refund.html  support.html  style.css  assets/
 ```
@@ -40,7 +40,7 @@ The site is plain static files, so any host works (Cloudflare Pages, Netlify, Gi
 npm run build
 ```
 
-Then zip the **contents** of `dist/` (not the `dist` folder itself). `store/scopiel-1.75.0.zip` is already built from the current code; rebuild it after any change:
+Then zip the **contents** of `dist/` (not the `dist` folder itself). `store/scopiel-1.76.1.zip` is already built from the current code; rebuild it after any change:
 
 ```powershell
 Compress-Archive -Path dist/* -DestinationPath store/scopiel-<version>.zip -Force
@@ -81,5 +81,21 @@ These are the points most likely to cause a rejection or a policy question. I al
 
 ## 6. After approval
 
-* Add the store link to the website's "Add to Chrome" button and re-deploy.
+* Store item: https://chromewebstore.google.com/detail/oacblkmnpkpfkpnceieoajibabgookip (the website's "Add to Chrome" button points there).
 * Updates: bump the version, `npm run build`, zip, upload as a new package, resubmit. Updates that add permissions are re-reviewed and disable the extension for users until they approve, so avoid new permissions. Version 1.75 adds `search` and `offscreen` (Chrome shows no warning for either) and drops two website permissions; fill in their texts from `privacy-practices.md`.
+
+## Being found in search
+
+What people and search engines read, and where to change it:
+
+| Where | What | File |
+|---|---|---|
+| Chrome Web Store | Name (max 75) and summary (max 132) | `manifest.json` → `name`, `description`; needs a new version and upload |
+| Chrome Web Store | Detailed description, category | `store/listing.md`; paste into the dashboard |
+| Google | Page title and description | `<title>` and `<meta name="description">` in `website/*.html` |
+| Google | Guide for people who search "change new tab page" | `website/change-chrome-new-tab-page.html` |
+| Google | List of pages | `website/sitemap.xml`; add every new page and its date |
+
+Rules: name the main keyword once in the store name, use each keyword five times at most in the description, no lists of search terms, no competitor names, no "best" or "#1". Never pay for, trade or write your own reviews. Only add stars to the website's search data when real ratings are shown on the page.
+
+The store ranks by ratings, installs against uninstalls, and how well the name and description match ([Google](https://developer.chrome.com/docs/webstore/discovery)). On 26 December 2026 SCOPIEL (12 users, 2 ratings) was not in the first ten for "new tab page", "new tab", "new tab dashboard" or "new tab notes".
