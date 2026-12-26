@@ -80,6 +80,7 @@ export class UserAvatar {
       let badgeIcon: IconNode = Lock
       let badge = hadPlan(accessModule.get()) ? 'Plan ended' : 'Trial ended'
       let tier = 'free'
+      const allFree = accessModule.get().status === 'free'          // Premium is switched off: no plan to show
       if (sub.isAdmin)                                   { badgeIcon = Crown; badge = 'Admin';   tier = 'admin' }
       else if (sub.isPremium && !sub.isTrialActive) {
         const a = accessModule.get()
@@ -103,7 +104,7 @@ export class UserAvatar {
             <p class="ua-dropdown__email">${escapeHtml(user.email)}</p>
           </div>
         </div>
-        <span class="ua-dropdown__badge ua-dropdown__badge--${tier}">${icon(badgeIcon, 12)}${escapeHtml(badge)}</span>
+        ${allFree ? '' : `<span class="ua-dropdown__badge ua-dropdown__badge--${tier}">${icon(badgeIcon, 12)}${escapeHtml(badge)}</span>`}
         <div class="ua-dropdown__menu">
           ${(showUpgrade || showTrial) ? `
             <button class="ua-dropdown__item ua-dropdown__item--upgrade" id="ua-upgrade" role="menuitem">

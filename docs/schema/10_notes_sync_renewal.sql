@@ -2,6 +2,7 @@
 -- SCOPIEL 1.75 — Markdown notes, one small request per new tab, safe payments, automatic renewal.
 -- Run in the Supabase SQL editor AFTER 00, 08 and 09, and BEFORE people get version 1.75 of the extension.
 -- Safe to run again. If you ever run 08 again, run this one again after it (it replaces some of its functions).
+-- After this one, always run 11_premium_switch.sql.
 -- Nothing is deleted.
 -- ═══════════════════════════════════════════════════════════════════════════════
 

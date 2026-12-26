@@ -2,7 +2,7 @@
 -- SCOPIEL — admin settings, lifetime-free emails, free trial, payments and the Admin page's functions.
 -- Run in the Supabase SQL editor AFTER 00_fresh_start.sql. Safe to run again (it also upgrades the older
 -- "one wide row" admin_settings / app_settings into the key / value layout below).
--- !! Run 10_notes_sync_renewal.sql again after it: 10 replaces some of the functions below with safer ones. !!
+-- !! Run 10_notes_sync_renewal.sql and 11_premium_switch.sql again after it: 10 replaces some of the functions below with safer ones. !!
 --
 -- You manage everything from Supabase -> Table Editor, or from the Admin page inside the extension:
 --

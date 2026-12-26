@@ -238,12 +238,13 @@ class SettingsPanel {
         : `${planName}${acc.endsAt ? `, active until ${planDate(acc.endsAt)}. It does not renew by itself` : ' active'}.`)
       : acc.status === 'trial' ? `Free trial · ${left} day${left === 1 ? '' : 's'} left.`
       : acc.status === 'expired' ? (hadPlan(acc) ? 'Your plan has ended.' : 'Your free trial has ended.') : ''
-    const canPay = acc.status === 'trial' || acc.status === 'expired' || acc.renewal === 'failing' || (acc.status === 'paid' && !acc.renewal && left !== null && left <= RENEW_WINDOW_DAYS)
+    const allFree = acc.status === 'free'                                    // Premium is switched off: only a renewal that still runs is worth showing
+    const canPay = !allFree && (acc.status === 'trial' || acc.status === 'expired' || acc.renewal === 'failing' || (acc.status === 'paid' && !acc.renewal && left !== null && left <= RENEW_WINDOW_DAYS))
     const payLabel = acc.renewal === 'failing' ? 'Pay now' : acc.status === 'paid' || hadPlan(acc) ? 'Renew' : 'Upgrade'
     const accountSec = user
       ? this.row({ title: user.display_name ? escapeHtml(user.display_name) : 'Signed in', desc: `${escapeHtml(user.email)}<br>${planLine ? `<strong>${escapeHtml(planLine)}</strong><br>` : ''}Everything syncs to your account automatically, as you make changes. ${last ? 'Last synced ' + escapeHtml(new Date(last).toLocaleString()) + '.' : 'Not synced yet.'}${syncManager.getLastError() ? `<br><span class="sync-problem">Problem: ${escapeHtml(syncManager.getLastError()!)}</span>` : ''}`,
           control: `<div class="set-actions-inline">${canPay ? `<button type="button" class="set-btn set-btn--brand" data-act="upgrade">${payLabel}</button>` : ''}<button type="button" class="set-btn set-btn--quiet" data-act="sign-out">Sign out</button></div>` }) +
-        (acc.renewal ? this.row({ title: 'Automatic renewal', desc: `Razorpay charges you again by itself${acc.renewsAt ? `, next on ${planDate(acc.renewsAt)}` : ''}. When you turn it off, nothing is charged any more and you keep the time you have paid for.`,
+        (acc.renewal ? this.row({ title: 'Automatic renewal', desc: `${allFree ? 'Startnook is free now, but ' : ''}Razorpay ${allFree ? 'still ' : ''}charges you again by itself${acc.renewsAt ? `, next on ${planDate(acc.renewsAt)}` : ''}. When you turn it off, nothing is charged any more${allFree ? '' : ' and you keep the time you have paid for'}.`,
           control: `<button type="button" class="set-btn ${this.confirmStop ? 'set-btn--danger' : 'set-btn--quiet'}" data-act="stop-renewal"${this.stopping ? ' disabled' : ''}>${this.stopping ? 'Turning off…' : this.confirmStop ? 'Click again to turn it off' : 'Turn off'}</button>` }) : '') +
         this.row({ title: 'Delete my account', desc: 'Permanently erases your account and everything synced to it from our database. Nothing is kept. The copy on this device stays until you remove it.',
           control: `<button type="button" class="set-btn ${this.confirmDelete ? 'set-btn--danger' : 'set-btn--quiet'}" data-act="delete-account">${this.confirmDelete ? 'Click again to delete for good' : 'Delete account…'}</button>` })
@@ -380,7 +381,7 @@ class SettingsPanel {
       const problem = await paymentModule.stopRenewal()
       this.stopping = false; this.rerender()
       if (problem) toastManager.error(problem, { duration: 8000 })
-      else toastManager.success(`Automatic renewal is off. You keep your plan until ${planDate(accessModule.get().endsAt)}.`, { duration: 7000 })
+      else { const until = accessModule.get().endsAt; toastManager.success(`Automatic renewal is off. ${until ? `You keep your plan until ${planDate(until)}.` : 'Nothing is charged any more.'}`, { duration: 7000 }) }
     })
     r.querySelector('[data-act="sign-out"]')?.addEventListener('click', async () => { await authModule.signOut(); this.rerender() })
     r.querySelector('[data-act="delete-account"]')?.addEventListener('click', async (e) => {

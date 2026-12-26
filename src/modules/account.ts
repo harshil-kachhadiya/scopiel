@@ -37,6 +37,7 @@ class AccountModule {
     if (!uid) return null
     const have = this.known(), age = have ? Date.now() - have.at : Infinity
     if (have?.uid === uid && age >= 0 && age < maxAge) return have
+    if (maxAge <= 0) await this.asking            // something was just changed: an answer that is already on its way may be older than that
     return (this.asking ??= this.ask(uid).finally(() => { this.asking = null }))
   }
 

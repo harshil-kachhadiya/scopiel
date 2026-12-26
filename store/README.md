@@ -20,7 +20,7 @@ website/                 ← static site for scopiel.extention.in
 ## 1. Before you start (one time)
 
 1. Register at <https://chrome.google.com/webstore/devconsole> and pay the **US$5** one-time fee. Turn on 2-step verification on that Google account (required).
-2. Verify your email / contact details in **Account → Developer details**. If you sell a paid product, also complete the **trader / non-trader** declaration (EU rule): you are a *trader* because you charge for Startnook.
+2. Verify your email / contact details in **Account → Developer details**. If you sell a paid product, also complete the **trader / non-trader** declaration (EU rule): nothing is sold while Premium is switched off (the default). Check this again before you switch it on.
 3. Decide the domain spelling. You wrote `scopiel.extention.in` (`extention`, not `extension`). Pages and listing use that exact text; if you register a different name, search-and-replace it in `website/` and `store/`.
 4. Create the mailbox `harshil23kachhadiya@gmail.com` (or change the address in `website/` and in the listing). Reviewers and users will email it.
 
@@ -53,13 +53,13 @@ Each upload needs a higher `version` in `manifest.json`.
 1. Dev Console → **New item** → upload the zip.
 2. **Store listing** tab → paste from `listing.md`; upload the icon, the 5 screenshots, the small and the marquee tile from `assets/`.
 3. **Privacy practices** tab → paste every answer from `privacy-practices.md`, tick exactly the data types listed there, tick the three certifications, and enter the privacy URL.
-4. **Distribution** tab → *Public*, all regions (or pick), and declare **in-app purchases**: the subscription is sold through Razorpay after the free trial.
+4. **Distribution** tab → *Public*, all regions (or pick), and leave **in-app purchases** unticked while Premium is switched off. Before you switch it on: tick it, and put the prices back in the listing and on the website.
 5. Paste the reviewer instructions from `privacy-practices.md`.
 6. **Submit for review.** First reviews usually take a few days; extensions requesting `history`/`bookmarks` can take up to a couple of weeks.
 
 ## 5. Before you submit — things to know (honest checklist)
 
-> **Update (v1.64.0):** accounts, a 30-day free trial and Razorpay payments are on. Signing in is required; when the trial ends the app asks for payment. Admin settings (trial length, prices, access-code switch and key, free-access emails) live in Supabase tables created by `docs/schema/08_billing_admin.sql`. Google sign-in runs through Supabase (no client secret in the package). The access code is checked on the server and only works for emails on the free-access list. Row 5 below no longer applies. For store review give testers a free-access email or the access code in the reviewer instructions.
+> **Update (v1.77.0):** Premium is one switch in Admin → Settings, off by default: everything is free, with no trial and no payment screen (`docs/schema/11_premium_switch.sql`). Signing in is still required. Admin settings (trial length, prices, access-code switch and key, free-access emails) live in Supabase tables created by `docs/schema/08_billing_admin.sql`. Google sign-in runs through Supabase (no client secret in the package). The access code is checked on the server and only works for emails on the free-access list. Row 5 below no longer applies. For store review give testers a free-access email or the access code in the reviewer instructions.
 
 
 These are the points most likely to cause a rejection or a policy question. I already fixed the first three in `manifest.json`.
@@ -71,7 +71,7 @@ These are the points most likely to cause a rejection or a policy question. I al
 | 3 | Fixed | Manifest description no longer mentions "sound" (that feature was removed). |
 | 4 | Fixed | The shared default sign-in code is gone. The access code is checked on the server, only for emails on the free-access list, with 5 tries per 15 minutes. |
 | 5 | **Your call** | **Admin page** (`options_ui` → `src/admin`). It is gated server-side, but a public extension shipping an "Admin" page invites questions. Safer to remove it from the public build and keep it in a private one. |
-| 6 | **Your call** | **Payments.** Selling access with Razorpay / Stripe / PayPal / UPI outside the store is allowed, but the extension must say clearly what is free and what is paid, and must not show fake urgency. The payment screen, the listing and the website say the same: 30 days free, then $4.99 per month or $19.99 per year, renewing automatically only if the customer leaves that switched on. The Chrome Web Store no longer sells paid extensions, so you handle billing yourself (as you do). |
+| 6 | **Your call** | **Payments.** Selling access with Razorpay / Stripe / PayPal / UPI outside the store is allowed, but the extension must say clearly what is free and what is paid, and must not show fake urgency. With Premium off (the default) the app, the listing and the website all say that Startnook is free. **Before you switch Premium on**, the listing and the website must name the trial and the prices again; the switch cannot change those texts. The Chrome Web Store no longer sells paid extensions, so you handle billing yourself (as you do). |
 | 7 | Fixed | **Account deletion** is in the app: Settings → Account → Delete my account. It ends automatic renewal and erases the account and everything synced to it at once. |
 | 8 | Check | **Google OAuth consent screen.** In Google Cloud Console → OAuth consent screen: set app name Startnook, add the privacy policy and terms URLs from the website, add your authorised domain, and publish the app from *Testing* to *In production* (only the basic `openid email profile` scopes, so no verification review is needed). |
 | 9 | Check | **Extension ID and redirect.** The store assigns the ID on first upload. Your sign-in uses `https://<extension-id>.chromiumapp.org/` as the redirect, so add exactly that URI to Supabase → Authentication → URL Configuration → Redirect URLs. Until then Google sign-in works only for your unpacked ID. |

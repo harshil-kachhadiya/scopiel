@@ -22,7 +22,7 @@
 | 📊 History Intelligence | 7-day chart, top 5 sites, revisit suggestions |
 | 🎯 Focus Mode | Hides all UI, shows clock + quote. `F` key toggle |
 | 🔐 Auth | Google OAuth or Email OTP via Supabase |
-| 💎 Premium | 30-day free trial → $4/month or $30/year via Razorpay/PayPal/UPI |
+| 💎 Premium | One admin switch, off by default: everything is free. On: free trial, then a plan via Razorpay |
 | 👑 Admin Panel | Full dashboard: users, subscriptions, payments, error logs |
 
 ---
@@ -198,11 +198,7 @@ SELECT public.purge_soft_deleted('todos', 30);  -- purge todos deleted >30 days 
 
 ## Pricing
 
-| Plan | Price | INR Equivalent |
-|------|-------|----------------|
-| Free trial | 30 days | — |
-| Monthly | $4/month | ₹349/month |
-| Annual | $30/year | ₹2499/year |
+Startnook is free. The admin can switch Premium on (Admin panel → Settings); then new accounts get a free trial and choose a monthly or yearly plan, at the prices set there. See `docs/ADMIN.md`.
 
 Admin email (`VITE_ADMIN_EMAIL`) always has full access with no paywall.
 

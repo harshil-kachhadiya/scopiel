@@ -38,8 +38,8 @@ PRIVATE BY DESIGN
 • Location is used only if you press "Enable location", and only for the weather.
 
 ACCOUNT AND PRICE
-You sign in with Google or an email code, so your trial, plan and synced data stay with you.
-Everything is free for 30 days, no card needed. After that: $4.99 per month or $19.99 per year (taken in Indian rupees, currently ₹449 or ₹1,799, by UPI, card or netbanking through Razorpay). Pay once, or let it renew automatically and turn that off at any time in Settings.
+You sign in with Google or an email code, so your notes, tasks and settings stay with you.
+Everything is free: every feature, every wallpaper, on all your computers. No trial that runs out and no card needed.
 
 GOOD TO KNOW
 • Startnook was called SCOPIEL until version 1.76. Same extension, same account, new name and icon.

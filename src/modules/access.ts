@@ -9,9 +9,10 @@ import { logger } from '@/utils/Logger'
  *   paid      a paid period is running
  *   trial     the free trial is running
  *   expired   trial over and nothing paid  -> the app shows the payment screen
+ *   free      the admin has Premium switched off: everything is free, and nothing about trials, plans or prices is shown
  * The last answer is kept on the device, so a short offline spell or server hiccup never locks anyone out.
  */
-export type AccessStatus = 'signed_out' | 'lifetime' | 'paid' | 'trial' | 'expired' | 'unknown'
+export type AccessStatus = 'signed_out' | 'free' | 'lifetime' | 'paid' | 'trial' | 'expired' | 'unknown'
 
 export interface Access {
   status:          AccessStatus
@@ -47,7 +48,7 @@ class AccessModule {
   /** Changes when the plan or its end changes. */
   key(): string { const a = this.get(); return `${a.status}|${a.endsAt}` }
 
-  /** Whole days left (rounded up), or null when there is no end (lifetime). */
+  /** Whole days left (rounded up), or null when there is no end (free, lifetime). */
   daysLeft(): number | null {
     const a = this.get()
     if (!a.endsAt) return null
@@ -57,7 +58,7 @@ class AccessModule {
   /** May the person use the app? Unknown (never checked / server unreachable) counts as yes: an outage must not lock people out. */
   allowed(): boolean {
     const s = this.get().status
-    return s === 'lifetime' || s === 'paid' || s === 'trial' || s === 'unknown'
+    return s === 'free' || s === 'lifetime' || s === 'paid' || s === 'trial' || s === 'unknown'
   }
 
   /** Asks the database again. `now`: also when the last answer is only seconds old (after a payment). */
@@ -72,7 +73,7 @@ class AccessModule {
       }
       if (!d) return this.get()                       // offline: the last known answer
       const next: Access = {
-        status: (d.status as AccessStatus) ?? 'unknown',
+        status: d.premium === false ? 'free' : (d.status as AccessStatus) ?? 'unknown',
         endsAt: (d.ends_at as string | null) ?? null,
         plan: (d.plan as string | null) ?? null,
         noticeDays: Number(d.notice_days ?? EMPTY.noticeDays),

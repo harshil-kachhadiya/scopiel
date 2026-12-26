@@ -69,7 +69,7 @@ Startnook replaces the Chrome new tab page with a full-viewport personal command
 |----|-------------|
 | REQ-AUTH-01 | User can sign in using "Continue with Google" (Supabase Google OAuth) |
 | REQ-AUTH-02 | No email/password option exists |
-| REQ-AUTH-03 | On first sign-in, a 30-day free trial starts automatically |
+| REQ-AUTH-03 | On first sign-in, a 30-day free trial starts automatically (only while Premium is switched on, see REQ-PAY-00) |
 | REQ-AUTH-04 | If email === `kachhadiya.harshil@silvertouch.com`, user is treated as Premium forever, no payment prompt |
 | REQ-AUTH-05 | User session is persisted in localStorage; re-auth only needed after session expiry |
 | REQ-AUTH-06 | Sign-out clears local session but retains cached data in IndexedDB until manual clear |
@@ -219,6 +219,7 @@ Startnook replaces the Chrome new tab page with a full-viewport personal command
 
 | ID | Requirement |
 |----|-------------|
+| REQ-PAY-00 | One admin switch turns Premium on or off for everyone. Off (default): everything is free, no trial, no prices, no payment screen; the app limits still apply |
 | REQ-PAY-01 | All new users get 30-day free trial automatically |
 | REQ-PAY-02 | After trial, premium features require paid plan |
 | REQ-PAY-03 | Plans: Monthly ($4/month), Annual ($30/year) |

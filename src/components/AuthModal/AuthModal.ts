@@ -32,6 +32,7 @@ export class AuthModal {
     default_otp_code:    '',
     updated_at:          '',
     bypass_available:    false,
+    premium:             null,
   }
 
   constructor(opts: { required?: boolean } = {}) {
@@ -118,7 +119,7 @@ export class AuthModal {
 
         <h2 class="auth-modal__title">Welcome to Startnook</h2>
         <p class="auth-modal__subtitle">Sign in to start. Your notes, tasks and settings stay in sync on every device.</p>
-        <p class="auth-modal__perk">${icon(ShieldCheck, 14)}<span>Starts with a free trial &middot; No credit card</span></p>
+        <p class="auth-modal__perk">${icon(ShieldCheck, 14)}<span>${this.settings.premium === null ? '' : this.settings.premium ? 'Starts with a free trial &middot; ' : 'Everything is free &middot; '}No credit card</span></p>
 
         ${email_otp_enabled ? `
           <form class="auth-modal__form" id="otp-form" novalidate>

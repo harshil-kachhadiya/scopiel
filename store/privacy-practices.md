@@ -59,7 +59,7 @@ Shows a single desktop notification when a Pomodoro focus session or break ends 
 
 **identity**
 ```
-Used for "Sign in with Google" (chrome.identity.launchWebAuthFlow) so users can sync their notes, tasks, shortcuts and settings across devices. Only basic profile information (email, name, picture) is requested. Signing in is required to use the extension, so the free trial and any paid plan are tied to the user.
+Used for "Sign in with Google" (chrome.identity.launchWebAuthFlow) so users can sync their notes, tasks, shortcuts and settings across devices. Only basic profile information (email, name, picture) is requested. Signing in is required to use the extension, so the data belongs to the user and appears on all their computers.
 ```
 
 ## Host permission justifications
@@ -67,7 +67,7 @@ Used for "Sign in with Google" (chrome.identity.launchWebAuthFlow) so users can 
 The form has one box for all hosts. Paste this:
 
 ```
-https://*.supabase.co/*: our backend. Sign-in, free-trial and subscription status, and the signed-in user's own notes, tasks, shortcuts and settings, so they sync across devices. Row-level security lets a user read and change only their own data.
+https://*.supabase.co/*: our backend. Sign-in, account status, and the signed-in user's own notes, tasks, shortcuts and settings, so they sync across devices. Row-level security lets a user read and change only their own data.
 https://api.open-meteo.com/*: current weather for the weather widget, only after the user presses "Enable location".
 https://nominatim.openstreetmap.org/*: turns the user's coordinates into a city name for the weather widget, only after the user presses "Enable location".
 ```
@@ -76,7 +76,7 @@ One by one, if it asks for each host:
 
 **https://*.supabase.co/***
 ```
-Backend for the user's account: authentication, the free-trial and subscription status, and storing the signed-in user's own notes, tasks, shortcuts and settings so they sync across devices. Requests are protected by row-level security so a user can read and change only their own data.
+Backend for the user's account: authentication, the account status, and storing the signed-in user's own notes, tasks, shortcuts and settings so they sync across devices. Requests are protected by row-level security so a user can read and change only their own data.
 ```
 
 **https://api.open-meteo.com/***
@@ -128,6 +128,6 @@ Tick **only** these categories under "What user data do you plan to collect from
 Sign-in is required. Open a new tab, type the review email, click "Have an access code?" and type the access code. No payment is needed.
 Then try: Ctrl+K (command palette), ? (all shortcuts), N (notes), T (tasks), R (focus timer), Ctrl+, (settings).
 Bookmarks and history are optional; Chrome asks only after "Allow" in Settings > Data & backup.
-New accounts get a 30-day free trial, then a payment screen (Razorpay).
+Everything is free. There is no trial and nothing to pay.
 ```
 

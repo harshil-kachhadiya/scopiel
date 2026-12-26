@@ -5,7 +5,7 @@ import type { PlanType } from '@/types'
 /** What the account menu needs to know. Everything is decided by the database (see access.ts). */
 export interface SubStatus {
   isAdmin:       boolean
-  isPremium:     boolean          // may use the app (lifetime, paid or trial)
+  isPremium:     boolean          // may use the app (free, lifetime, paid or trial)
   isTrialActive: boolean
   plan:          PlanType | null
   daysLeft:      number | null
@@ -18,7 +18,7 @@ class SubscriptionModule {
     const trial = a.status === 'trial'
     return {
       isAdmin: false,
-      isPremium: a.status === 'lifetime' || a.status === 'paid' || trial,
+      isPremium: a.status === 'free' || a.status === 'lifetime' || a.status === 'paid' || trial,
       isTrialActive: trial,
       plan: a.status === 'lifetime' ? 'lifetime' : trial ? 'free_trial' : ((a.plan as PlanType | null) ?? null),
       daysLeft: accessModule.daysLeft(),

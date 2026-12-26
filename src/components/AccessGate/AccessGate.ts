@@ -22,6 +22,7 @@ export const hadPlan = (a: Access): boolean => a.plan === 'monthly' || a.plan ==
  *   signed out        -> the sign-in screen, no way around it
  *   trial ending soon -> a slim notice at the top (once a day it can be dismissed)
  *   trial over / not paid -> the payment screen covers everything until a payment goes through
+ *   Premium switched off by the admin -> none of these, everything is free
  * The decision always comes from the database (access.ts); the screens here only show it.
  */
 export class AccessGate {
@@ -79,7 +80,7 @@ export class AccessGate {
 
     if (a.status === 'expired') { this.hideBanner(); this.openPaywall(false); return }
 
-    if (this.paywall && !this.paywallClosable) this.hidePaywall()
+    if (this.paywall && (!this.paywallClosable || a.status === 'free')) this.hidePaywall()
     else if (this.paywall) this.draw()
     else this.lock(false)
     this.updateBanner()
@@ -155,6 +156,7 @@ export class AccessGate {
   openPaywall(closable: boolean): void {
     // Someone with a running plan has nothing to buy (a plan that does not renew by itself can be renewed near its end)
     const a = accessModule.get(), left = accessModule.daysLeft()
+    if (a.status === 'free') return
     if (!this.paywall && (a.status === 'lifetime' || (a.status === 'paid' && a.renewal !== 'failing' && (a.renewal === 'on' || left === null || left > RENEW_WINDOW_DAYS)))) {
       toastManager.info(a.status === 'lifetime' ? 'You have free access for life.'
         : a.renewal === 'on' ? `Your plan renews by itself on ${planDate(a.renewsAt)}. Nothing to pay right now.` : 'Your plan is active. Nothing to pay right now.')
