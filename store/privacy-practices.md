@@ -34,7 +34,7 @@ Used to show each shortcut, bookmark and history entry with the same site icon C
 
 **storage**
 ```
-Stores the user's settings, theme, wallpaper choice, pinned notes and installation info locally (chrome.storage.local). Required for the extension to remember preferences between sessions.
+Keeps the user signed in between browser sessions (the account's session token) and hands the Pomodoro timer's message and sound choice to the background service worker, so the reminder works when no SCOPIEL tab is open (chrome.storage.local). Also remembers the installed version.
 ```
 
 **search**
@@ -63,6 +63,16 @@ Used for "Sign in with Google" (chrome.identity.launchWebAuthFlow) so users can 
 ```
 
 ## Host permission justifications
+
+The form has one box for all hosts. Paste this:
+
+```
+https://*.supabase.co/*: our backend. Sign-in, free-trial and subscription status, and the signed-in user's own notes, tasks, shortcuts and settings, so they sync across devices. Row-level security lets a user read and change only their own data.
+https://api.open-meteo.com/*: current weather for the weather widget, only after the user presses "Enable location".
+https://nominatim.openstreetmap.org/*: turns the user's coordinates into a city name for the weather widget, only after the user presses "Enable location".
+```
+
+One by one, if it asks for each host:
 
 **https://*.supabase.co/***
 ```
@@ -112,14 +122,12 @@ Tick **only** these categories under "What user data do you plan to collect from
 
 `https://scopiel.extention.in/privacy.html`
 
-## Test instructions for reviewers (Distribution -> "Test instructions")
+## Test instructions for reviewers ("Test instructions" tab)
 
 ```
-SCOPIEL needs a sign-in. Use this review account (free access, no payment needed):
-  email: <the email you add to the free_access_emails table>
-  access code: <your otp_bypass_code from admin_settings, with otp_bypass_enabled switched on>
-At the sign-in screen enter the email, click "Have an access code?", and type the code.
-Then open a new tab to see the dashboard. Try: Ctrl+K (command palette), "?" (shortcuts), click the left screen edge for Notes, Ctrl+, for Settings.
-A new real account gets a 30-day free trial; after it a payment screen (Razorpay) appears.
+Sign-in is required. Open a new tab, type the review email, click "Have an access code?" and type the access code. No payment is needed.
+Then try: Ctrl+K (command palette), ? (all shortcuts), N (notes), T (tasks), R (focus timer), Ctrl+, (settings).
+Bookmarks and history are optional; Chrome asks only after "Allow" in Settings > Data & backup.
+New accounts get a 30-day free trial, then a payment screen (Razorpay).
 ```
 

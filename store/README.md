@@ -6,6 +6,7 @@ Everything you need is in this folder and in `../website/`.
 store/
   listing.md             ← name, summary, description, category, URLs (copy & paste)
   privacy-practices.md   ← single purpose, every permission justification, data-usage ticks, reviewer notes
+  chrome-store-form.html ← the same answers on one page with copy buttons, in the order of the form
   assets/
     icon-128.png                 store icon
     promo-small-440x280.png      small promo tile
@@ -52,7 +53,7 @@ Each upload needs a higher `version` in `manifest.json`.
 1. Dev Console → **New item** → upload the zip.
 2. **Store listing** tab → paste from `listing.md`; upload the icon, the 5 screenshots, the small and the marquee tile from `assets/`.
 3. **Privacy practices** tab → paste every answer from `privacy-practices.md`, tick exactly the data types listed there, tick the three certifications, and enter the privacy URL.
-4. **Distribution** tab → *Public*, all regions (or pick), paid features are handled outside the store so choose **Free**.
+4. **Distribution** tab → *Public*, all regions (or pick), and declare **in-app purchases**: the subscription is sold through Razorpay after the free trial.
 5. Paste the reviewer instructions from `privacy-practices.md`.
 6. **Submit for review.** First reviews usually take a few days; extensions requesting `history`/`bookmarks` can take up to a couple of weeks.
 
@@ -73,7 +74,7 @@ These are the points most likely to cause a rejection or a policy question. I al
 | 6 | **Your call** | **Payments.** Selling access with Razorpay / Stripe / PayPal / UPI outside the store is allowed, but the extension must say clearly what is free and what is paid, and must not show fake urgency. The payment screen, the listing and the website say the same: 30 days free, then $4.99 per month or $19.99 per year, renewing automatically only if the customer leaves that switched on. The Chrome Web Store no longer sells paid extensions, so you handle billing yourself (as you do). |
 | 7 | Fixed | **Account deletion** is in the app: Settings → Account → Delete my account. It ends automatic renewal and erases the account and everything synced to it at once. |
 | 8 | Check | **Google OAuth consent screen.** In Google Cloud Console → OAuth consent screen: set app name SCOPIEL, add the privacy policy and terms URLs from the website, add your authorised domain, and publish the app from *Testing* to *In production* (only the basic `openid email profile` scopes, so no verification review is needed). |
-| 9 | Check | **Extension ID and redirect.** The store assigns the ID on first upload. Your sign-in uses `https://<extension-id>.chromiumapp.org/` as the redirect, so add exactly that URI to the Google OAuth client and to Supabase → Auth → URL configuration. Until the ID is final, sign-in only works for your unpacked dev ID. |
+| 9 | Check | **Extension ID and redirect.** The store assigns the ID on first upload. Your sign-in uses `https://<extension-id>.chromiumapp.org/` as the redirect, so add exactly that URI to Supabase → Authentication → URL Configuration → Redirect URLs. Until then Google sign-in works only for your unpacked ID. |
 | 10 | Fixed | No Google client secret in the package: sign-in runs through Supabase. |
 | 11 | Check | **Images.** Built-in wallpapers load from Unsplash / Wikimedia. That is allowed; the privacy policy says so. |
 | 12 | Check | **Screenshots** were captured from the real build on a fresh profile with sample notes. Replace them with your own if you prefer. |

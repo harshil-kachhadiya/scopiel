@@ -47,8 +47,8 @@
 .sp-card__del:hover { color: var(--color-error); background: rgba(248,113,113,.14); }
 .sp-empty { display: grid; justify-items: center; gap: 8px; padding: 36px 20px; text-align: center; color: var(--color-text-secondary); font-size: 13px; line-height: 1.5; }
 .sp-empty p { margin: 0; }
-.sp-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px 20px 18px; border-top: 1px solid var(--color-border); }
-.sp-foot__btn { height: 44px; justify-content: center; gap: 8px; font-weight: 650; cursor: pointer; }
+.sp-foot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 14px 20px 18px; border-top: 1px solid var(--color-border); }
+.sp-foot__btn { height: 44px; padding: 0 var(--space-2); white-space: nowrap; justify-content: center; gap: 8px; font-weight: 650; cursor: pointer; }
 
 /* ═══════════════════════════════════════════════════
    More Wallpapers (big library popup)

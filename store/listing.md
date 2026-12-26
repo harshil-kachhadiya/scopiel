@@ -10,7 +10,7 @@ Dashboard → your item → **Store listing**.
 | Summary (from manifest `description`, max 132) | Your new tab, reimagined: beautiful search, notes, tasks, a Pomodoro timer and shortcuts on wallpapers that adapt to you. |
 | Category | Productivity |
 | Language | English |
-| Official URL / Website | https://scopiel.extention.in |
+| Homepage URL | https://scopiel.extention.in |
 | Support URL | https://scopiel.extention.in/support.html |
 | Privacy policy URL | https://scopiel.extention.in/privacy.html |
 | Mature content | No |
@@ -64,7 +64,7 @@ Suggested screenshot captions:
 1. Your new tab, a personal command center
 2. Notes that pin to your home screen
 3. Command palette — everything with Ctrl+K
-4. Settings you control, gestures you can switch off
+4. A focus timer that tells you when to take a break
 5. Wallpapers that adapt the whole interface
 
 ## Tips to avoid rejection
