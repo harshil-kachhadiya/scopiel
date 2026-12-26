@@ -7,7 +7,7 @@ import type { Plan } from '../_shared/payments.ts'
 // Answers { payment_link_url, renewal }, or { paid: true } when an earlier payment turned out to have arrived.
 // Prices come from admin_settings.
 // Deploy:  supabase functions deploy create-order      secrets: RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET
-const NAME = { monthly: 'SCOPIEL Monthly', annual: 'SCOPIEL Yearly' }
+const NAME = { monthly: 'Startnook Monthly', annual: 'Startnook Yearly' }
 const DAY = 86_400_000
 
 Deno.serve(forUser(async (user, body) => {

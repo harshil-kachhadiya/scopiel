@@ -698,7 +698,7 @@ export class SearchBar {
     const inNewTab = newTab ?? (this.fastPicked ? false : this.openNew)
     // Loaded from a folder and rebuilt: the page is new, but Chrome still runs the extension without the "search" permission
     if (!searchUrl && !chrome.search) {
-      toastManager.warning('SCOPIEL was updated. Press reload on it in chrome://extensions, then search again.')
+      toastManager.warning('Startnook was updated. Press reload on it in chrome://extensions, then search again.')
       return
     }
     // Clear the box first, so it is empty in this tab after the search opens (and when the user comes Back)

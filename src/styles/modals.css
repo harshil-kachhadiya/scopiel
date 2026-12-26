@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════
-   SCOPIEL — Modals (auth, paywall, pricing, checkout)
+   Startnook — Modals (auth, paywall, pricing, checkout)
    Loaded after polish.css; overrides legacy rules.
    ═══════════════════════════════════════════════════ */
 
@@ -38,19 +38,18 @@
   display: flex; align-items: center; gap: var(--space-3);
   margin-bottom: var(--space-4);
 }
-.auth-brand__mark,
 .paywall-logo__mark {
   display: inline-flex; align-items: center; justify-content: center;
   color: #fff;
   background: linear-gradient(135deg, var(--color-accent-primary), var(--color-accent-secondary));
   box-shadow: 0 8px 24px -6px var(--color-accent-primary), inset 0 1px 0 rgba(255,255,255,0.3);
 }
-.auth-brand__mark { width: 40px; height: 40px; border-radius: 12px; }
+.auth-brand__mark { width: 40px; height: 40px; border-radius: 9px; box-shadow: 0 8px 22px -8px #6d3dff; }
 .auth-modal__brand-name {
   font-family: var(--font-display);
   font-size: var(--text-xl);
   font-weight: 800;
-  letter-spacing: 0.18em;
+  letter-spacing: -0.03em;
   color: var(--color-text-primary);
 }
 

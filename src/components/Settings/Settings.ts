@@ -260,7 +260,7 @@ class SettingsPanel {
         control: `<button type="button" class="set-btn" data-act="backup-pick">${icon(Upload, 16)}<span>Import…</span></button><input type="file" id="set-import-file" accept=".json,application/json" hidden />` }) +
       (pi ? `<div class="backup-box" role="group" aria-label="Import options">
         <div class="backup-box__title">${icon(ArchiveRestore, 18)}<span>${escapeHtml(pi.name)}</span></div>
-        <p class="backup-box__text">Made ${escapeHtml(when)}${pi.preview.appVersion ? ` with SCOPIEL ${escapeHtml(pi.preview.appVersion)}` : ''}.<br>
+        <p class="backup-box__text">Made ${escapeHtml(when)}${pi.preview.appVersion ? ` with Startnook ${escapeHtml(pi.preview.appVersion)}` : ''}.<br>
           Contains ${plural(pi.preview.notes, 'note')}, ${plural(pi.preview.folders, 'folder')}, ${plural(pi.preview.tasks, 'task')}, ${plural(pi.preview.shortcuts, 'shortcut')} and ${plural(pi.preview.engines, 'search engine')}${pi.preview.hasSettings ? ', plus your settings' : ''}.</p>
         <div class="backup-box__actions">
           <button type="button" class="set-btn set-btn--accent" data-act="import-merge">Add to what I have</button>
@@ -481,7 +481,7 @@ class SettingsPanel {
         toastManager.success(mode === 'replace' ? 'Backup restored. Reloading…' : `Added ${added} item${added === 1 ? '' : 's'}. Reloading…`)
         this.pendingImport = null
         setTimeout(() => location.reload(), 900)
-      } catch (e) { toastManager.error(e instanceof BackupError ? e.message : 'The import did not work. Try again, or check that the file is a SCOPIEL backup.') }
+      } catch (e) { toastManager.error(e instanceof BackupError ? e.message : 'The import did not work. Try again, or check that the file is a Startnook backup.') }
     }
     r.querySelector('[data-act="import-merge"]')?.addEventListener('click', () => void run('merge'))
     r.querySelector('[data-act="import-replace"]')?.addEventListener('click', () => {

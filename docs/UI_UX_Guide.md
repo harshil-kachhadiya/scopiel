@@ -1,20 +1,20 @@
-# SCOPIEL — UI/UX Design Guide
+# Startnook — UI/UX Design Guide
 
 > Version: 1.0 | Last Updated: 2026-05-24
 
-This document is the single source of truth for every visual and interaction decision in SCOPIEL. All code must reference design tokens. No hardcoded values allowed anywhere in the codebase.
+This document is the single source of truth for every visual and interaction decision in Startnook. All code must reference design tokens. No hardcoded values allowed anywhere in the codebase.
 
 ---
 
 ## 1. Design Philosophy
 
-SCOPIEL's visual identity is built on two principles in tension — and harmony:
+Startnook's visual identity is built on two principles in tension — and harmony:
 
 **Dark Glass Morphism** — panels feel like frosted glass layered over a beautiful photograph. Everything is translucent, depth-aware, and soft.
 
 **Subtle Brutalism** — typography is confident, spacing is intentional, borders exist where they need to. Nothing is decorative without purpose.
 
-### The SCOPIEL Aura
+### The Startnook Aura
 The extension should feel like it was designed by the same team that ships Supabase's marketing site, Linear's app, and Arc Browser. The hallmarks:
 - Consistent border-radius everywhere (never mixed rounding)
 - One accent color family per session (derived from wallpaper)
@@ -384,7 +384,7 @@ padding:      var(--space-3) var(--space-5)
 
 ## 8. Responsive Behavior
 
-SCOPIEL is a full-viewport new tab page on desktop. Mobile is not a primary target but the layout should not break.
+Startnook is a full-viewport new tab page on desktop. Mobile is not a primary target but the layout should not break.
 
 | Breakpoint | Behavior |
 |-----------|---------|

@@ -44,7 +44,7 @@ async function play(sound: string): Promise<void> {
   }).catch(() => {})
 }
 
-/** Goes to the SCOPIEL tab, or opens one. */
+/** Goes to the Startnook tab, or opens one. */
 async function openTab(): Promise<void> {
   void chrome.notifications.clear(ID)
   const tabs = (await chrome.runtime.getContexts({ contextTypes: [chrome.runtime.ContextType.TAB] })).filter(c => c.documentUrl?.includes('/src/newtab/'))

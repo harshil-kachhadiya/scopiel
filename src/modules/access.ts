@@ -4,7 +4,7 @@ import { storageManager } from '@/utils/StorageManager'
 import { logger } from '@/utils/Logger'
 
 /**
- * Who may use SCOPIEL right now. The answer comes from the database (get_access), so it cannot be edited on the device:
+ * Who may use Startnook right now. The answer comes from the database (get_access), so it cannot be edited on the device:
  *   lifetime  the email is on the admin's free-access list
  *   paid      a paid period is running
  *   trial     the free trial is running

@@ -40,7 +40,7 @@ class Logger {
       warn:  'color:#fbbf24',
       error: 'color:#f87171;font-weight:700',
     }
-    const prefix = `%c[SCOPIEL:${module}]`
+    const prefix = `%c[Startnook:${module}]`
     if (data !== undefined) {
       console[level === 'debug' ? 'log' : level](prefix, styles[level], message, data)
     } else {

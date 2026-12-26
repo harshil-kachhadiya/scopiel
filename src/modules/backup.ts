@@ -42,7 +42,7 @@ const MERGEABLE: Slot[] = ['notes', 'folders', 'shortcuts', 'engines', 'topLinks
 const MAX_SHORTCUTS = 8
 
 export interface BackupFile {
-  app: 'SCOPIEL'
+  app: 'SCOPIEL'                    // the extension's name until 1.76. Stays as it is, so every version can read every backup
   format: number
   appVersion: string
   exportedAt: string
@@ -83,7 +83,7 @@ export async function buildBackup(): Promise<BackupFile> {
 export async function exportBackup(): Promise<string> {
   const file = await buildBackup()
   const d = new Date(), two = (n: number): string => String(n).padStart(2, '0')
-  const name = `scopiel-backup-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`
+  const name = `startnook-backup-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`
   const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }))
   const a = document.createElement('a')
   a.href = url; a.download = name
@@ -164,11 +164,11 @@ function clean(slot: Slot, v: unknown): unknown {
 }
 
 export function parseBackup(text: string): { file: BackupFile; preview: BackupPreview } {
-  if (text.length > MAX_BYTES) throw new BackupError('That file is too large to be a SCOPIEL backup.')
+  if (text.length > MAX_BYTES) throw new BackupError('That file is too large to be a Startnook backup.')
   let raw: unknown
   try { raw = JSON.parse(text) } catch { throw new BackupError('That file is not a valid backup (it could not be read).') }
-  if (!isObj(raw) || raw.app !== 'SCOPIEL' || !isObj(raw.data)) throw new BackupError('That does not look like a SCOPIEL backup file.')
-  if (typeof raw.format !== 'number' || raw.format > FORMAT) throw new BackupError('This backup was made by a newer version of SCOPIEL. Update the extension and try again.')
+  if (!isObj(raw) || raw.app !== 'SCOPIEL' || !isObj(raw.data)) throw new BackupError('That does not look like a Startnook backup file.')
+  if (typeof raw.format !== 'number' || raw.format > FORMAT) throw new BackupError('This backup was made by a newer version of Startnook. Update the extension and try again.')
 
   const src = isObj(raw.data.local) ? raw.data.local : {}
   const local: Partial<Record<Slot, unknown>> = {}

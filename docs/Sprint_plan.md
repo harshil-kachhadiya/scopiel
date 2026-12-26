@@ -1,4 +1,4 @@
-# SCOPIEL — Sprint Plan
+# Startnook — Sprint Plan
 
 > Version: 1.0 | Last Updated: 2026-05-24
 
@@ -48,7 +48,7 @@
 
 ## SP-2 — Wallpaper, Theme Engine, Clock, Weather
 
-**Goal:** The visual core of SCOPIEL is alive. User sees a beautiful new tab with wallpaper, live clock, and weather.
+**Goal:** The visual core of Startnook is alive. User sees a beautiful new tab with wallpaper, live clock, and weather.
 
 ### Deliverables
 - [ ] `src/modules/wallpaper.js` — wallpaper selector, upload, crossfade
@@ -98,7 +98,7 @@
 
 ## SP-4 — Notes, Sound, History Intelligence, Focus Mode
 
-**Goal:** The ambient and intelligence layer of SCOPIEL is complete.
+**Goal:** The ambient and intelligence layer of Startnook is complete.
 
 ### Deliverables
 - [ ] `src/modules/notes.js` — auto-save, markdown preview, export
@@ -190,7 +190,7 @@
 
 ## SP-8 — Polish, QA, Performance, Chrome Web Store
 
-**Goal:** SCOPIEL is production-ready. It looks like it was shipped by a funded startup.
+**Goal:** Startnook is production-ready. It looks like it was shipped by a funded startup.
 
 ### Deliverables
 - [ ] Performance audit: new tab load < 300ms

@@ -1,4 +1,4 @@
-# SCOPIEL — Detailed Task List
+# Startnook — Detailed Task List
 
 > Version: 1.0 | Last Updated: 2026-05-24
 

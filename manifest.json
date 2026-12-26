@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "SCOPIEL: New Tab Page with Notes, Tasks & Wallpapers",
-  "short_name": "SCOPIEL",
-  "version": "1.76.1",
+  "name": "Startnook: New Tab Page with Notes, Tasks & Wallpapers",
+  "short_name": "Startnook",
+  "version": "1.77.0",
   "description": "Custom new tab page: notes, to-do list, Pomodoro timer, speed dial shortcuts, weather and wallpapers in one beautiful dashboard.",
 
   "chrome_url_overrides": {

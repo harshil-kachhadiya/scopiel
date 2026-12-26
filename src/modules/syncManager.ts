@@ -113,7 +113,7 @@ class SyncManager {
   private fail(where: string, err: unknown): void {
     const e = err as DbError
     const outdated = /^(PGRST20[245]|42703|42P01)$/.test(e?.code ?? '')
-    const text = outdated ? `${where}: the SCOPIEL database is older than this version. Run docs/schema/10_notes_sync_renewal.sql in Supabase. (${e.message})`
+    const text = outdated ? `${where}: the Startnook database is older than this version. Run docs/schema/10_notes_sync_renewal.sql in Supabase. (${e.message})`
       : `${where}: ${e?.message ?? String(err)}${e?.code ? ` (${e.code})` : ''}${e?.hint ? ` — ${e.hint}` : ''}`
     this.errors.push(text)
     logger.error('Sync', text, err)

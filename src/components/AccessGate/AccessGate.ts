@@ -18,7 +18,7 @@ export const planDate = (v: string | null): string => v ? new Date(v).toLocaleDa
 export const hadPlan = (a: Access): boolean => a.plan === 'monthly' || a.plan === 'annual'
 
 /**
- * Keeps SCOPIEL behind the account:
+ * Keeps Startnook behind the account:
  *   signed out        -> the sign-in screen, no way around it
  *   trial ending soon -> a slim notice at the top (once a day it can be dismissed)
  *   trial over / not paid -> the payment screen covers everything until a payment goes through
@@ -130,7 +130,7 @@ export class AccessGate {
 
     const when = left === 0 ? 'ends today' : left === 1 ? 'ends tomorrow' : `ends in ${left} days`
     const [what, more, cta] = failing ? ['Your automatic payment did not go through.', 'Razorpay tries again on its own, or pay another way.', 'Pay now']
-      : a.status === 'trial' ? [`Your free trial ${when}.`, 'Upgrade to keep using SCOPIEL.', 'Upgrade'] : [`Your plan ${when}.`, 'Renew to keep your access.', 'Renew']
+      : a.status === 'trial' ? [`Your free trial ${when}.`, 'Upgrade to keep using Startnook.', 'Upgrade'] : [`Your plan ${when}.`, 'Renew to keep your access.', 'Renew']
     const el = this.banner ?? document.createElement('div')
     el.className = `trial-banner${failing || (left ?? 0) <= 1 ? ' trial-banner--urgent' : ''}`
     el.setAttribute('role', 'status')
@@ -166,7 +166,7 @@ export class AccessGate {
     this.message = ''; this.drawn = ''
     const el = document.createElement('div')
     el.className = 'modal-overlay access-gate'
-    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Upgrade SCOPIEL')
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Upgrade Startnook')
     document.body.appendChild(el)
     this.paywall = el
     this.lock(true)
@@ -196,7 +196,7 @@ export class AccessGate {
     const [title, sub] = a.status === 'expired'
       ? [hadPlan(a) ? 'Your plan has ended' : 'Your free trial has ended', 'Choose a plan to keep using your notes, tasks, shortcuts and everything else. Your data is safe and waiting.']
       : a.renewal === 'failing' ? ['Your last payment did not go through', 'Razorpay tries again on its own. You can also pay now with another card or UPI: the old automatic payment is then stopped, so you never pay twice.']
-      : ['Upgrade SCOPIEL', 'Pick a plan. The time you still have is added on top.']
+      : ['Upgrade Startnook', 'Pick a plan. The time you still have is added on top.']
     const plans: Array<{ id: PlanId; label: string; price: string; per: string; tag?: string }> = [
       { id: 'monthly', label: 'Monthly', price: usd(PRICE_USD.monthly), per: 'month' },
       { id: 'annual', label: 'Yearly', price: usd(PRICE_USD.annual), per: 'year', tag: `Save ${YEARLY_SAVING_PCT}%` },

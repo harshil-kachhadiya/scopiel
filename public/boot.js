@@ -1,4 +1,4 @@
-/* SCOPIEL boot — runs before the app bundle, so the first paint already looks like YOUR new tab:
+/* Startnook boot — runs before the app bundle, so the first paint already looks like YOUR new tab:
    saved theme + accent colour, and a blurred preview of the last wallpaper (replaced by the sharp one when ready). */
 (function () {
   try {

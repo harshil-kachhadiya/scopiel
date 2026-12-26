@@ -1,4 +1,4 @@
-# SCOPIEL — Admin guide (you, the owner)
+# Startnook — Admin guide (you, the owner)
 
 Everything is managed in the Supabase dashboard → **Table Editor**. The app itself can never read or change these tables.
 
@@ -26,10 +26,10 @@ supabase secrets set RAZORPAY_KEY_ID=rzp_live_xxx RAZORPAY_KEY_SECRET=xxx RAZORP
 ```
 
 5. **Razorpay → Settings → Webhooks:** URL `https://<project-ref>.supabase.co/functions/v1/razorpay-webhook`, with the same webhook secret as above. Tick these events: `payment_link.paid`, `payment_link.expired`, `payment_link.cancelled`, `subscription.authenticated`, `subscription.activated`, `subscription.charged`, `subscription.pending`, `subscription.halted`, `subscription.cancelled`, `subscription.completed`.
-6. **Automatic renewal:** Razorpay must switch on **Subscriptions** for your account, and **UPI AutoPay** if customers should renew by UPI (ask Razorpay support; cards alone also work). Until then customers can still pay: SCOPIEL offers one payment instead. The plans at Razorpay are made by the function itself; do not make them by hand.
+6. **Automatic renewal:** Razorpay must switch on **Subscriptions** for your account, and **UPI AutoPay** if customers should renew by UPI (ask Razorpay support; cards alone also work). Until then customers can still pay: Startnook offers one payment instead. The plans at Razorpay are made by the function itself; do not make them by hand.
 
 ## Become admin (once)
-After you have signed in to SCOPIEL once, run this in the SQL Editor with your own email:
+After you have signed in to Startnook once, run this in the SQL Editor with your own email:
 
 ```sql
 update public.users set is_admin = true where email = 'you@example.com';
@@ -56,7 +56,7 @@ The access code only works for emails listed in `free_access_emails`, so a leake
 `max_custom_engines` (default 10), `max_pinned_engines` (default 3), `max_top_links` (shortcuts in the top bar, default 10) and `max_note_words` (words in one note, default 10,000). A note that is already longer stays as it is; it can only get shorter.
 
 ### `free_access_emails`
-Add a row (`email` in **lower case**, optional `note`) and that person has SCOPIEL **free for life**. Remove the row to end it.
+Add a row (`email` in **lower case**, optional `note`) and that person has Startnook **free for life**. Remove the row to end it.
 
 ```sql
 insert into public.free_access_emails (email, note) values ('friend@example.com', 'family');

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════
-   SCOPIEL — New-tab screen (design system v2)
+   Startnook — New-tab screen (design system v2)
    Header, hero (clock + search + shortcuts), dock,
    sound pill, avatar, zone hint.
    Loaded last, after polish.css.
@@ -41,8 +41,8 @@
 
 .header-bar__brand {
   display: inline-flex; align-items: center; gap: 10px;
-  font-family: var(--font-display); font-weight: 800; font-size: 13px;
-  letter-spacing: 0.28em; color: var(--color-text-primary); opacity: 0.7;
+  font-family: var(--font-display); font-weight: 800; font-size: 15px;
+  letter-spacing: -0.02em; color: var(--color-text-primary); opacity: 0.7;
   user-select: none;
 }
 .header-bar__brand-dot {

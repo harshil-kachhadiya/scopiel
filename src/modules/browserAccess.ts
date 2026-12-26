@@ -1,6 +1,6 @@
 /**
  * Bookmarks, history and most-visited sites are optional permissions: Chrome asks for each only when the user turns the
- * feature on (a smaller install warning, and SCOPIEL reads nothing it was not given). Chrome only creates chrome.bookmarks and
+ * feature on (a smaller install warning, and Startnook reads nothing it was not given). Chrome only creates chrome.bookmarks and
  * chrome.history once the permission is granted, so "available" is simply "the API exists".
  */
 export type BrowserData = 'bookmarks' | 'history'
@@ -33,7 +33,7 @@ export function revokeAccess(what: BrowserData): Promise<boolean> {
 
 /** A small Allow card shown where a feature has nothing to show because access was not given yet. */
 export function accessPromptHtml(what: BrowserData): string {
-  const text = what === 'bookmarks' ? 'Allow SCOPIEL to read your bookmarks so you can search them here.' : 'Allow SCOPIEL to read your history to show your most visited and recent sites.'
+  const text = what === 'bookmarks' ? 'Allow Startnook to read your bookmarks so you can search them here.' : 'Allow Startnook to read your history to show your most visited and recent sites.'
   return `<div class="access-prompt"><p>${text} It stays on your device.</p><button type="button" class="btn btn--primary" data-allow="${what}">Allow access</button></div>`
 }
 

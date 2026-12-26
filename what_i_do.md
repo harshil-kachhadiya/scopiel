@@ -1,4 +1,4 @@
-# SCOPIEL — What I Need To Do (Manual Tasks)
+# Startnook — What I Need To Do (Manual Tasks)
 
 > Aa file ma badhu j chhe jo CODE thi nai thay — tare manually karvanu chhe.
 > Code changes Claude kare chhe. Aa list tari chhe.
@@ -46,7 +46,7 @@ URL: https://console.cloud.google.com
 **Steps:**
 1. APIs & Services → Credentials → Create Credentials → OAuth 2.0 Client ID
 2. Application type: **Chrome Extension** select karo
-3. Name: `SCOPIEL Extension`
+3. Name: `Startnook Extension`
 4. Extension ID: `cchobmpiapafdilgdpdaanimbkplahmm` (taro current ID)
 5. Create → Client ID copy karo → `.env` ma `VITE_GOOGLE_CLIENT_ID` ma nakho
 
@@ -587,7 +587,7 @@ CREATE INDEX idx_notes_updated ON public.notes(user_id, updated_at DESC);
 
 ### 4.2 Extension reload (after every build)
 
-`chrome://extensions` → SCOPIEL card → Refresh icon (circular arrow)
+`chrome://extensions` → Startnook card → Refresh icon (circular arrow)
 
 ---
 
@@ -648,7 +648,7 @@ SUPABASE_SERVICE_ROLE_KEY=eyJ...  ← Supabase → Project Settings → API → 
 
 **Gmail App Password banavo:**
 1. myaccount.google.com → Security → 2-Step Verification (enable karo)
-2. Security → App passwords → App: Mail, Device: Other (name: SCOPIEL) → Generate
+2. Security → App passwords → App: Mail, Device: Other (name: Startnook) → Generate
 3. 16-char password copy karo → `SMTP_PASS` ma nakho
 
 **Status:** `[ ]`
@@ -666,7 +666,7 @@ Supabase Dashboard → **Edge Functions → Manage Secrets** → aa badhu add ka
 | `SMTP_SECURE` | `true` |
 | `SMTP_USER` | taro@gmail.com |
 | `SMTP_PASS` | 16-char app password |
-| `SMTP_FROM_NAME` | `SCOPIEL` |
+| `SMTP_FROM_NAME` | `Startnook` |
 | `SMTP_FROM_EMAIL` | taro@gmail.com |
 
 **Status:** `[ ]`
@@ -703,7 +703,7 @@ Supabase Dashboard → **Authentication → Hooks**
 # Build extension (run after every code change)
 npm run build
 
-# Then reload: chrome://extensions → SCOPIEL → refresh icon
+# Then reload: chrome://extensions → Startnook → refresh icon
 
 # Generate new icons (after changing public/icons/icon.svg)
 node scripts/generate-icons.mjs

@@ -1,4 +1,4 @@
-# Publishing SCOPIEL on the Chrome Web Store
+# Publishing Startnook on the Chrome Web Store
 
 Everything you need is in this folder and in `../website/`.
 
@@ -12,7 +12,7 @@ store/
     promo-small-440x280.png      small promo tile
     promo-marquee-1400x560.png   marquee promo tile
     screenshots/01…05 (1280×800)
-  scopiel-1.76.1.zip     ← the package to upload (built from dist/, not committed)
+  startnook-1.77.0.zip   ← the package to upload (built from dist/, not committed)
 website/                 ← static site for scopiel.extention.in
   index.html  privacy.html  terms.html  refund.html  support.html  style.css  assets/
 ```
@@ -20,7 +20,7 @@ website/                 ← static site for scopiel.extention.in
 ## 1. Before you start (one time)
 
 1. Register at <https://chrome.google.com/webstore/devconsole> and pay the **US$5** one-time fee. Turn on 2-step verification on that Google account (required).
-2. Verify your email / contact details in **Account → Developer details**. If you sell a paid product, also complete the **trader / non-trader** declaration (EU rule): you are a *trader* because you charge for SCOPIEL.
+2. Verify your email / contact details in **Account → Developer details**. If you sell a paid product, also complete the **trader / non-trader** declaration (EU rule): you are a *trader* because you charge for Startnook.
 3. Decide the domain spelling. You wrote `scopiel.extention.in` (`extention`, not `extension`). Pages and listing use that exact text; if you register a different name, search-and-replace it in `website/` and `store/`.
 4. Create the mailbox `harshil23kachhadiya@gmail.com` (or change the address in `website/` and in the listing). Reviewers and users will email it.
 
@@ -40,7 +40,7 @@ The site is plain static files, so any host works (Cloudflare Pages, Netlify, Gi
 npm run build
 ```
 
-Then zip the **contents** of `dist/` (not the `dist` folder itself). `store/scopiel-1.76.1.zip` is already built from the current code; rebuild it after any change:
+Then zip the **contents** of `dist/` (not the `dist` folder itself). `store/startnook-1.77.0.zip` is already built from the current code; rebuild it after any change:
 
 ```powershell
 Compress-Archive -Path dist/* -DestinationPath store/scopiel-<version>.zip -Force
@@ -73,7 +73,7 @@ These are the points most likely to cause a rejection or a policy question. I al
 | 5 | **Your call** | **Admin page** (`options_ui` → `src/admin`). It is gated server-side, but a public extension shipping an "Admin" page invites questions. Safer to remove it from the public build and keep it in a private one. |
 | 6 | **Your call** | **Payments.** Selling access with Razorpay / Stripe / PayPal / UPI outside the store is allowed, but the extension must say clearly what is free and what is paid, and must not show fake urgency. The payment screen, the listing and the website say the same: 30 days free, then $4.99 per month or $19.99 per year, renewing automatically only if the customer leaves that switched on. The Chrome Web Store no longer sells paid extensions, so you handle billing yourself (as you do). |
 | 7 | Fixed | **Account deletion** is in the app: Settings → Account → Delete my account. It ends automatic renewal and erases the account and everything synced to it at once. |
-| 8 | Check | **Google OAuth consent screen.** In Google Cloud Console → OAuth consent screen: set app name SCOPIEL, add the privacy policy and terms URLs from the website, add your authorised domain, and publish the app from *Testing* to *In production* (only the basic `openid email profile` scopes, so no verification review is needed). |
+| 8 | Check | **Google OAuth consent screen.** In Google Cloud Console → OAuth consent screen: set app name Startnook, add the privacy policy and terms URLs from the website, add your authorised domain, and publish the app from *Testing* to *In production* (only the basic `openid email profile` scopes, so no verification review is needed). |
 | 9 | Check | **Extension ID and redirect.** The store assigns the ID on first upload. Your sign-in uses `https://<extension-id>.chromiumapp.org/` as the redirect, so add exactly that URI to Supabase → Authentication → URL Configuration → Redirect URLs. Until then Google sign-in works only for your unpacked ID. |
 | 10 | Fixed | No Google client secret in the package: sign-in runs through Supabase. |
 | 11 | Check | **Images.** Built-in wallpapers load from Unsplash / Wikimedia. That is allowed; the privacy policy says so. |
@@ -83,6 +83,14 @@ These are the points most likely to cause a rejection or a policy question. I al
 
 * Store item: https://chromewebstore.google.com/detail/oacblkmnpkpfkpnceieoajibabgookip (the website's "Add to Chrome" button points there).
 * Updates: bump the version, `npm run build`, zip, upload as a new package, resubmit. Updates that add permissions are re-reviewed and disable the extension for users until they approve, so avoid new permissions. Version 1.75 adds `search` and `offscreen` (Chrome shows no warning for either) and drops two website permissions; fill in their texts from `privacy-practices.md`.
+
+## The name
+
+The extension was called SCOPIEL until version 1.76 and is Startnook since 1.77.
+
+* Capital `SCOPIEL` was the visible name and is gone, except in `src/modules/backup.ts`: backup files keep the old marker so that every version can read them.
+* Lower-case `scopiel` stays on purpose: the storage keys (`scopiel_…`), the local database, the repository and the present web address. Renaming the keys would empty everybody's notes and settings.
+* When the new web address is there: replace `scopiel.extention.in` in `website/`, `store/`, `src/`, `supabase/functions/create-order` and let the old address forward to the new one.
 
 ## Being found in search
 
@@ -98,4 +106,4 @@ What people and search engines read, and where to change it:
 
 Rules: name the main keyword once in the store name, use each keyword five times at most in the description, no lists of search terms, no competitor names, no "best" or "#1". Never pay for, trade or write your own reviews. Only add stars to the website's search data when real ratings are shown on the page.
 
-The store ranks by ratings, installs against uninstalls, and how well the name and description match ([Google](https://developer.chrome.com/docs/webstore/discovery)). On 26 December 2026 SCOPIEL (12 users, 2 ratings) was not in the first ten for "new tab page", "new tab", "new tab dashboard" or "new tab notes".
+The store ranks by ratings, installs against uninstalls, and how well the name and description match ([Google](https://developer.chrome.com/docs/webstore/discovery)). On 26 December 2026 the extension (then called SCOPIEL, 12 users, 2 ratings) was not in the first ten for "new tab page", "new tab", "new tab dashboard" or "new tab notes".

@@ -1,4 +1,4 @@
-# SCOPIEL — Short Task List (Quick Reference)
+# Startnook — Short Task List (Quick Reference)
 
 > Last Updated: 2026-05-24 | For full details see Detailed_task_list.md
 

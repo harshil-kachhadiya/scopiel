@@ -54,12 +54,12 @@ class StorageManager {
 
       req.onsuccess = () => {
         this.db = req.result
-        this.db.onversionchange = () => this.db?.close()      // a newer SCOPIEL in another tab must be able to upgrade the database
+        this.db.onversionchange = () => this.db?.close()      // a newer Startnook in another tab must be able to upgrade the database
         logger.info('StorageManager', 'IndexedDB ready')
         resolve()
       }
 
-      req.onblocked = () => logger.warn('StorageManager', 'Waiting for another SCOPIEL tab to let go of the database')
+      req.onblocked = () => logger.warn('StorageManager', 'Waiting for another Startnook tab to let go of the database')
 
       req.onerror = () => {
         logger.error('StorageManager', 'IndexedDB failed', req.error)

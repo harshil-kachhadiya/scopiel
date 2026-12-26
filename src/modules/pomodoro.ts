@@ -13,7 +13,7 @@ export interface PomodoroSettings {
 }
 
 /** How you are told that the time is up. */
-export const TIMER_ALERTS = { both: 'Pop-up and sound', popup: 'Pop-up only', sound: 'Sound only', off: 'Only in SCOPIEL' } as const
+export const TIMER_ALERTS = { both: 'Pop-up and sound', popup: 'Pop-up only', sound: 'Sound only', off: 'Only in Startnook' } as const
 export const TIMER_SOUNDS = { chime: 'Chime', bell: 'Bell', beep: 'Beep' } as const
 export type TimerAlert = keyof typeof TIMER_ALERTS
 export type TimerSound = keyof typeof TIMER_SOUNDS

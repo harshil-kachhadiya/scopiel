@@ -1,4 +1,4 @@
-# SCOPIEL — Schema Documentation
+# Startnook — Schema Documentation
 
 > All Supabase database definitions in one place.
 > Admin settings and deployment: see `../ADMIN.md`.
@@ -11,12 +11,12 @@ Run these four in the Supabase SQL editor, in this order:
 
 | File | What it does | Run again? |
 |------|--------------|------------|
-| `00_fresh_start.sql` | Builds the database. **Deletes the old SCOPIEL tables first**: only on a project you are happy to reset | No |
+| `00_fresh_start.sql` | Builds the database. **Deletes the old Startnook tables first**: only on a project you are happy to reset | No |
 | `08_billing_admin.sql` | Trial, payments, free access, Admin page | Yes, then run 10 again |
 | `09_rate_limits.sql` | Counts tries of the access code | Yes |
 | `10_notes_sync_renewal.sql` | Markdown notes, light sync, safe payments, automatic renewal, closed rights | Yes |
 
-An existing SCOPIEL database only needs the ones it has not had yet: 10 for version 1.75.
+An existing Startnook database only needs the ones it has not had yet: 10 for version 1.75.
 
 ## Old schema (kept for reference, no longer needed)
 

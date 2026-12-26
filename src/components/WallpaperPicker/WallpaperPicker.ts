@@ -1,4 +1,4 @@
-import { wallpaperModule, PRESETS } from '@/modules/wallpaper'
+import { wallpaperModule, PRESETS, presetById } from '@/modules/wallpaper'
 import { themeEngine } from '@/modules/themeEngine'
 import { storageManager } from '@/utils/StorageManager'
 import { savedWallpapers } from '@/modules/savedWallpapers'
@@ -27,11 +27,11 @@ const ALWAYS_CHIPS: WallpaperCategory[] = ['anime']
 
 /** Hand-picked best-looking wallpapers, shown under "Featured". */
 const FEATURED = new Set([
-  'aurora-mesh', 'northern-lights', 'milky-ridge', 'pink-galaxy', 'neon-alley', 'crescent-dusk',
-  'fuji-pagoda', 'meguro-nights', 'cotton-sky', 'lavender-glow', 'sakura-mirror', 'aurora-lake',
+  'milky-arch', 'blue-ridges', 'blue-orbit', 'lilac-shore', 'emerald-aurora', 'white-flow', 'night-earth', 'golden-cloud',
+  'neon-cloud', 'blossom-branch', 'fuji-night', 'pink-folds', 'northern-lights', 'lake-dawn', 'pink-galaxy', 'cotton-sky',
 ])
 
-function recentIds(): string[] { return storageManager.get<string[]>(KEY_RECENT) ?? [] }
+function recentIds(): string[] { return (storageManager.get<string[]>(KEY_RECENT) ?? []).map(id => presetById(id)?.id ?? id) }
 function pushRecent(id: string): void {
   const ids = [id, ...recentIds().filter(x => x !== id)].slice(0, MAX_RECENT)
   storageManager.set(KEY_RECENT, ids)

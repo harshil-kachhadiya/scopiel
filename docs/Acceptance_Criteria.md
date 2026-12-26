@@ -1,4 +1,4 @@
-# SCOPIEL — Acceptance Criteria
+# Startnook — Acceptance Criteria
 
 > Version: 1.0 | Last Updated: 2026-05-24
 

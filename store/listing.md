@@ -1,4 +1,4 @@
-# SCOPIEL — Chrome Web Store listing (copy & paste)
+# Startnook — Chrome Web Store listing (copy & paste)
 
 Dashboard → your item → **Store listing**.
 
@@ -6,7 +6,7 @@ Dashboard → your item → **Store listing**.
 
 | Field | Value |
 |---|---|
-| Name (from manifest, max 75) | SCOPIEL: New Tab Page with Notes, Tasks & Wallpapers |
+| Name (from manifest, max 75) | Startnook: New Tab Page with Notes, Tasks & Wallpapers |
 | Summary (from manifest `description`, max 132) | Custom new tab page: notes, to-do list, Pomodoro timer, speed dial shortcuts, weather and wallpapers in one beautiful dashboard. |
 | Category | Functionality & UI ("Productivity" no longer exists; Google describes this one as extensions that improve the Chrome interface) |
 | Language | English |
@@ -20,7 +20,7 @@ Dashboard → your item → **Store listing**.
 ## Detailed description (paste as is)
 
 ```
-SCOPIEL turns every new tab into a beautiful home page: a big clock, fast search, your favourite sites, notes, a to-do list and a focus timer, on wallpapers you choose. If you are looking for a better Chrome UI, start with the page you open most.
+Startnook turns every new tab into a beautiful home page: a big clock, fast search, your favourite sites, notes, a to-do list and a focus timer, on wallpapers you choose. If you are looking for a better Chrome UI, start with the page you open most.
 
 WHAT YOU GET
 • Home screen: clock, greeting, weather and a search bar that uses your own search engine. The interface turns light or dark to match the picture behind it.
@@ -29,12 +29,12 @@ WHAT YOU GET
 • Sticky cards: pin up to six notes to the home screen, colourful or like clear glass.
 • To-do list with subtasks, and a Pomodoro timer that tells you when to take a break, with a pop-up, a sound or both.
 • Command palette (Ctrl+K): open anything, switch search engines, find a bookmark or start a timer from the keyboard.
-• Wallpapers: a built-in library, your own photos, or a fresh picture every day.
+• Wallpapers: 57 hand-picked photos in dark and light, your own pictures, or a fresh one every day.
 • Sync across your computers, plus backup to a file.
 
 PRIVATE BY DESIGN
 • No ads, no trackers, no analytics.
-• Bookmarks, history and top sites are optional. SCOPIEL asks only when you turn them on, reads them on your device and never uploads them.
+• Bookmarks, history and top sites are optional. Startnook asks only when you turn them on, reads them on your device and never uploads them.
 • Location is used only if you press "Enable location", and only for the weather.
 
 ACCOUNT AND PRICE
@@ -42,15 +42,16 @@ You sign in with Google or an email code, so your trial, plan and synced data st
 Everything is free for 30 days, no card needed. After that: $4.99 per month or $19.99 per year (taken in Indian rupees, currently ₹449 or ₹1,799, by UPI, card or netbanking through Razorpay). Pay once, or let it renew automatically and turn that off at any time in Settings.
 
 GOOD TO KNOW
+• Startnook was called SCOPIEL until version 1.76. Same extension, same account, new name and icon.
 • Press ? to see every keyboard shortcut. Each one can be switched off.
-• SCOPIEL changes the new tab page only. Your toolbar, tabs and themes stay as they are.
-• To go back to the normal new tab page, turn SCOPIEL off in chrome://extensions.
+• Startnook changes the new tab page only. Your toolbar, tabs and themes stay as they are.
+• To go back to the normal new tab page, turn Startnook off in chrome://extensions.
 
 Support: https://scopiel.extention.in/support.html
 Privacy Policy: https://scopiel.extention.in/privacy.html
 Terms: https://scopiel.extention.in/terms.html
 
-Google Chrome is a trademark of Google LLC. SCOPIEL is not made or endorsed by Google.
+Google Chrome is a trademark of Google LLC. Startnook is not made or endorsed by Google.
 ```
 
 ## Graphic assets (already generated in `store/assets/`)

@@ -1,11 +1,11 @@
-# SCOPIEL — "Privacy practices" tab (copy & paste)
+# Startnook — "Privacy practices" tab (copy & paste)
 
-Dashboard → your item → **Privacy practices**. Every answer below matches what the code does in v1.76.1.
+Dashboard → your item → **Privacy practices**. Every answer below matches what the code does in v1.77.0.
 
 ## Single purpose (max 1000 chars)
 
 ```
-SCOPIEL has one purpose: to replace the Chrome new tab page with a personal dashboard — a fast start page combining search, shortcuts, notes, tasks, a focus timer and wallpapers — so the user can organise and start their day from one place.
+Startnook has one purpose: to replace the Chrome new tab page with a personal dashboard — a fast start page combining search, shortcuts, notes, tasks, a focus timer and wallpapers — so the user can organise and start their day from one place.
 ```
 
 ## Permission justifications
@@ -14,7 +14,7 @@ Note: **bookmarks**, **history** and **topSites** are *optional* permissions (`o
 
 **bookmarks** (optional)
 ```
-Optional: requested only when the user clicks Allow. Used to show the user's existing Chrome bookmarks on the new tab and in search/command palette (chrome.bookmarks.getTree). SCOPIEL never adds, changes or removes a bookmark. Bookmarks are processed locally and never sent to our servers.
+Optional: requested only when the user clicks Allow. Used to show the user's existing Chrome bookmarks on the new tab and in search/command palette (chrome.bookmarks.getTree). Startnook never adds, changes or removes a bookmark. Bookmarks are processed locally and never sent to our servers.
 ```
 
 **history** (optional)
@@ -34,12 +34,12 @@ Used to show each shortcut, bookmark and history entry with the same site icon C
 
 **storage**
 ```
-Keeps the user signed in between browser sessions (the account's session token) and hands the Pomodoro timer's message and sound choice to the background service worker, so the reminder works when no SCOPIEL tab is open (chrome.storage.local). Also remembers the installed version.
+Keeps the user signed in between browser sessions (the account's session token) and hands the Pomodoro timer's message and sound choice to the background service worker, so the reminder works when no Startnook tab is open (chrome.storage.local). Also remembers the installed version.
 ```
 
 **search**
 ```
-The search box on the new tab searches with the search engine the user has chosen in Chrome (chrome.search.query). SCOPIEL does not change or replace the user's default search engine.
+The search box on the new tab searches with the search engine the user has chosen in Chrome (chrome.search.query). Startnook does not change or replace the user's default search engine.
 ```
 
 **offscreen**

@@ -1,4 +1,4 @@
-# SCOPIEL — Supabase Edge Functions
+# Startnook — Supabase Edge Functions
 
 > All function source code lives in `supabase/functions/`.
 > Deploy via Supabase Dashboard → Edge Functions → New Function.
@@ -25,7 +25,7 @@ URL: https://<project-ref>.supabase.co/functions/v1/custom-email
 | `SMTP_SECURE` | `true` |
 | `SMTP_USER` | sender Gmail address |
 | `SMTP_PASS` | Gmail App Password (16 chars, no spaces) |
-| `SMTP_FROM_NAME` | `SCOPIEL` |
+| `SMTP_FROM_NAME` | `Startnook` |
 | `SMTP_FROM_EMAIL` | same as SMTP_USER |
 | `SEND_EMAIL_HOOK_SECRET` | the secret Supabase shows for the Send Email hook (`v1,whsec_...`) |
 
@@ -99,7 +99,7 @@ supabase secrets set SMTP_PORT=465
 supabase secrets set SMTP_SECURE=true
 supabase secrets set SMTP_USER=your@gmail.com
 supabase secrets set SMTP_PASS=your-app-password
-supabase secrets set SMTP_FROM_NAME=SCOPIEL
+supabase secrets set SMTP_FROM_NAME=Startnook
 supabase secrets set SMTP_FROM_EMAIL=your@gmail.com
 supabase secrets set SEND_EMAIL_HOOK_SECRET='v1,whsec_...'
 ```

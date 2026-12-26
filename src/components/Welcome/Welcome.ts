@@ -57,7 +57,7 @@ class Welcome {
     this.root.className = 'welcome'
     this.root.setAttribute('role', 'dialog')
     this.root.setAttribute('aria-modal', 'true')
-    this.root.setAttribute('aria-label', 'Welcome to SCOPIEL')
+    this.root.setAttribute('aria-label', 'Welcome to Startnook')
 
     // Remember what is already a shortcut so we never add duplicates.
     const existing = storageManager.get<QuickLink[]>(KEY_LINKS) ?? []
@@ -126,7 +126,7 @@ class Welcome {
     return `
       <div class="welcome__hero">
         <span class="welcome__badge">${icon(Sparkles, 30)}</span>
-        <h2 class="welcome__title">Welcome${name ? `, ${escapeHtml(name)}` : ''} to SCOPIEL</h2>
+        <h2 class="welcome__title">Welcome${name ? `, ${escapeHtml(name)}` : ''} to Startnook</h2>
         <p class="welcome__lead">Your new tab, built around you. Let's set it up in about 30 seconds — four quick steps.</p>
         <ul class="welcome__list">
           <li>${icon(ImageIcon, 18)}<span>Pick a look you love</span></li>
@@ -227,7 +227,7 @@ class Welcome {
             <div class="welcome__nav">
               ${first ? '' : `<button type="button" class="welcome__btn welcome__btn--ghost" data-act="back">${icon(ArrowLeft, 16)}<span>Back</span></button>`}
               <button type="button" class="welcome__btn welcome__btn--primary" data-act="next" ${''}>
-                <span>${first ? "Let's go" : last ? 'Start using SCOPIEL' : 'Next'}</span>${last ? icon(Check, 16, { stroke: 2.6 }) : icon(ArrowRight, 16)}
+                <span>${first ? "Let's go" : last ? 'Start using Startnook' : 'Next'}</span>${last ? icon(Check, 16, { stroke: 2.6 }) : icon(ArrowRight, 16)}
               </button>
             </div>
           </div>

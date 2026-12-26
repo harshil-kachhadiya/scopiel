@@ -69,7 +69,7 @@ function shell(email: string): void {
   root.innerHTML = `
     <div class="adm">
       <header class="adm-head">
-        <div><h1>SCOPIEL Admin</h1><p class="adm-note">Signed in as ${escapeHtml(email)}</p></div>
+        <div><h1>Startnook Admin</h1><p class="adm-note">Signed in as ${escapeHtml(email)}</p></div>
         <nav class="adm-tabs" role="tablist">
           ${TABS.map(([id, name]) => `<button role="tab" class="adm-tab${id === tab ? ' is-on' : ''}" data-tab="${id}" aria-selected="${id === tab}">${name}</button>`).join('')}
         </nav>
@@ -146,7 +146,7 @@ async function renderFree(body: HTMLElement): Promise<void> {
   body.innerHTML = `
     <section class="adm-card">
       <h2>Free for life</h2>
-      <p class="adm-note">Anyone who signs in with one of these emails uses SCOPIEL free, forever. They can also use the access code if you switch it on.</p>
+      <p class="adm-note">Anyone who signs in with one of these emails uses Startnook free, forever. They can also use the access code if you switch it on.</p>
       <form class="adm-inline adm-add" id="free-form">
         <input class="adm-input adm-input--wide" id="free-email" type="email" placeholder="person@example.com" required aria-label="Email">
         <input class="adm-input" id="free-note" placeholder="Note (optional)" aria-label="Note">
@@ -222,7 +222,7 @@ function within<T>(what: string, p: Promise<T>, ms = 12000): Promise<T> {
 async function init(): Promise<void> {
   const { data } = await within('Checking your sign-in', supabase.auth.getSession())
   const user = data.session?.user
-  if (!user) { root.innerHTML = '<div class="adm-gate"><h1>SCOPIEL Admin</h1><p>Sign in to SCOPIEL in a new tab first, then reopen this page.</p></div>'; return }
+  if (!user) { root.innerHTML = '<div class="adm-gate"><h1>Startnook Admin</h1><p>Sign in to Startnook in a new tab first, then reopen this page.</p></div>'; return }
   let admin = false
   let why = ''
   try { admin = (await within('Checking admin access', rpc<boolean>('is_admin'))) === true } catch (e) { why = e instanceof Error ? e.message : '' }
@@ -231,4 +231,4 @@ async function init(): Promise<void> {
   await render()
 }
 
-init().catch(err => { console.error('[SCOPIEL Admin]', err); root.innerHTML = `<div class="adm-gate"><h1>Something went wrong</h1><p>${escapeHtml(err instanceof Error ? err.message : 'Reload the page to try again.')}</p></div>` })
+init().catch(err => { console.error('[Startnook Admin]', err); root.innerHTML = `<div class="adm-gate"><h1>Something went wrong</h1><p>${escapeHtml(err instanceof Error ? err.message : 'Reload the page to try again.')}</p></div>` })

@@ -1,4 +1,4 @@
-import { wallpaperModule, PRESETS } from '@/modules/wallpaper'
+import { wallpaperModule, PRESETS, presetById } from '@/modules/wallpaper'
 import { themeEngine } from '@/modules/themeEngine'
 import { savedWallpapers } from '@/modules/savedWallpapers'
 import { userWallpapers } from '@/modules/userWallpapers'
@@ -78,8 +78,7 @@ class StylePanel {
   // ─── Data ────────────────────────────────────────────────────────────────────
 
   private mine(): WallpaperEntry[] {
-    const saved = savedWallpapers.ids()
-      .map(id => PRESETS.find(p => p.id === id))
+    const saved = savedWallpapers.ids().map(presetById)
       .filter((p): p is WallpaperEntry => !!p && p.theme === this.variant)
     return [...this.uploads.filter(u => u.theme === this.variant), ...saved]
   }

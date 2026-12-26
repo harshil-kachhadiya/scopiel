@@ -51,9 +51,9 @@ async function bootstrap(): Promise<void> {
   await app.init()
   performance.mark('scopiel:ready')
 
-  logger.info('main', `SCOPIEL v${import.meta.env.VITE_APP_VERSION} ready`)
+  logger.info('main', `Startnook v${import.meta.env.VITE_APP_VERSION} ready`)
 }
 
 bootstrap().catch((err) => {
-  console.error('[SCOPIEL] Fatal bootstrap error:', err)
+  console.error('[Startnook] Fatal bootstrap error:', err)
 })

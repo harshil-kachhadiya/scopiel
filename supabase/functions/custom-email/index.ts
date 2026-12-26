@@ -8,7 +8,7 @@ const SMTP_PORT      = parseInt(Deno.env.get('SMTP_PORT') || '465')
 const SMTP_SECURE    = Deno.env.get('SMTP_SECURE') !== 'false'
 const SMTP_USER      = Deno.env.get('SMTP_USER')!
 const SMTP_PASS      = Deno.env.get('SMTP_PASS')!
-const SMTP_FROM_NAME = Deno.env.get('SMTP_FROM_NAME') || 'SCOPIEL'
+const SMTP_FROM_NAME = Deno.env.get('SMTP_FROM_NAME') || 'Startnook'
 const FROM_EMAIL     = Deno.env.get('SMTP_FROM_EMAIL') || SMTP_USER
 // The Send Email hook secret from Supabase (Authentication -> Hooks), looks like  v1,whsec_xxxx
 const HOOK_SECRET    = (Deno.env.get('SEND_EMAIL_HOOK_SECRET') ?? '').replace('v1,whsec_', '')
@@ -72,12 +72,12 @@ function json(body: unknown, status: number) {
 
 function getSubject(type: string): string {
   const map: Record<string, string> = {
-    signup:       'Your SCOPIEL sign-up code',
-    magiclink:    'Your SCOPIEL sign-in code',
-    recovery:     'Reset your SCOPIEL password',
-    email_change: 'Confirm your new email — SCOPIEL',
+    signup:       'Your Startnook sign-up code',
+    magiclink:    'Your Startnook sign-in code',
+    recovery:     'Reset your Startnook password',
+    email_change: 'Confirm your new email — Startnook',
   }
-  return map[type] ?? 'Your SCOPIEL verification code'
+  return map[type] ?? 'Your Startnook verification code'
 }
 
 function getHtml(otp: string): string {
@@ -86,7 +86,7 @@ function getHtml(otp: string): string {
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-  <title>SCOPIEL</title>
+  <title>Startnook</title>
 </head>
 <body style="margin:0;padding:0;background:#0a0a0f;font-family:'Inter',system-ui,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#0a0a0f;padding:48px 20px;">
@@ -99,8 +99,8 @@ function getHtml(otp: string): string {
           <tr>
             <td style="padding:28px 40px 24px;text-align:center;
                         border-bottom:1px solid rgba(255,255,255,0.07);">
-              <span style="font-size:20px;font-weight:700;letter-spacing:0.18em;color:#7c6eff;">
-                SCOPIEL
+              <span style="font-size:22px;font-weight:800;letter-spacing:-0.02em;color:#8f7bff;">
+                Startnook
               </span>
             </td>
           </tr>
@@ -132,7 +132,7 @@ function getHtml(otp: string): string {
             <td style="padding:18px 40px 24px;text-align:center;
                         border-top:1px solid rgba(255,255,255,0.07);">
               <p style="margin:0;font-size:11px;color:rgba(255,255,255,0.20);">
-                SCOPIEL &mdash; Your personal command center
+                Startnook &mdash; Your personal command center
               </p>
             </td>
           </tr>

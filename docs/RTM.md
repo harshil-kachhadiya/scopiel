@@ -1,4 +1,4 @@
-# SCOPIEL — Requirements Traceability Matrix (RTM)
+# Startnook — Requirements Traceability Matrix (RTM)
 
 > Version: 1.0 | Last Updated: 2026-05-24
 

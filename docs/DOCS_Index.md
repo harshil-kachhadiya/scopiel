@@ -1,8 +1,8 @@
-# SCOPIEL — Documentation Index
+# Startnook — Documentation Index
 
 > Chrome Extension · New Tab Replacement · Productivity + Aesthetics
 
-This index lists every planning and design document for the SCOPIEL project. All documents must be kept up-to-date as the project evolves.
+This index lists every planning and design document for the Startnook project. All documents must be kept up-to-date as the project evolves.
 
 ---
 
@@ -38,7 +38,7 @@ This index lists every planning and design document for the SCOPIEL project. All
 
 | Field | Value |
 |-------|-------|
-| Product Name | SCOPIEL |
+| Product Name | Startnook |
 | Type | Chrome Extension (Manifest V3) |
 | Primary Feature | New Tab replacement — personal command center |
 | Backend | Supabase (Auth + DB + Storage) |

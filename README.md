@@ -1,8 +1,8 @@
-# SCOPIEL
+# Startnook
 
 > Your personal command center — a Chrome Extension that replaces the new tab page with a beautiful, focused workspace.
 
-![SCOPIEL](public/icons/icon128.png)
+![Startnook](public/icons/icon128.png)
 
 ---
 
@@ -12,7 +12,7 @@
 |---------|-------------|
 | 🕐 Live Clock | Large centered clock with smooth transitions, date and time-based greeting |
 | 🌤 Weather | Real-time weather via Open-Meteo (no API key) with auto geolocation |
-| 🖼 Wallpaper Engine | 8 gradient presets + custom image upload. Auto-extracts accent color |
+| 🖼 Wallpaper Engine | 57 hand-picked photos (dark and light), 12 offline gradients + your own uploads. Auto-extracts accent color |
 | 🌙 Dark / Light Mode | Automatic from wallpaper brightness or manual toggle |
 | 🔖 Smart Bookmarks | Favicon grid with fuzzy search (Fuse.js), pin, drag-to-reorder |
 | ✅ Todo List | Tags, subtasks, drag priority, auto-sync to Supabase |
@@ -143,7 +143,7 @@ node scripts/generate-icons.mjs && npm run build
 1. chrome://extensions
 2. Enable "Developer mode" (top right)
 3. "Load unpacked" → select the dist/ folder
-4. Open a new tab → SCOPIEL loads
+4. Open a new tab → Startnook loads
 ```
 
 ---

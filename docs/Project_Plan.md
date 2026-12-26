@@ -1,4 +1,4 @@
-# SCOPIEL — Project Plan
+# Startnook — Project Plan
 
 > Version: 1.0 | Last Updated: 2026-05-24 | Owner: Harshil Kachhadiya
 
@@ -6,9 +6,9 @@
 
 ## 1. Product Overview
 
-SCOPIEL is a Chrome Extension that replaces the default new tab page with an immersive, beautifully designed personal command center. It targets Gen-Z and millennial power users as well as corporate professionals who want a focused, aesthetic, and productive browser experience.
+Startnook is a Chrome Extension that replaces the default new tab page with an immersive, beautifully designed personal command center. It targets Gen-Z and millennial power users as well as corporate professionals who want a focused, aesthetic, and productive browser experience.
 
-SCOPIEL is not a utility tool. It is a lifestyle product — every pixel is intentional.
+Startnook is not a utility tool. It is a lifestyle product — every pixel is intentional.
 
 ---
 

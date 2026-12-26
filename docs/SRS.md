@@ -1,4 +1,4 @@
-# SCOPIEL — Software Requirements Specification (SRS)
+# Startnook — Software Requirements Specification (SRS)
 
 > Version: 1.0 | Last Updated: 2026-05-24
 
@@ -7,16 +7,16 @@
 ## 1. Introduction
 
 ### 1.1 Purpose
-This document defines all functional and non-functional requirements for the SCOPIEL Chrome Extension. It serves as the contract between design, development, and QA.
+This document defines all functional and non-functional requirements for the Startnook Chrome Extension. It serves as the contract between design, development, and QA.
 
 ### 1.2 Scope
-SCOPIEL replaces the Chrome new tab page with a full-viewport personal command center. It includes productivity tools, aesthetic customization, browsing intelligence, and a premium subscription system.
+Startnook replaces the Chrome new tab page with a full-viewport personal command center. It includes productivity tools, aesthetic customization, browsing intelligence, and a premium subscription system.
 
 ### 1.3 Definitions
 
 | Term | Definition |
 |------|-----------|
-| Extension | The SCOPIEL Chrome Extension |
+| Extension | The Startnook Chrome Extension |
 | New Tab Page (NTP) | The page shown when user opens a new browser tab |
 | Free Tier | First 30 days free for every new user |
 | Premium | Paid plan — $4/month or $30/year |
@@ -32,7 +32,7 @@ SCOPIEL replaces the Chrome new tab page with a full-viewport personal command c
 ┌─────────────────────────────────────────────┐
 │              Chrome New Tab (NTP)            │
 │  ┌──────────────────────────────────────┐   │
-│  │         SCOPIEL Extension            │   │
+│  │         Startnook Extension            │   │
 │  │  newtab.html + modular JS/CSS        │   │
 │  └──────────────┬───────────────────────┘   │
 │                 │                            │
