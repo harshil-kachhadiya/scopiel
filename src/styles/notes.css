@@ -37,6 +37,17 @@
 .note-row__title { font-size: var(--text-sm); font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .note-row__meta { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: var(--text-xs); color: var(--color-text-muted); white-space: nowrap; }
 .note-row__meta time { flex-shrink: 0; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+/* Deleted automatically: how long a note has left */
+.note-row__left { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; color: #f59e0b; font-weight: 600; font-variant-numeric: tabular-nums; }
+[data-theme="light"] :is(.note-row__left, .note-keep) { color: #b45309; }
+.notes-keep {
+  display: flex; align-items: center; gap: 7px; width: 100%; margin: 0 0 4px; padding: 6px var(--space-2); border: 0; border-radius: 10px; background: none;
+  color: var(--color-text-muted); font: 500 var(--text-xs)/1.35 var(--font-body); text-align: left; cursor: pointer;
+}
+.notes-keep svg { flex-shrink: 0; }
+.notes-keep:hover { background: var(--color-bg-surface-hover); color: var(--color-text-primary); }
+.note-keep { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: #f59e0b; font-weight: 550; }
+.note-keep[hidden] { display: none; }
 .note-row__folder { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; max-width: 40%; overflow: hidden; }
 .note-row__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .note-row mark { background: color-mix(in srgb, var(--color-accent-primary) 38%, transparent); color: inherit; border-radius: 3px; }

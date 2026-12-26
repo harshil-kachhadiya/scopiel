@@ -26,6 +26,7 @@ import { NotesPanel } from '@/components/NotesPanel/NotesPanel'
 import { SoundPlayer } from '@/components/SoundPlayer/SoundPlayer'
 import { HistoryPanel } from '@/components/HistoryPanel/HistoryPanel'
 import { notesModule } from '@/modules/notes'
+import { noteExpiry } from '@/modules/noteExpiry'
 import { soundModule } from '@/modules/sound'
 import { syncManager } from '@/modules/syncManager'
 import { subscriptionModule } from '@/modules/subscription'
@@ -114,7 +115,7 @@ export class App {
 
     // 3. Everything else after the first paint — panels, history, bookmarks, weather, sync
     idle(() => {
-      void notesModule.init().then(() => { this.mountNotes(); this.mountPinnedNote() })
+      void notesModule.init().then(() => { this.mountNotes(); this.mountPinnedNote(); noteExpiry.init() })
       void bookmarksModule.init()
       todoModule.init().then(() => this.mountProductivity()).catch(() => {})
       document.getElementById('clock-mount')?.insertAdjacentElement('afterend', new AgeCountdown().element)   // sits right under the time

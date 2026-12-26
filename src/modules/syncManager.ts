@@ -149,23 +149,27 @@ class SyncManager {
     return session?.user?.id ?? null
   }
 
-  /** Sends what is waiting, then fetches what changed on the account. Only one tab does this at a time. */
-  async syncAll(): Promise<void> {
-    if (!this.online) return
+  /**
+   * Sends what is waiting, then fetches what changed on the account. Only one tab does this at a time.
+   * `ask`: also when the last time was a moment ago, and after another sync that is busy now. Resolves to true only if the account was asked and this computer now has the same, settings included.
+   */
+  async syncAll(ask = false): Promise<boolean> {
+    if (!this.online) return false
     const uid = await this.userId()
-    if (!uid) return
-    await navigator.locks.request('scopiel-sync', { ifAvailable: true }, async lock => {
+    if (!uid) return false
+    let same = false
+    await navigator.locks.request('scopiel-sync', { ifAvailable: !ask }, async lock => {
       if (!lock) return
       const before = storageManager.get<string>(KEY_USER)
       if (before && before !== uid) { await this.startClean(uid); return }
       storageManager.set(KEY_USER, uid)
       const seen = storageManager.get<{ at: number; full: number; marks: Partial<Record<Kind, string>> }>(KEY_SEEN)
       const age = seen ? Date.now() - seen.at : Infinity
-      if (age >= 0 && age < GAP_MS) { if (await this.anythingWaiting()) await this.flush(); return }
+      if (!ask && age >= 0 && age < GAP_MS) { if (await this.anythingWaiting()) await this.flush(); return }
 
       this.errors = []
       eventBus.emit('sync:started')
-      const state = await account.load()                                      // before sending: a change that comes in meanwhile is seen next time
+      const state = await account.load(ask ? 0 : undefined)                   // before sending: a change that comes in meanwhile is seen next time
       if (!state && !account.old) return                                      // offline after all
       await this.flush()
 
@@ -192,7 +196,9 @@ class SyncManager {
       if (todos) await todoModule.changedInStorage()
       if (engines) window.dispatchEvent(new CustomEvent('scopiel:engines-changed'))
       if (settings) this.showSettings(!before)
+      same = !this.errors.length && !settings                                  // new settings may reload the page
     }).catch(err => { this.fail('Sync', err); this.finish() })
+    return same
   }
 
   /** A backup was restored: rows `before` that are not in `now` go from the account too, and `now` counts as new, also what was deleted once. */
@@ -330,7 +336,9 @@ class SyncManager {
           const list = listOf(entry.table)
           try {
             if (list && entry.operation === 'delete') {
-              const { error } = await (supabase as any).from(entry.table).delete().eq('id', entry.payload.id)      // for good: not hidden or marked
+              let gone = (supabase as any).from(entry.table).delete().eq('id', entry.payload.id)      // for good: not hidden or marked
+              if (entry.payload.unchanged_since) gone = gone.lte('updated_at', entry.payload.unchanged_since)
+              const { error } = await gone
               if (error) throw error
             } else if (list) {
               // Send the row as it is stored now. Not stored any more = deleted, nothing to send.

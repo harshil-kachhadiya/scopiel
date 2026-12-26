@@ -1,11 +1,12 @@
-import { notesModule, MAX_PINNED, isBlank } from '@/modules/notes'
+import { notesModule, MAX_PINNED, isBlank, openLock } from '@/modules/notes'
 import type { Note } from '@/modules/notes'
 import { appSettings } from '@/modules/appSettings'
+import { expiry, keptFor } from '@/modules/noteExpiry'
 import { toastManager } from '@/utils/ToastManager'
 import { markdownToHtml } from '@/utils/markdown'
 import { icon } from '@/utils/icons'
 import { escapeHtml } from '@/utils/domHelpers'
-import { Check, CircleHelp, Copy, Download, Loader, Maximize2, Minimize2, Pin, PinOff, Trash, TriangleAlert, X } from 'lucide'
+import { Check, CircleHelp, Copy, Download, Hourglass, Loader, Maximize2, Minimize2, Pin, PinOff, Trash, TriangleAlert, X } from 'lucide'
 import { NoteEditor } from './NoteEditor'
 import { FormatBar } from './FormatBar'
 
@@ -26,6 +27,7 @@ export class NoteCard {
   private unsaved = false             // typed since the last save. Just opening a note must not count as an edit: it would beat a newer copy from another device
   private shown: string               // which copy of the note is on screen (its updated_at)
   private maxWords = 10_000
+  private letGo = (): void => {}      // of the lock that keeps this note from being deleted automatically
 
   constructor(private note: Note, private readonly on: { close: () => void; delete: () => void }) {
     this.shown = note.updated_at
@@ -52,6 +54,7 @@ export class NoteCard {
       </div>
       <div class="note-card__footer">
         <span class="note-count"></span>
+        <span class="note-keep" data-tooltip="Put it in a folder or pin it to keep it" hidden></span>
         <button type="button" class="note-help-btn" data-do="help" aria-expanded="false">${icon(CircleHelp, 14)}<span>Markdown</span></button>
         <span class="note-status note-status--saved" role="status">${icon(Check, 14, { stroke: 2.5 })}<span>Saved</span></span>
       </div>
@@ -62,8 +65,9 @@ export class NoteCard {
     const bar = new FormatBar(this.editor, this.overlay, this.listening.signal)
     this.card.querySelector('.note-count')!.after(bar.paintBadge)
     this.overlay.append(this.card, bar.el)
-    this.showFolders(); this.showPin(); this.showCount()
+    this.showFolders(); this.showPin(); this.showKeep(); this.showCount()
     this.wire()
+    void navigator.locks.request(openLock(note.id), { mode: 'shared' }, () => new Promise<void>(done => { if (this.listening.signal.aborted) done(); else this.letGo = done }))
     void appSettings.get().then(s => { this.maxWords = s.max_note_words ?? this.maxWords; this.showCount() })
   }
 
@@ -93,7 +97,7 @@ export class NoteCard {
   private finish(): void {
     this.listening.abort()
     document.getElementById('notes-drawer')?.classList.remove('drawer--tucked')
-    void this.saveNow()
+    void this.saveNow().finally(() => this.letGo())
     const now = notesModule.getNoteById(this.note.id)
     if (now && isBlank(now) && notesModule.getNotes().length > 1) notesModule.deleteNote(now.id)      // opened and left empty
   }
@@ -128,6 +132,7 @@ export class NoteCard {
     }, { signal })
     document.addEventListener('visibilitychange', () => { if (document.hidden) void this.saveNow() }, { signal })      // the tab is being closed or left: do not wait for the timer
     window.addEventListener('scopiel:notes-changed', () => this.changedElsewhere(), { signal })
+    window.addEventListener('scopiel:prefs-changed', () => this.showKeep(), { signal })
   }
 
   // ─── Header buttons ────────────────────────────────────────────────────────
@@ -145,6 +150,13 @@ export class NoteCard {
     b.innerHTML = icon(on ? PinOff : Pin, 16)
     b.setAttribute('aria-pressed', String(on))
     b.dataset.tooltip = on ? 'Unpin from home screen' : 'Pin to home screen'
+  }
+
+  /** Says so if this note will be deleted automatically. */
+  private showKeep(): void {
+    const el = this.card.querySelector<HTMLElement>('.note-keep')!, now = notesModule.getNoteById(this.note.id)
+    el.hidden = !now || expiry()(now) === null
+    if (!el.hidden) el.innerHTML = `${icon(Hourglass, 13)}<span>Deleted ${keptFor()} after your last change</span>`
   }
 
   private togglePin(): void {
@@ -204,7 +216,7 @@ export class NoteCard {
 
   /** The list of notes changed: maybe this note, on another device or in another tab. Shows that copy, unless you are writing in this one. */
   private changedElsewhere(): void {
-    this.showFolders(); this.showPin()
+    this.showFolders(); this.showPin(); this.showKeep()
     const now = notesModule.getNoteById(this.note.id)
     if (!now || this.unsaved || now.updated_at === this.shown) return
     this.note = now

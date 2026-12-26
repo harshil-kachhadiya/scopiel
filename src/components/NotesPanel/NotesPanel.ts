@@ -1,12 +1,13 @@
 import { notesModule, MAX_PINNED, SORTS } from '@/modules/notes'
 import type { Note, NoteFolder, Sort } from '@/modules/notes'
 import { appSettings } from '@/modules/appSettings'
+import { expiry, keptFor, shortTime } from '@/modules/noteExpiry'
 import { storageManager } from '@/utils/StorageManager'
 import { toastManager } from '@/utils/ToastManager'
 import { openMenu } from '@/utils/menu'
 import { icon } from '@/utils/icons'
 import { escapeHtml } from '@/utils/domHelpers'
-import { ArrowUpDown, Check, ChevronDown, ChevronLeft, Download, Ellipsis, FileText, FileUp, Folder, FolderMinus, FolderPlus, NotebookPen, Pencil, Pin, PinOff, Plus, Search, SearchX, Trash, X } from 'lucide'
+import { ArrowUpDown, Check, ChevronDown, ChevronLeft, Download, Ellipsis, FileText, FileUp, Folder, FolderMinus, FolderPlus, Hourglass, NotebookPen, Pencil, Pin, PinOff, Plus, Search, SearchX, Trash, X } from 'lucide'
 import { NoteCard } from './NoteCard'
 
 const KEY_COLLAPSED = 'scopiel_collapsed_folders'
@@ -29,6 +30,7 @@ export class NotesPanel {
   private card: NoteCard | null = null
   private dragged: string | null = null
   private drawing = 0
+  private left = expiry()               // how long each note has left, if notes are deleted automatically
 
   constructor() {
     this.el.className = 'notes-panel'
@@ -62,6 +64,7 @@ export class NotesPanel {
     const focused = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('.notes-tree [data-note], .notes-tree [data-folder]')
     this.el.querySelector('.notes-total')!.textContent = notes.length ? String(notes.length) : ''
 
+    this.left = expiry()
     const query = this.search.value.trim().toLowerCase()
     this.el.querySelector<HTMLElement>('[data-do="clear-search"]')!.hidden = !query
     if (query) {
@@ -71,15 +74,26 @@ export class NotesPanel {
         : `<div class="empty-state notes-empty"><div class="empty-state__icon">${icon(SearchX, 26)}</div><p>No note contains “${escapeHtml(this.search.value.trim())}”.</p></div>`
     } else {
       const pinned = notes.filter(n => notesModule.isPinned(n.id)), rest = notes.filter(n => !pinned.includes(n))
+      const kept = keptFor()
       const loose = rest.filter(n => !folders.some(f => f.id === n.folder_id))
       this.tree.innerHTML = !notes.length && !folders.length
         ? `<div class="empty-state notes-empty"><div class="empty-state__icon">${icon(NotebookPen, 28)}</div><p>No notes yet. Capture your first thought.</p><button class="btn btn--ghost" data-do="new-note">${icon(Plus, 16)} New note</button></div>`
         : (pinned.length ? `<div class="notes-heading">Pinned</div>${pinned.map(n => this.row(n)).join('')}` : '')
           + (folders.length ? `<div class="notes-heading">Folders</div>${folders.map(f => this.folder(f, rest.filter(n => n.folder_id === f.id), notes.filter(n => n.folder_id === f.id).length)).join('')}` : '')
-          + `<div class="notes-group" data-drop="">${pinned.length || folders.length ? '<div class="notes-heading">Notes</div>' : ''}${loose.map(n => this.row(n)).join('') || '<div class="folder-empty">Notes without a folder show up here</div>'}</div>`
+          + `<div class="notes-group" data-drop="">${pinned.length || folders.length ? '<div class="notes-heading">Notes</div>' : ''}${kept ? `<button type="button" class="notes-keep" data-do="keep-settings" data-tooltip="Change this in Settings">${icon(Hourglass, 13)}<span>Deleted ${kept} after the last change. Notes in folders and pinned notes stay.</span></button>` : ''}${loose.map(n => this.row(n)).join('') || '<div class="folder-empty">Notes without a folder show up here</div>'}</div>`
     }
     const again = focused && this.tree.querySelector<HTMLElement>(focused.dataset.note ? `[data-note="${focused.dataset.note}"]` : `[data-folder="${focused.dataset.folder}"]`)
     again?.focus({ preventScroll: true })
+  }
+
+  /** Only the times that are left; the list itself stays as it is. */
+  private countDown(): void {
+    const marks = document.hidden ? [] : [...this.tree.querySelectorAll<HTMLElement>('[data-left]')]
+    if (marks.length) this.left = expiry()
+    for (const m of marks) {
+      const note = notesModule.getNoteById(m.closest<HTMLElement>('[data-note]')!.dataset.note!), left = note && this.left(note)
+      if (left != null) m.querySelector('span')!.textContent = shortTime(left)
+    }
   }
 
   /** Every word must occur, in the title or the text. Titles first. */
@@ -101,13 +115,14 @@ export class NotesPanel {
     const from = at > 40 ? text.lastIndexOf(' ', at - 25) + 1 : 0
     const own = from || !text.startsWith(title) ? text.slice(from, from + 140) : text.slice(title.length, title.length + 140)        // not the title a second time
     const folder = query ? notesModule.getFolders().find(f => f.id === n.folder_id)?.name : ''
+    const left = this.left(n)
     const stamp = when(notesModule.getSort() === 'created' ? n.created_at : n.updated_at)
     return `
       <div class="note-row" data-note="${n.id}" role="button" tabindex="0" draggable="true">
         <span class="note-row__icon">${icon(notesModule.isPinned(n.id) ? Pin : FileText, 16)}</span>
         <span class="note-row__main">
           <span class="note-row__title">${mark(title)}</span>
-          <span class="note-row__meta"><time>${stamp}</time>${folder ? `<span class="note-row__folder">${icon(Folder, 11)}${escapeHtml(folder)}</span>` : ''}<span class="note-row__text">${mark((from ? '…' : '') + own.replace(/\s+/g, ' ').trim())}</span></span>
+          <span class="note-row__meta"><time>${stamp}</time>${left === null ? '' : `<span class="note-row__left" data-left data-tooltip="Deleted automatically. Put it in a folder or pin it to keep it.">${icon(Hourglass, 11)}<span>${shortTime(left)}</span></span>`}${folder ? `<span class="note-row__folder">${icon(Folder, 11)}${escapeHtml(folder)}</span>` : ''}<span class="note-row__text">${mark((from ? '…' : '') + own.replace(/\s+/g, ' ').trim())}</span></span>
         </span>
         <span class="note-row__actions">
           <button class="btn btn--icon" data-do="note-menu" aria-label="More for this note" data-tooltip="Move, pin, download" aria-haspopup="menu">${icon(Ellipsis, 15)}</button>
@@ -138,7 +153,10 @@ export class NotesPanel {
 
   private wire(): void {
     window.addEventListener('scopiel:open-note', e => { const n = notesModule.getNoteById((e as CustomEvent<string>).detail); if (n) this.open(n) })
-    window.addEventListener('scopiel:notes-changed', () => { cancelAnimationFrame(this.drawing); this.drawing = requestAnimationFrame(() => this.draw()) })
+    const redraw = (): void => { cancelAnimationFrame(this.drawing); this.drawing = requestAnimationFrame(() => this.draw()) }
+    window.addEventListener('scopiel:notes-changed', redraw)
+    window.addEventListener('scopiel:prefs-changed', redraw)
+    setInterval(() => this.countDown(), 20_000)
     this.search.addEventListener('input', () => this.draw())
     this.search.addEventListener('keydown', e => {
       if (e.key === 'Escape' && this.search.value) { e.preventDefault(); e.stopPropagation(); this.search.value = ''; this.draw() }
@@ -196,6 +214,7 @@ export class NotesPanel {
       case 'new-note': this.open(notesModule.createNote(null)); break
       case 'new-here': if (folder) { if (collapsed().has(folder)) this.toggle(folder); this.open(notesModule.createNote(folder)) } break
       case 'new-folder': { const f = notesModule.createFolder(); this.search.value = ''; this.draw(); this.rename(f.id); break }
+      case 'keep-settings': void import('@/components/Settings/Settings').then(m => m.openSettings('general')); break
       case 'clear-search': this.search.value = ''; this.draw(); this.search.focus(); break
       case 'delete-note': if (note) this.remove(note); break
       case 'note-menu': if (note) this.noteMenu(note, at.left, at.bottom + 6); break
@@ -248,7 +267,8 @@ export class NotesPanel {
   private move(note: string, folder: string | null): void {
     notesModule.moveNote(note, folder)
     const name = notesModule.getFolders().find(f => f.id === folder)?.name
-    toastManager.info(name ? `Moved to “${name}”` : 'Moved out of the folder')
+    const now = notesModule.getNoteById(note), kept = !name && now && expiry()(now) !== null ? keptFor() : null
+    toastManager.info(name ? `Moved to “${name}”` : kept ? `Moved out of the folder. It will be deleted in ${kept}.` : 'Moved out of the folder')
   }
 
   // ─── Menus ─────────────────────────────────────────────────────────────────
@@ -286,7 +306,10 @@ export class NotesPanel {
     openMenu(x, y, [
       { label: 'New note here', ico: Plus, run: () => this.open(notesModule.createNote(id)) },
       { label: 'Rename folder', ico: Pencil, run: () => this.rename(id) },
-      { label: 'Delete folder', ico: Trash, danger: true, run: () => toastManager.undo('Folder deleted. Its notes are kept.', notesModule.deleteFolder(id)) },
+      { label: 'Delete folder', ico: Trash, danger: true, run: () => {
+        const inside = notesModule.getNotes().filter(n => n.folder_id === id && !notesModule.isPinned(n.id)).length, kept = inside ? keptFor() : null
+        toastManager.undo(kept ? `Folder deleted. Its notes will be deleted in ${kept} unless you move or pin them.` : 'Folder deleted. Its notes are kept.', notesModule.deleteFolder(id))
+      } },
     ])
   }
 

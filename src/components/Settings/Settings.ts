@@ -17,6 +17,9 @@ import { exportBackup, parseBackup, applyBackup, BackupError } from '@/modules/b
 import type { BackupFile, BackupPreview, ImportMode } from '@/modules/backup'
 import { SPOTIFY_FEATURE, spotify, spotifyClientId, spotifyClientIdFromBuild, setSpotifyClientId, spotifyRedirectUri, SpotifyError } from '@/modules/spotify'
 import { authModule } from '@/modules/auth'
+import { notesModule } from '@/modules/notes'
+import { MAX_MINUTES, UNITS, expiry, inUnits, keptFor } from '@/modules/noteExpiry'
+import type { Unit } from '@/modules/noteExpiry'
 import { topLinks } from '@/modules/topLinks'
 import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
 import { toastManager } from '@/utils/ToastManager'
@@ -141,6 +144,14 @@ class SettingsPanel {
       this.row({ title: 'Show my name', desc: 'Greet you by name under the clock.', control: this.toggle('showName', p.showName, 'Show my name') }) +
       (p.showName ? this.row({ id: 'name', title: 'Name to show', desc: acct ? `Leave empty to use “${escapeHtml(acct)}” from your account.` : 'Leave empty to show just the greeting.',
         control: `<input class="set-input" id="set-name" type="text" maxlength="24" value="${escapeHtml(p.greetingName)}" placeholder="${escapeHtml(acct || 'Your name')}" autocomplete="off" aria-label="Name to show" />` }) : '')
+
+    const keep = inUnits(p.notesExpireAfter)
+    const notesSec =
+      this.row({ title: 'Delete notes automatically', desc: 'For quick notes you do not need for long. Deletes notes that are not in a folder, for good and on all your computers. Notes in folders and pinned notes always stay.',
+        control: this.toggle('notesExpire', p.notesExpire, 'Delete notes automatically') }) +
+      (p.notesExpire ? this.row({ id: 'keep', title: 'Delete after', desc: '',
+        control: `<div class="set-inline"><input class="set-input set-input--num" id="set-keep-n" type="number" inputmode="numeric" min="1" step="1" value="${keep.n}" aria-label="Delete after" />
+          <select class="set-input set-input--unit" id="set-keep-unit" aria-label="Unit">${(Object.keys(UNITS) as Unit[]).map(u => `<option value="${u}"${u === keep.unit ? ' selected' : ''}>${u}</option>`).join('')}</select></div>` }) : '')
 
     const search =
       this.row({ title: 'Engine menu', desc: 'What clicking the search-engine icon opens.',
@@ -282,7 +293,7 @@ class SettingsPanel {
       </div>`
 
     const pages: Record<Page, string> = {
-      general:  this.section('Appearance', appearance) + this.section('Greeting', greeting),
+      general:  this.section('Appearance', appearance) + this.section('Greeting', greeting) + this.section('Notes', notesSec),
       home:     this.section('Top bar', topBar) + this.section('Pinned notes', pins) + this.section('Age countdown', ageSection) +
                 (SPOTIFY_FEATURE ? this.section('Spotify', spotifySection) : ''),
       search:   this.section('Search bar', search),
@@ -303,8 +314,8 @@ class SettingsPanel {
         </aside>
         <div class="settings__main">
           <button type="button" class="settings__close settings__close--main" data-act="close" aria-label="Close settings" data-tooltip="Close  [Esc]">${icon(X, 20)}</button>
+          <h3 class="settings__title">${escapeHtml(page.title)}</h3>
           <div class="settings__scroll">
-            <h3 class="settings__title">${escapeHtml(page.title)}</h3>
             ${pages[page.id]}
             <p class="settings__note">${icon(PanelLeft, 14)}<span>Settings are saved on this device and apply instantly.</span></p>
           </div>
@@ -342,6 +353,7 @@ class SettingsPanel {
     const name = r.querySelector<HTMLInputElement>('#set-name')
     name?.addEventListener('input', () => userPrefs.set('greetingName', name.value.trim()))
 
+    this.wireKeep()
     this.wireAge()
     this.wireTopLinks()
     r.querySelector<HTMLSelectElement>('#set-gmail-acct')?.addEventListener('change', (e) => userPrefs.set('gmailAccount', parseInt((e.target as HTMLSelectElement).value, 10) || 0))
@@ -478,6 +490,29 @@ class SettingsPanel {
       if (!p.confirmReplace) { p.confirmReplace = true; this.rerender(); return }
       void run('replace')
     })
+  }
+
+  /** How long notes without a folder are kept. Updates in place, so the arrows of the number can be held down. */
+  private wireKeep(): void {
+    const n = this.root.querySelector<HTMLInputElement>('#set-keep-n'), unit = this.root.querySelector<HTMLSelectElement>('#set-keep-unit')
+    if (!n || !unit) return
+    const describe = (): void => {
+      for (const o of unit.options) o.textContent = n.value === '1' ? o.value.slice(0, -1) : o.value
+      const left = expiry(), count = notesModule.getNotes().filter(x => left(x) !== null).length
+      this.root.querySelector('[data-row="keep"] .set-row__desc')!.textContent = 'Counted from your last change to a note.' + (count
+        ? ` You have ${count === 1 ? '1 note' : `${count} notes`} without a folder now. ${count === 1 ? 'It' : 'They'} will be deleted ${keptFor()} from now, unless you move ${count === 1 ? 'it' : 'them'} to a folder or pin ${count === 1 ? 'it' : 'them'}.` : '')
+    }
+    const save = (): void => {
+      const before = inUnits(userPrefs.get().notesExpireAfter), size = UNITS[unit.value as Unit]
+      const typed = Math.round(Number(n.value))
+      const count = typed >= 1 ? Math.min(typed, MAX_MINUTES / size) : before.n                      // empty or 0: as it was
+      n.value = String(count)
+      if (count * size !== userPrefs.get().notesExpireAfter) userPrefs.set('notesExpireAfter', count * size)
+      describe()
+    }
+    n.addEventListener('change', save)
+    unit.addEventListener('change', save)
+    describe()
   }
 
   private todayISO(): string {

@@ -29,7 +29,7 @@
 
 /* Group popup */
 .ql-folder-overlay {
-  position: fixed; inset: 0; z-index: 600; display: grid; place-items: center; padding: 20px;
+  position: fixed; inset: 0; z-index: 600; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; padding: 20px;
   background: rgba(4, 5, 12, .5); backdrop-filter: blur(12px) saturate(120%); -webkit-backdrop-filter: blur(12px) saturate(120%);
   opacity: 0; transition: opacity 240ms var(--ease-out);
 }
@@ -37,11 +37,34 @@
 .ql-folder-overlay.is-open { opacity: 1; }
 .ql-folder-overlay.is-dragging-out { background: rgba(4, 5, 12, .66); }
 .ql-folder-overlay.is-dragging-out::after {
-  content: 'Drop here to take it out of the group'; position: absolute; bottom: 36px; left: 50%; transform: translateX(-50%);
+  content: attr(data-out); position: absolute; bottom: 36px; left: 50%; transform: translateX(-50%);
   padding: 8px 18px; border-radius: 99px; background: var(--color-accent-primary); color: var(--color-on-accent, #fff); font: 650 13px var(--font-body);
 }
+.ql-stack { display: flex; flex-direction: column; width: min(560px, 100%); max-height: 100%; min-height: 0; pointer-events: none; }
+.ql-folder, .ql-up { pointer-events: auto; }      /* a click beside the cards closes */
+
+/* A sub-group is open: the groups it is in look out behind it, one card for each level */
+.ql-ups { flex: none; display: grid; }
+.ql-ups:empty { display: none; }
+.ql-up {
+  position: relative; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 calc(var(--in) * 26px) -2px; padding: 11px 20px 12px;
+  border: 1px solid var(--color-border-hover); border-bottom: 0; border-radius: 26px 26px 0 0; background: color-mix(in srgb, var(--color-bg-elevated) 62%, transparent);
+  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  color: var(--color-text-secondary); font: 650 13px var(--font-body); cursor: pointer; animation: ql-up 320ms var(--ease-out) both;
+}
+.ql-up:hover { color: var(--color-text-primary); background: color-mix(in srgb, var(--color-bg-elevated) 84%, transparent); }
+.ql-up span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@keyframes ql-up { from { opacity: 0; transform: translateY(26px); } }
+.ql-folder.ql-folder--sub { border-color: color-mix(in srgb, var(--color-accent-primary) 60%, transparent); }
+.ql-folder__title { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.ql-folder__kind { display: flex; align-items: center; gap: 5px; padding: 0 13px; color: var(--color-accent-secondary); font: 650 12px var(--font-body); white-space: nowrap; overflow: hidden; }
+[data-theme="light"] .ql-folder__kind { color: var(--color-text-secondary); }
+.ql-folder__kind svg { flex-shrink: 0; }
+.ql-folder__kind span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.is-dragging-out .ql-up.is-target { color: var(--color-text-primary); border-color: var(--color-accent-primary); box-shadow: 0 0 0 3px var(--color-accent-glow); }
+
 .ql-folder {
-  width: min(560px, 100%); max-height: min(640px, 100%); display: flex; flex-direction: column; gap: 16px; padding: 22px 24px 18px; overflow: hidden auto;
+  position: relative; flex: 0 1 auto; min-height: 0; max-height: 640px; display: flex; flex-direction: column; gap: 16px; padding: 22px 24px 18px; overflow: hidden auto;
   border-radius: 32px; background: color-mix(in srgb, var(--color-bg-elevated) 78%, transparent); border: 1px solid var(--color-border-hover);
   backdrop-filter: blur(34px) saturate(150%); -webkit-backdrop-filter: blur(34px) saturate(150%);
   box-shadow: 0 50px 110px -30px rgba(var(--wp-shadow-rgb), .95), var(--glass-hairline);
@@ -50,7 +73,7 @@
 .ql-folder-overlay.is-open .ql-folder { transform: none; }
 .ql-folder__head { display: flex; align-items: center; gap: 10px; }
 .ql-folder__name {
-  flex: 1; min-width: 0; padding: 6px 12px; border: 1px solid transparent; border-radius: 12px; background: transparent;
+  width: 100%; min-width: 0; padding: 6px 12px; border: 1px solid transparent; border-radius: 12px; background: transparent;
   color: var(--color-text-primary); font: 750 22px var(--font-display); letter-spacing: -.02em;
 }
 .ql-folder__name:hover { background: var(--color-bg-surface); }
@@ -62,6 +85,6 @@
 .ql-folder__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 14px; justify-items: center; padding: 6px 0; }
 .ql-folder__grid .ql-card-btn, .ql-folder__grid .quick-links__add { --ql-tile: 96px; --ql-icon: 54px; }
 .ql-folder__hint { margin: 0; text-align: center; font-size: 12px; color: var(--color-text-muted); }
-@media (prefers-reduced-motion: reduce) { .ql-folder, .ql-folder-overlay, .ql-card-btn { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ql-folder, .ql-folder-overlay, .ql-card-btn { transition: none; } .ql-up { animation: none; } }
 .ql-modal-overlay { z-index: 700; }   /* above the group popup (600) so "Add" opens in front of it */
 .toast-container { z-index: 950; }   /* toasts stay visible over every popup, including sign-in and payment (900) */

@@ -38,6 +38,9 @@ export interface Prefs {
   birthDate:      string            // YYYY-MM-DD, '' = not set (synced with the other settings)
   targetAge:      number            // the birthday to count down to
   ageUnits:       AgeUnit[]         // which units the countdown shows
+  notesExpire:      boolean         // delete notes without a folder automatically (modules/noteExpiry.ts)
+  notesExpireAfter: number          // this many minutes after their last change
+  notesExpireSince: string          // when the two above were last changed: no note's time starts before that
 }
 
 const KEY = 'scopiel_prefs'
@@ -65,6 +68,9 @@ const DEFAULTS: Omit<Prefs, 'engineMenu'> = {
   birthDate: '',
   targetAge: 30,
   ageUnits: ['days', 'hours', 'minutes', 'seconds'],
+  notesExpire: false,
+  notesExpireAfter: 60,
+  notesExpireSince: '',
 }
 
 function read(): Omit<Prefs, 'engineMenu'> {
@@ -81,7 +87,10 @@ export const userPrefs = {
 
   set<K extends keyof Prefs>(key: K, value: Prefs[K]): void {
     if (key === 'engineMenu') setEngineMenuStyle(value as EngineMenuStyle)
-    else storageManager.set(KEY, { ...(storageManager.get<Partial<Prefs>>(KEY) ?? {}), [key]: value })
+    else storageManager.set(KEY, {
+      ...(storageManager.get<Partial<Prefs>>(KEY) ?? {}), [key]: value,
+      ...(key === 'notesExpire' || key === 'notesExpireAfter' ? { notesExpireSince: new Date().toISOString() } : {}),      // notes you already have get the full time
+    })
     window.dispatchEvent(new CustomEvent('scopiel:prefs-changed', { detail: { key, value } }))
   },
 

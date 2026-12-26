@@ -1,4 +1,5 @@
 import { storageManager } from '@/utils/StorageManager'
+import { userPrefs } from '@/modules/userPrefs'
 import { toastManager } from '@/utils/ToastManager'
 import { htmlToMarkdown, markdownForFile, markdownToText, withoutPictures, countWords } from '@/utils/markdown'
 import { logger } from '@/utils/Logger'
@@ -60,6 +61,9 @@ async function queueSync(table: string, op: 'upsert' | 'delete', payload: Record
 }
 
 const asMarkdown = (n: Note): Note => (typeof n.content_md === 'string' ? n : { ...n, content_md: htmlToMarkdown(n.content_html ?? '') })
+
+/** Held by the tab that has this note open (NoteCard), so that no other tab deletes it meanwhile. */
+export const openLock = (id: string): string => `scopiel-note-open-${id}`
 
 /** Nothing was ever written in it. */
 export const isBlank = (n: Note): boolean => (!n.title.trim() || n.title === 'Untitled') && !n.content_md.trim()
@@ -163,7 +167,8 @@ class NotesModule {
     inside.forEach(n => { n.folder_id = null; n.updated_at = now() })
     this.folders = this.folders.filter(f => f !== folder)
     this.saveFolders()
-    if (inside.length) void this.save(inside)
+    // The account moves them to the top by itself. Their new time matters only if notes there are deleted after a while.
+    if (inside.length) void this.save(inside).then(ok => { if (ok && userPrefs.get().notesExpire) for (const n of inside) queueSync('notes', 'upsert', { id: n.id }) })
     // Hard delete folder from Supabase
     queueSync('note_folders', 'delete', { id })
 
@@ -226,6 +231,8 @@ class NotesModule {
     else if (ids.length >= MAX_PINNED) return false
     else ids.push(id)
     storageManager.set(KEY_PINNED, ids)
+    const note = this.getNoteById(id)
+    if (at >= 0 && note && !note.folder_id && userPrefs.get().notesExpire) { note.updated_at = now(); void this.saveAndSync(note) }      // no longer kept by its pin: its time starts now
     window.dispatchEvent(new CustomEvent('scopiel:notes-changed'))
     return at < 0
   }
@@ -277,12 +284,24 @@ class NotesModule {
     // HARD DELETE — no soft delete for notes (user explicitly deleted it). Queued after the save, like edits: the last one queued counts.
     void this.save([], [id]).then(() => queueSync('notes', 'delete', { id }))
 
-    return () => {
-      if (this.getNoteById(id)) return
-      const back = this.putBack(note)
-      back.updated_at = now()
-      void this.saveAndSync(back)
-    }
+    return () => this.restore(note)
+  }
+
+  /**
+   * Deletes notes whose time is up (modules/noteExpiry.ts). On the account a note goes only if it is still the copy known here:
+   * one that was changed on another computer in the meantime stays, and comes back with the next sync. Returns how to undo it.
+   */
+  async expire(old: Note[]): Promise<() => void> {
+    this.notes = this.notes.filter(n => !old.includes(n))
+    if (await this.save([], old.map(n => n.id))) for (const n of old) queueSync('notes', 'delete', { id: n.id, unchanged_since: n.updated_at })
+    return () => old.forEach(n => this.restore(n))
+  }
+
+  private restore(note: Note): void {
+    if (this.getNoteById(note.id)) return
+    const back = this.putBack(note)
+    back.updated_at = now()
+    void this.saveAndSync(back)
   }
 
   /** Into the list again; at the top level if its folder no longer exists. */

@@ -123,7 +123,7 @@ const safeUrl = (u: unknown): string | null => {
 function cleanShortcut(v: unknown, depth = 0): Record<string, unknown> | null {
   if (!isObj(v) || !str(v.id) || !str(v.title)) return null
   const base: Record<string, unknown> = { id: v.id, title: v.title.slice(0, 40), color: str(v.color) ? v.color.slice(0, 16) : '#7c6eff' }
-  if (Array.isArray(v.items) && depth < 2) {          // group → group → apps
+  if (Array.isArray(v.items) && depth < 3) {          // three groups inside each other, then apps (MAX_DEPTH in QuickLinks)
     const items = v.items.map(i => cleanShortcut(i, depth + 1)).filter((i): i is Record<string, unknown> => !!i)
     return { ...base, url: '', items, ...(v.keep === true ? { keep: true } : {}) }
   }
