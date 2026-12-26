@@ -83,7 +83,7 @@ class WallpaperAdaptive {
     const my = ++this.token
     const url = entry.background.match(/url\(["']?(.+?)["']?\)/)?.[1]
 
-    // Gradients / offline presets: derive from palette (instant, no image work)
+    // No picture to read: derive from the palette
     if (!url) {
       const base = hexToRgb(entry.palette.primary)
       this.last = { lum: entry.palette.isDark ? 0.14 : 0.82, busy: 0.12, rgb: base }

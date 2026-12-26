@@ -12,9 +12,14 @@ import type { WallpaperEntry, WallpaperTheme } from '@/modules/wallpaper'
  * "Style" panel — opens above the Wallpaper button.
  *   • Dark / Light switch (filters what is listed)
  *   • My wallpapers: your upload + library photos you have used (each can be removed)
- *   • Starter wallpapers: instant, offline gradients
+ *   • Starter wallpapers: a few of the best library photos, until you have used them
  *   • Upload Wallpaper  /  More Wallpapers (the big library)
  */
+
+const STARTERS = new Set([
+  'planet-rise', 'venice-night', 'moonlit-clouds', 'torii-sunset', 'star-voyage', 'milky-arch',        // dark
+  'summer-beach', 'fuji-sakura', 'coral-moon', 'manhattan-dawn', 'snow-sunrise', 'golden-gate',       // light
+])
 
 let current: StylePanel | null = null
 
@@ -82,17 +87,16 @@ class StylePanel {
       .filter((p): p is WallpaperEntry => !!p && p.theme === this.variant)
     return [...this.uploads.filter(u => u.theme === this.variant), ...saved]
   }
-  private starters(): WallpaperEntry[] {
-    return PRESETS.filter(p => p.category === 'gradient' && p.theme === this.variant)
+  /** Without the ones already listed under "My wallpapers". */
+  private starters(mine: WallpaperEntry[]): WallpaperEntry[] {
+    return PRESETS.filter(p => STARTERS.has(p.id) && p.theme === this.variant && !mine.some(m => m.id === p.id))
   }
 
   // ─── View ────────────────────────────────────────────────────────────────────
 
   private card(w: WallpaperEntry, removable: boolean): string {
     const active = wallpaperModule.getCurrent().id === w.id
-    const media = w.thumb
-      ? `<img src="${escapeHtml(w.thumb)}" alt="" loading="lazy" draggable="false" />`
-      : `<span class="sp-card__grad" style="background:${w.background}"></span>`
+    const media = `<img src="${escapeHtml(w.thumb)}" alt="" loading="lazy" draggable="false" />`
     return `
       <div class="sp-card ${active ? 'is-active' : ''}" role="button" tabindex="0" data-id="${w.id}" aria-pressed="${active}" aria-label="${escapeHtml(w.name)}">
         <span class="sp-card__media">${media}${active ? `<span class="sp-card__check">${icon(Check, 13, { stroke: 3 })}</span>` : ''}</span>
@@ -116,7 +120,7 @@ class StylePanel {
   }
 
   private render(): void {
-    const mine = this.mine(), starters = this.starters()
+    const mine = this.mine(), starters = this.starters(mine)
     this.el.innerHTML = `
       <div class="sp-head">Style</div>
       <div class="sp-variant" role="group" aria-label="Brightness">
@@ -222,7 +226,7 @@ class StylePanel {
       if (!preset) return
       await wallpaperModule.setPreset(preset)
       themeEngine.applyForWallpaper(preset)
-      if (preset.category !== 'gradient') savedWallpapers.add(id)
+      savedWallpapers.add(id)
     }
     this.el.querySelectorAll<HTMLElement>('.sp-card').forEach(c => {
       const on = c.dataset.id === id

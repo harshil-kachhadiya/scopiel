@@ -12,7 +12,7 @@
 |---------|-------------|
 | 🕐 Live Clock | Large centered clock with smooth transitions, date and time-based greeting |
 | 🌤 Weather | Real-time weather via Open-Meteo (no API key) with auto geolocation |
-| 🖼 Wallpaper Engine | 57 hand-picked photos (dark and light), 12 offline gradients + your own uploads. Auto-extracts accent color |
+| 🖼 Wallpaper Engine | 88 hand-picked photos (dark and light) + your own uploads. Auto-extracts accent color |
 | 🌙 Dark / Light Mode | Automatic from wallpaper brightness or manual toggle |
 | 🔖 Smart Bookmarks | Favicon grid with fuzzy search (Fuse.js), pin, drag-to-reorder |
 | ✅ Todo List | Tags, subtasks, drag priority, auto-sync to Supabase |

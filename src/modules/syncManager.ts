@@ -30,6 +30,7 @@ const KEY_KNOWN     = 'scopiel_sync_known'      // ids this device has seen on t
 const KEY_SEEN      = 'scopiel_sync_seen'       // the mark each list had when it was last compared
 const KEY_REFUSED   = 'scopiel_sync_refused'    // { row id: updated_at }: the account does not accept these rows; tried again once they change
 const KEY_RELOAD    = 'scopiel_sync_reloaded'   // when sync last reloaded the page
+const KEY_TOUR      = 'scopiel_onboarded'       // the welcome tour was shown
 const GAP_MS        = 60_000                    // an automatic sync at most this often, all tabs together
 const FULL_MS       = 24 * 3600_000             // compare everything once a day, whatever the marks say
 const POLL_MS       = 5 * 60_000                // a tab that stays open looks for changes from other devices
@@ -41,6 +42,7 @@ const SYNC_KEYS = [
   'scopiel_quick_links', 'scopiel_top_links', 'scopiel_prefs', 'scopiel_pomodoro_settings', 'scopiel_wallpaper', 'scopiel_saved_wallpapers',
   'scopiel_daily_wallpaper', 'scopiel_theme_mode', 'scopiel_pinned_note', 'scopiel_collapsed_folders',
   'scopiel_pinned_bookmarks', 'scopiel_search_newtab', 'scopiel_engine_menu_style', 'scopiel_pomodoro_log',
+  KEY_TOUR,
 ]
 
 /** A wallpaper you uploaded only exists on this device, so that choice is not synced. */
@@ -124,6 +126,12 @@ class SyncManager {
     return storageManager.get<string>(KEY_ERROR) ?? (refused ? `${refused === 1 ? 'One item was' : `${refused} items were`} not accepted by your account and ${refused === 1 ? 'is' : 'are'} only on this computer.` : null)
   }
   getLastSync(): string | null { return storageManager.get<string>(KEY_LAST_SYNC) ?? null }
+
+  /** The settings of this account were compared with this computer at least once, so it knows what was done on the person's other devices. */
+  met(uid: string | undefined): boolean {
+    const seen = storageManager.get<{ full: number; marks: Partial<Record<Kind, string>> }>(KEY_SEEN)
+    return !!uid && !!seen && (seen.marks.settings !== undefined || seen.full > 0) && storageManager.get<string>(KEY_USER) === uid
+  }
 
   init(): void {
     window.addEventListener('online',  () => { this.online = true; this.retryAt = 0; void this.syncAll() })
@@ -497,11 +505,19 @@ class SyncManager {
     const meta = this.meta(), dirty = new Set(storageManager.get<string[]>(KEY_DIRTY) ?? [])
     const fetched: string[] = []
     let applied = 0
+    // New on this computer, but the account has settings that were not sent from here: this person used Startnook before
+    const returning = !this.met(uid) && [...remote.values()].some(r => Date.parse(r.updated_at) !== Date.parse(meta[r.key] ?? ''))
     this.applying = true
     try {
+      if (returning) storageManager.set(KEY_TOUR, true)
       for (const key of SYNC_KEYS) {
         const r = remote.get(key), at = meta[key]
         const local = storageManager.get<unknown>(key)
+        if (key === KEY_TOUR) {                                                // only ever goes from "not seen" to "seen", and never reloads the page
+          if (r) { storageManager.set(key, true); meta[key] = r.updated_at; dirty.delete(key); fetched.push(key) }
+          else if (local) { meta[key] ??= new Date().toISOString(); dirty.add(key) }
+          continue
+        }
         if (r && (!at || isNewer(r.updated_at, at))) {
           if (r.value === null) { if (local !== undefined) { storageManager.remove(key); applied++ } }
           else if (JSON.stringify(local) !== JSON.stringify(r.value)) { storageManager.set(key, r.value); applied++ }

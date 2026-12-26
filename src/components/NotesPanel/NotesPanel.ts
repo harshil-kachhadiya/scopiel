@@ -54,7 +54,19 @@ export class NotesPanel {
     this.wire()
   }
 
-  mount(target: HTMLElement): void { target.append(this.el) }
+  mount(target: HTMLElement): void {
+    target.append(this.el)
+    // However the list was closed (arrow, key, dock, another panel), the open note closes with it
+    const drawer = target.closest('.drawer')
+    if (!drawer) return
+    const isOpen = (): boolean => drawer.classList.contains('drawer--open')
+    let open = isOpen()
+    new MutationObserver(() => {
+      const was = open
+      open = isOpen()
+      if (was && !open) this.card?.close()
+    }).observe(drawer, { attributes: true, attributeFilter: ['class'] })
+  }
 
   // ─── Drawing the list ──────────────────────────────────────────────────────
 

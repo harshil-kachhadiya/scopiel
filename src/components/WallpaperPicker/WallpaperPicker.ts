@@ -18,17 +18,18 @@ const MAX_RECENT = 16
 
 const CATEGORY_LABEL: Record<WallpaperCategory, string> = {
   space: 'Space', sky: 'Sky', nature: 'Nature', city: 'City', japan: 'Japan',
-  abstract: 'Abstract', gradient: 'Gradients', art: 'Art',
+  abstract: 'Abstract', art: 'Art',
   anime: 'Anime', samurai: 'Samurai', cars: 'Cars', ethereal: 'Ethereal',
 }
-const CATEGORY_ORDER: WallpaperCategory[] = ['anime', 'samurai', 'cars', 'ethereal', 'space', 'sky', 'nature', 'city', 'japan', 'abstract', 'art', 'gradient']
+const CATEGORY_ORDER: WallpaperCategory[] = ['anime', 'samurai', 'cars', 'ethereal', 'space', 'sky', 'nature', 'city', 'japan', 'abstract', 'art']
 /** Always shown, even before the first upload, so there is somewhere to add your own. */
 const ALWAYS_CHIPS: WallpaperCategory[] = ['anime']
 
 /** Hand-picked best-looking wallpapers, shown under "Featured". */
 const FEATURED = new Set([
-  'milky-arch', 'blue-ridges', 'blue-orbit', 'lilac-shore', 'emerald-aurora', 'white-flow', 'night-earth', 'golden-cloud',
-  'neon-cloud', 'blossom-branch', 'fuji-night', 'pink-folds', 'northern-lights', 'lake-dawn', 'pink-galaxy', 'cotton-sky',
+  'planet-rise', 'summer-beach', 'venice-night', 'fuji-sakura', 'moonlit-clouds', 'coral-moon', 'torii-sunset', 'manhattan-dawn',
+  'star-voyage', 'snow-sunrise', 'milky-arch', 'golden-gate', 'blue-orbit', 'desert-sun', 'crescent-glow', 'blue-ridges',
+  'northern-lights', 'canvas-clouds', 'ember-valley', 'pearl-silk',
 ])
 
 function recentIds(): string[] { return (storageManager.get<string[]>(KEY_RECENT) ?? []).map(id => presetById(id)?.id ?? id) }
@@ -41,9 +42,6 @@ function previewSrc(w: WallpaperEntry): string | null {
   return w.background.match(/url\("(.+?)"\)/)?.[1] ?? null
 }
 
-/** Built-in photos only — the offline gradients live in the Style panel as Starter wallpapers. */
-const BUILTIN = PRESETS.filter(p => p.category !== 'gradient')
-
 export class WallpaperPicker {
   private readonly overlay: HTMLElement
   private readonly panel:   HTMLElement
@@ -52,7 +50,7 @@ export class WallpaperPicker {
   private theme: ThemeFilter = 'all'
   private sort:  SortMode    = 'recent'
   private preview: HTMLElement | null = null
-  private library: WallpaperEntry[] = BUILTIN
+  private library: WallpaperEntry[] = PRESETS
   private uploadCat: WallpaperCategory = 'anime'
 
   constructor() {
@@ -81,7 +79,7 @@ export class WallpaperPicker {
 
   /** Built-in photos + the user's own uploads. */
   private async refreshLibrary(): Promise<void> {
-    this.library = [...(await userWallpapers.list()), ...BUILTIN]
+    this.library = [...(await userWallpapers.list()), ...PRESETS]
   }
 
   close(): void {
@@ -305,7 +303,7 @@ export class WallpaperPicker {
     else await wallpaperModule.setPreset(preset)
     themeEngine.applyForWallpaper(preset)
     pushRecent(id)
-    if (preset.type !== 'custom' && preset.category !== 'gradient') savedWallpapers.add(id)
+    if (preset.type !== 'custom') savedWallpapers.add(id)
     this.panel.querySelectorAll<HTMLElement>('.wpx__tile').forEach(t => {
       const on = t.dataset.id === id
       t.classList.toggle('is-active', on)

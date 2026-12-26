@@ -24,7 +24,7 @@ export async function applyDailyWallpaper(force = false): Promise<void> {
   const saved = storageManager.get<{ date: string; pool: string }>(KEY)
   if (!force && saved?.date === today() && saved.pool === p.dailyPool) return
 
-  const pool = PRESETS.filter(w => w.category !== 'gradient' && w.type === 'preset' && (p.dailyPool === 'all' || w.theme === p.dailyPool))
+  const pool = PRESETS.filter(w => w.type === 'preset' && (p.dailyPool === 'all' || w.theme === p.dailyPool))
   if (!pool.length) return
 
   let i = dayNumber() % pool.length

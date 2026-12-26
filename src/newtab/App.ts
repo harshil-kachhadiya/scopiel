@@ -271,12 +271,17 @@ export class App {
   // ─── Auth nudge ─────────────────────────────────────────────────────────────
 
   /**
-   * First run only: show the welcome tour once the person is signed in and nothing else is open.
+   * First visit only: show the welcome tour once the person is signed in and nothing else is open. Someone who only signs in
+   * again, or on another computer, has seen it: the account knows, so wait for its answer first.
    * Checking for the sign-in screen alone is not enough: it opens after a server call, so on a slower connection
    * the tour got there first and was then locked by AccessGate, with none of its buttons working.
    */
   private showWelcomeWhenReady(): void {
     if (isOnboarded()) return
+    const uid = () => authModule.getUser()?.id
+    // Used on this computer before, with an account that is not brand new: the tour was here already, only never finished
+    const since = Date.parse(authModule.getUser()?.created_at ?? '')
+    if (AUTH_ENABLED && syncManager.met(uid()) && Date.now() - since > 3600_000) { storageManager.set('scopiel_onboarded', true); return }
     const CHECK_MS = 400
     let signedInFor = 0        // checks since sign-in: do not wait for the access answer forever (offline)
     let calm = 0               // checks in a row with nothing in the way
@@ -285,7 +290,8 @@ export class App {
       const signedIn = !AUTH_ENABLED || authModule.isAuthenticated()
       signedInFor = signedIn ? signedInFor + 1 : 0
       const accessKnown = !AUTH_ENABLED || accessModule.get().checkedAt > 0 || signedInFor > 15
-      const free = signedIn && accessKnown && accessModule.allowed() && !document.querySelector('.modal-overlay, .settings, .cmdk, .ql-folder-overlay')
+      const accountKnown = !AUTH_ENABLED || syncManager.met(uid())
+      const free = signedIn && accessKnown && accountKnown && accessModule.allowed() && !document.querySelector('.modal-overlay, .settings, .cmdk, .ql-folder-overlay')
       calm = free ? calm + 1 : 0
       if (calm >= 2) { clearInterval(timer); openWelcome() }
     }, CHECK_MS)
@@ -307,6 +313,7 @@ export class App {
       if ((e.ctrlKey || e.metaKey) && e.key === '.') { e.preventDefault(); openShortcuts(); return }
       if ((e.ctrlKey || e.metaKey) && e.key === ',') { e.preventDefault(); openSettings(); return }
       if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable) return
+      if (target.closest?.('.note-card')) return      // on a button of an open note: N would close the note you are writing in
       // Plain keys only: Ctrl/Cmd/Alt + a letter belongs to the browser (Ctrl+R reload, Ctrl+F find, Ctrl+P print...)
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
       // A dialog is open (Settings, palette, group, tour...): letters must not open panels behind it

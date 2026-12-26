@@ -12,13 +12,14 @@ import {
 /**
  * First-run welcome tour (about 30 seconds):
  *   1 Hello  →  2 Pick a wallpaper  →  3 Add shortcuts  →  4 Learn the gestures  →  5 Ready
- * Shown once. It can be replayed from the shortcuts popup (`?`).
+ * Shown once per person: it counts as seen as soon as it opens (closing the tab halfway does not bring it back), and the
+ * account remembers it for their other computers (syncManager). It can be replayed from the shortcuts popup (`?`).
  */
 
 const KEY_DONE  = 'scopiel_onboarded'
 const KEY_LINKS = 'scopiel_quick_links'
 
-const WALLPAPER_IDS = ['aurora-mesh', 'milky-ridge', 'neon-alley', 'crescent-dusk', 'cotton-sky', 'fuji-pagoda']
+const WALLPAPER_IDS = ['planet-rise', 'summer-beach', 'venice-night', 'coral-moon', 'moonlit-clouds', 'fuji-sakura']
 
 const SUGGESTED = [
   { title: 'YouTube',  url: 'https://www.youtube.com/', color: '#ff0033' },
@@ -68,6 +69,7 @@ class Welcome {
   private host(url: string): string { try { return new URL(url).hostname.replace(/^www\./, '') } catch { return url } }
 
   open(): void {
+    storageManager.set(KEY_DONE, true)
     document.body.appendChild(this.root)
     this.render()
     void this.root.offsetWidth
@@ -75,8 +77,7 @@ class Welcome {
     document.addEventListener('keydown', this.onKey, true)
   }
 
-  private finish(markDone = true): void {
-    if (markDone) storageManager.set(KEY_DONE, true)
+  private finish(): void {
     document.removeEventListener('keydown', this.onKey, true)
     this.commitShortcuts()
     this.root.classList.remove('is-open')
@@ -145,7 +146,7 @@ class Welcome {
       <div class="welcome__walls">
         ${items.map(w => `
           <button type="button" class="welcome__wall ${w.id === current ? 'is-on' : ''}" data-wall="${w.id}" aria-pressed="${w.id === current}" aria-label="${escapeHtml(w.name)}">
-            ${w.thumb ? `<img src="${escapeHtml(w.thumb)}" alt="" loading="lazy" draggable="false" />` : `<span class="welcome__wall-bg" style="background:${w.background}"></span>`}
+            <img src="${escapeHtml(w.thumb)}" alt="" loading="lazy" draggable="false" />
             <span class="welcome__wall-name">${escapeHtml(w.name)}</span>
             <span class="welcome__wall-check">${icon(Check, 13, { stroke: 3 })}</span>
           </button>`).join('')}
