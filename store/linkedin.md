@@ -16,7 +16,7 @@ So I built a better one.
 Startnook turns every new Chrome tab into a calm place to start:
 
 → Notes you can pin, so they stay in sight
-→ A to-do list and a focus timer side by side
+→ A to-do list and a focus timer, each one key away
 → Your favourite sites, sorted into folders
 → Fast search with your own search engine
 → 88 hand-picked wallpapers, and the page turns light or dark to match
@@ -60,44 +60,7 @@ How do you protect your focus time at work?
 #Productivity #Focus #Pomodoro #ChromeExtension
 ```
 
-## 3. Company page
-
-| Field | Text |
-|---|---|
-| Name | Startnook |
-| Tagline (max 120) | Love every new tab. Notes, tasks, a focus timer and wallpapers on one free new tab page for Chrome. |
-| Website | https://scopiel.extention.in |
-| Industry | Software Development |
-| Logo | `store/assets/instagram/profile-picture.png` |
-| Cover | `store/assets/linkedin/page-cover-1128x191.png` |
-| Button | Visit website |
-
-**About** (max 2,000):
-
-```
-Startnook turns Chrome's new tab page into a place you like to start from.
-
-Open a tab and everything is there: a clock, fast search, your favourite sites, notes, a to-do list and a focus timer, on a wallpaper you choose.
-
-What you get
-• Notes with checklists, tables and pictures. Pin up to six to your home screen.
-• A to-do list with subtasks, and a Pomodoro timer that tells you when to take a break.
-• Shortcuts to your sites, grouped in folders like on a phone.
-• 88 hand-picked wallpapers, your own pictures, or a fresh one every day.
-• A command palette (Ctrl+K) to open anything from the keyboard.
-• Sync across your computers, plus backup to a file.
-
-What you don't get
-• No ads. No trackers. No analytics.
-
-Startnook is free, with every feature included. Find it on the Chrome Web Store.
-
-Google Chrome is a trademark of Google LLC. Startnook is not made or endorsed by Google.
-```
-
-**Specialties:** Chrome extension, New tab page, Productivity, Notes, To-do list, Focus timer, Wallpapers
-
-## 4. Your own profile
+## 3. Your own profile (optional)
 
 **Banner:** `store/assets/linkedin/profile-banner-1584x396.png`
 
