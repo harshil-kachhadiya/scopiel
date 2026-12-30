@@ -1,6 +1,7 @@
 import { wallpaperModule, PRESETS, presetById } from '@/modules/wallpaper'
 import { themeEngine } from '@/modules/themeEngine'
 import { storageManager } from '@/utils/StorageManager'
+import { createLoop, loadLiveVideo } from '@/modules/liveWallpaper'
 import { savedWallpapers } from '@/modules/savedWallpapers'
 import { userWallpapers, UPLOAD_CATEGORIES } from '@/modules/userWallpapers'
 import { toastManager } from '@/utils/ToastManager'
@@ -9,7 +10,7 @@ import { icon } from '@/utils/icons'
 import { X, Check, Upload, Search, Eye, ChevronDown, Image as ImageIcon, Trash2 } from 'lucide'
 import type { WallpaperTheme, WallpaperCategory, WallpaperEntry } from '@/modules/wallpaper'
 
-type CatFilter   = 'all' | 'featured' | WallpaperCategory
+type CatFilter   = 'all' | 'featured' | 'live' | WallpaperCategory
 type ThemeFilter = WallpaperTheme | 'all'
 type SortMode    = 'recent' | 'az'
 
@@ -193,6 +194,7 @@ export class WallpaperPicker {
     const chips: { key: CatFilter; label: string }[] = [
       { key: 'all', label: 'All' },
       { key: 'featured', label: 'Featured' },
+      ...(themed.some(p => p.live) ? [{ key: 'live' as CatFilter, label: 'Live' }] : []),
       ...CATEGORY_ORDER.filter(c => present.has(c)).map(c => ({ key: c as CatFilter, label: CATEGORY_LABEL[c] })),
     ]
     if (!chips.some(c => c.key === this.cat)) this.cat = 'all'
@@ -217,8 +219,8 @@ export class WallpaperPicker {
   private filtered(): WallpaperEntry[] {
     let list = this.library.filter(p =>
       (this.theme === 'all' || p.theme === this.theme) &&
-      (this.cat === 'all' || (this.cat === 'featured' ? FEATURED.has(p.id) : p.category === this.cat)) &&
-      (!this.query || p.name.toLowerCase().includes(this.query) || CATEGORY_LABEL[p.category].toLowerCase().includes(this.query) || p.theme.includes(this.query)),
+      (this.cat === 'all' || (this.cat === 'featured' ? FEATURED.has(p.id) : this.cat === 'live' ? !!p.live : p.category === this.cat)) &&
+      (!this.query || p.name.toLowerCase().includes(this.query) || CATEGORY_LABEL[p.category].toLowerCase().includes(this.query) || p.theme.includes(this.query) || (!!p.live && 'live video'.includes(this.query))),
     )
     if (this.sort === 'az') {
       list = [...list].sort((a, b) => a.name.localeCompare(b.name))
@@ -270,7 +272,7 @@ export class WallpaperPicker {
   }
 
   private emptyState(): string {
-    const label = this.cat !== 'all' && this.cat !== 'featured' ? CATEGORY_LABEL[this.cat] : ''
+    const label = this.cat !== 'all' && this.cat !== 'featured' && this.cat !== 'live' ? CATEGORY_LABEL[this.cat] : ''
     const own = !this.query && label && UPLOAD_CATEGORIES.includes(this.cat as WallpaperCategory)
     return own
       ? `<div class="empty-state wpx__empty"><div class="empty-state__icon">${icon(ImageIcon, 26)}</div>
@@ -286,9 +288,10 @@ export class WallpaperPicker {
       : `<div class="wpx__fallback" style="background:${w.background}"></div>`
     return `
       <div class="wpx__tile ${active ? 'is-active' : ''}" role="button" tabindex="0" data-id="${w.id}"
-           aria-label="${escapeHtml(w.name)}${active ? ' (current)' : ''}" aria-pressed="${active}">
+           aria-label="${escapeHtml(w.name)}${w.live ? ', live' : ''}${active ? ' (current)' : ''}" aria-pressed="${active}">
         ${media}
         <span class="wpx__shade"></span>
+        ${w.live ? '<span class="wpx__live" aria-hidden="true">Live</span>' : ''}
         <span class="wpx__name">${escapeHtml(w.name)}</span>
         ${w.type === 'custom' ? `<button type="button" class="wpx__del" aria-label="Delete ${escapeHtml(w.name)}" data-tooltip="Delete">${icon(Trash2, 16)}</button>` : ''}
         <button type="button" class="wpx__eye" aria-label="Preview ${escapeHtml(w.name)}" data-tooltip="Preview">${icon(Eye, 17)}</button>
@@ -326,7 +329,7 @@ export class WallpaperPicker {
       <div class="wpx-preview__stage" style="${src ? '' : `background:${w.background}`}">
         ${src ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(w.name)}" draggable="false" />` : ''}
         <div class="wpx-preview__bar">
-          <div><strong>${escapeHtml(w.name)}</strong><span>${CATEGORY_LABEL[w.category]} · ${w.theme === 'dark' ? 'Dark' : 'Light'}</span>${w.credit ? `<a class="wpx-preview__credit" href="${escapeHtml(w.credit.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(w.credit.text)}</a>` : ''}</div>
+          <div><strong>${escapeHtml(w.name)}</strong><span>${w.live ? 'Live · ' : ''}${CATEGORY_LABEL[w.category]} · ${w.theme === 'dark' ? 'Dark' : 'Light'}</span>${w.credit ? `<a class="wpx-preview__credit" href="${escapeHtml(w.credit.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(w.credit.text)}</a>` : ''}</div>
           <div class="wpx-preview__btns">
             <button type="button" class="btn btn--ghost" data-act="close">Close</button>
             <button type="button" class="btn btn--primary" data-act="apply">${icon(Check, 16, { stroke: 2.5 })} Set as wallpaper</button>
@@ -338,11 +341,27 @@ export class WallpaperPicker {
     el.querySelector('[data-act="apply"]')!.addEventListener('click', async () => { await this.apply(id); this.closePreview() })
     document.body.appendChild(el)
     this.preview = el
+    if (w.live) void this.playPreview(el, w.live)
     requestAnimationFrame(() => el.classList.add('is-open'))
     el.querySelector<HTMLElement>('[data-act="apply"]')!.focus()
   }
 
+  /** A live wallpaper moves in the preview too, unless the system is set to reduce motion. */
+  private async playPreview(el: HTMLElement, file: string): Promise<void> {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    try {
+      const blob = await loadLiveVideo(file)
+      if (this.preview !== el) return
+      const video = createLoop()
+      video.src = URL.createObjectURL(blob)
+      el.querySelector('.wpx-preview__bar')!.before(video)
+      await video.play()
+    } catch { /* the still picture stays */ }
+  }
+
   private closePreview(): void {
+    const video = this.preview?.querySelector('video')
+    if (video) { video.pause(); URL.revokeObjectURL(video.src) }
     this.preview?.remove()
     this.preview = null
   }

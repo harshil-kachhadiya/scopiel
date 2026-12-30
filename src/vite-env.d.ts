@@ -9,6 +9,8 @@ interface ImportMetaEnv {
   readonly VITE_RAZORPAY_KEY_ID: string
   readonly VITE_STRIPE_PUBLISHABLE_KEY: string
   readonly VITE_APP_VERSION: string
+  /** Only for test builds: where live wallpaper videos come from instead of our website. */
+  readonly VITE_LIVE_BASE: string | undefined
 }
 
 interface ImportMeta {

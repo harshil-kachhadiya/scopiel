@@ -6,7 +6,7 @@ import { storageManager } from '@/utils/StorageManager'
 /**
  * "Wallpaper of the day": the first time the new tab opens on a new day, a fresh wallpaper is applied.
  * The pick is deterministic per calendar day (so every new tab that day agrees), skips whatever is
- * showing now, and only draws from the built-in library — never from the user's own uploads.
+ * showing now, and only draws from the built-in library — never from the user's own uploads, and never a live one (it would download a video unasked).
  */
 
 const KEY = 'scopiel_daily_wallpaper'
@@ -24,7 +24,7 @@ export async function applyDailyWallpaper(force = false): Promise<void> {
   const saved = storageManager.get<{ date: string; pool: string }>(KEY)
   if (!force && saved?.date === today() && saved.pool === p.dailyPool) return
 
-  const pool = PRESETS.filter(w => w.type === 'preset' && (p.dailyPool === 'all' || w.theme === p.dailyPool))
+  const pool = PRESETS.filter(w => w.type === 'preset' && !w.live && (p.dailyPool === 'all' || w.theme === p.dailyPool))
   if (!pool.length) return
 
   let i = dayNumber() % pool.length

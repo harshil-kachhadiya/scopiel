@@ -3,6 +3,7 @@
 
 # Build output (Chrome Extension dist)
 /dist
+/dist-live-test
 
 
 # Environment variables — never commit
