@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════
--- SCOPIEL — Indexes
+-- Startnook — Indexes
 -- Run after 01_tables.sql
 -- Partial indexes on deleted_at IS NULL = faster queries for active rows
 -- ═══════════════════════════════════════════════════════════════════

@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════
--- SCOPIEL — Migrations
+-- Startnook — Migrations
 -- Run these ONLY if tables were created WITHOUT the updated columns.
 -- Safe to run multiple times (uses IF NOT EXISTS / ON CONFLICT DO NOTHING).
 -- ═══════════════════════════════════════════════════════════════════

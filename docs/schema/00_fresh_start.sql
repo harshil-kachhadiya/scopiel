@@ -1,7 +1,7 @@
 -- ═══════════════════════════════════════════════════════════════════════════════
--- SCOPIEL — fresh database.  ONE script: wipes the old SCOPIEL tables and builds the new ones.
+-- Startnook — fresh database.  ONE script: wipes the old Startnook tables and builds the new ones.
 --
---   !! THIS DELETES EVERY ROW IN THE OLD SCOPIEL TABLES (notes, tasks, users profile, payments...). !!
+--   !! THIS DELETES EVERY ROW IN THE OLD Startnook TABLES (notes, tasks, users profile, payments...). !!
 --   Sign-in accounts themselves (Supabase Auth) are kept. Export anything you want to keep first.
 --
 -- How: Supabase dashboard -> SQL Editor -> paste this whole file -> Run.
@@ -20,7 +20,7 @@
 -- edit wins when two devices sync.
 -- ═══════════════════════════════════════════════════════════════════════════════
 
--- ─── 1. Remove the old SCOPIEL tables, functions and triggers ─────────────────────
+-- ─── 1. Remove the old Startnook tables, functions and triggers ─────────────────────
 DROP TRIGGER  IF EXISTS on_auth_user_created ON auth.users;
 DROP TABLE IF EXISTS public.user_data, public.custom_search_engines, public.notes, public.note_folders, public.todos,
                      public.pomodoro_sessions, public.user_settings, public.payments, public.subscriptions,

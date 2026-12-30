@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════
--- SCOPIEL — Triggers & PostgreSQL Functions
+-- Startnook — Triggers & PostgreSQL Functions
 -- Run after 01_tables.sql and 02_rls_policies.sql
 -- ═══════════════════════════════════════════════════════════════════
 

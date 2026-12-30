@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════
--- SCOPIEL — user_data: one row per setting that follows the user across devices
+-- Startnook — user_data: one row per setting that follows the user across devices
 -- (shortcuts, preferences, wallpaper choice, pinned notes, ...). Notes, folders, tasks and
 -- search engines keep their own tables. Run once in the Supabase SQL editor.
 -- ═══════════════════════════════════════════════════════════════════

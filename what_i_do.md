@@ -16,7 +16,7 @@
 
 ### 1.1 `.env` file fill karo
 
-File path: `E:\VScode\chrome extention\scopiel\.env`
+File path: `.env` in the project folder (next to `package.json`)
 
 | Variable | Where to find | Status |
 |----------|--------------|--------|

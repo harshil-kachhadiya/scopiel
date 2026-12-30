@@ -43,7 +43,7 @@ npm run build
 Then zip the **contents** of `dist/` (not the `dist` folder itself). `store/startnook-1.77.0.zip` is already built from the current code; rebuild it after any change:
 
 ```powershell
-Compress-Archive -Path dist/* -DestinationPath store/scopiel-<version>.zip -Force
+Compress-Archive -Path dist/* -DestinationPath store/startnook-<version>.zip -Force
 ```
 
 Each upload needs a higher `version` in `manifest.json`.
@@ -89,7 +89,7 @@ These are the points most likely to cause a rejection or a policy question. I al
 The extension was called SCOPIEL until version 1.76 and is Startnook since 1.77.
 
 * Capital `SCOPIEL` was the visible name and is gone, except in `src/modules/backup.ts`: backup files keep the old marker so that every version can read them.
-* Lower-case `scopiel` stays on purpose: the storage keys (`scopiel_…`), the local database, the repository and the present web address. Renaming the keys would empty everybody's notes and settings.
+* Lower-case `scopiel` stays on purpose: the storage keys (`scopiel_…`), the local database, internal event and CSS names, and the present web address. Renaming the keys would empty everybody's notes and settings. The repository and the package name are `startnook`.
 * When the new web address is there: replace `scopiel.extention.in` in `website/`, `store/`, `src/`, `supabase/functions/create-order` and let the old address forward to the new one.
 
 ## Being found in search

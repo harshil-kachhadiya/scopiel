@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════════
--- SCOPIEL — admin settings, lifetime-free emails, free trial, payments and the Admin page's functions.
+-- Startnook — admin settings, lifetime-free emails, free trial, payments and the Admin page's functions.
 -- Run in the Supabase SQL editor AFTER 00_fresh_start.sql. Safe to run again (it also upgrades the older
 -- "one wide row" admin_settings / app_settings into the key / value layout below).
 -- !! Run 10_notes_sync_renewal.sql and 11_premium_switch.sql again after it: 10 replaces some of the functions below with safer ones. !!
@@ -8,7 +8,7 @@
 --
 --   admin_settings        key | value | description   one row per setting (trial, prices, OTP bypass switch + key)
 --   app_settings          key | value | description   limits the app reads (max custom / pinned engines)
---   free_access_emails    Emails that get SCOPIEL free for life.
+--   free_access_emails    Emails that get Startnook free for life.
 --   subscriptions         Each user's trial / paid period (created automatically at sign-up).
 --   payments              Every Razorpay payment (written only by the payment functions).
 --

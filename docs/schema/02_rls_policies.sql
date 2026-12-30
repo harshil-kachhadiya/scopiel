@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════
--- SCOPIEL — Row Level Security (RLS) Policies
+-- Startnook — Row Level Security (RLS) Policies
 -- Enable RLS on every table, then define granular per-operation policies.
 -- All SELECT policies exclude soft-deleted rows (deleted_at IS NULL).
 -- ═══════════════════════════════════════════════════════════════════

@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════
--- SCOPIEL — hard deletes only. Run once in the Supabase SQL editor.
+-- Startnook — hard deletes only. Run once in the Supabase SQL editor.
 -- The app now removes rows for good when you delete something (no hidden "deleted_at" copies).
 -- This removes any copies the old behaviour left behind, and the legacy settings rows.
 -- ═══════════════════════════════════════════════════════════════════

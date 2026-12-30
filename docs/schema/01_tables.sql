@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════
--- SCOPIEL — Table Definitions
+-- Startnook — Table Definitions
 -- Run this file ONCE on a fresh Supabase project.
 -- Order matters — users must exist before subscriptions etc.
 -- ═══════════════════════════════════════════════════════════════════
