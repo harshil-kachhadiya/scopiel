@@ -1,6 +1,6 @@
 # Startnook on LinkedIn (copy & paste)
 
-Pictures are in `store/assets/linkedin/`. Post after version 1.83.0 is live in the Chrome Web Store. The texts say "88 wallpapers" and "free": change them if either changes.
+Pictures are in `store/assets/linkedin/`. Post after version 1.83.0 is live in the Chrome Web Store. The texts say "90 wallpapers" and "free": change them if either changes.
 
 ## 1. Launch post
 
@@ -19,7 +19,7 @@ Startnook turns every new Chrome tab into a calm place to start:
 → A to-do list and a focus timer, each one key away
 → Your favourite sites, sorted into folders
 → Fast search with your own search engine
-→ 88 hand-picked wallpapers, and the page turns light or dark to match
+→ 90 hand-picked wallpapers, and the page turns light or dark to match
 
 What it doesn't have: ads, trackers or a price.
 
@@ -69,5 +69,5 @@ How do you protect your focus time at work?
 **Project or Featured text:**
 
 ```
-Startnook: a Chrome extension that turns the new tab page into a personal home page with notes, tasks, a focus timer, site shortcuts and 88 wallpapers. Free, with no ads and no trackers. Built with TypeScript, Vite and Supabase.
+Startnook: a Chrome extension that turns the new tab page into a personal home page with notes, tasks, a focus timer, site shortcuts and 90 wallpapers. Free, with no ads and no trackers. Built with TypeScript, Vite and Supabase.
 ```
