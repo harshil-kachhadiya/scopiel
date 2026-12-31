@@ -5,37 +5,184 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Startnook: New Tab Page Extension for Chrome with Notes &amp; Focus Timer</title>
 <meta name="description" content="Replace Chrome’s empty new tab with a beautiful page: notes with checklists, Pomodoro timer, shortcuts, weather and wallpapers. Free, no card needed.">
-<meta name="color-scheme" content="light dark">
-<meta property="og:site_name" content="Startnook"><meta property="og:title" content="Startnook: New Tab Page Extension for Chrome with Notes &amp; Focus Timer"><meta property="og:description" content="Replace Chrome’s empty new tab with a beautiful page: notes with checklists, Pomodoro timer, shortcuts, weather and wallpapers. Free, no card needed."><meta property="og:type" content="website"><meta property="og:url" content="https://scopiel.extention.in/"><meta property="og:image" content="https://scopiel.extention.in/assets/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="The Startnook new tab page with a clock, a search bar, shortcuts and notes">
+<meta name="theme-color" content="#a9d3f7">
+<meta property="og:site_name" content="Startnook">
+<meta property="og:title" content="Startnook: New Tab Page Extension for Chrome with Notes &amp; Focus Timer">
+<meta property="og:description" content="Replace Chrome’s empty new tab with a beautiful page: notes with checklists, Pomodoro timer, shortcuts, weather and wallpapers. Free, no card needed.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://scopiel.extention.in/">
+<meta property="og:image" content="https://scopiel.extention.in/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Startnook new tab page with a clock, a search bar, shortcuts and notes">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="/assets/icon48.png">
 <link rel="canonical" href="https://scopiel.extention.in/">
+<link rel="preload" href="/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://scopiel.extention.in/#site","name":"Startnook","alternateName":"SCOPIEL","url":"https://scopiel.extention.in/","publisher":{"@id":"https://scopiel.extention.in/#org"}},{"@type":"Organization","@id":"https://scopiel.extention.in/#org","name":"Startnook","alternateName":"SCOPIEL","url":"https://scopiel.extention.in/","logo":"https://scopiel.extention.in/assets/icon128.png"},{"@type":"SoftwareApplication","name":"Startnook","alternateName":"SCOPIEL","description":"Replace Chrome’s empty new tab with a beautiful page: notes with checklists, Pomodoro timer, shortcuts, weather and wallpapers. Free, no card needed.","url":"https://scopiel.extention.in/","installUrl":"https://chromewebstore.google.com/detail/oacblkmnpkpfkpnceieoajibabgookip","applicationCategory":"BrowserApplication","operatingSystem":"Google Chrome 120 or newer (Windows, macOS, Linux, ChromeOS)","image":"https://scopiel.extention.in/assets/og-image.png","screenshot":["https://scopiel.extention.in/assets/new-tab-home.webp","https://scopiel.extention.in/assets/new-tab-notes.webp","https://scopiel.extention.in/assets/new-tab-command-palette.webp","https://scopiel.extention.in/assets/new-tab-focus-timer.webp","https://scopiel.extention.in/assets/new-tab-wallpapers.webp"],"publisher":{"@id":"https://scopiel.extention.in/#org"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD","url":"https://scopiel.extention.in/#pricing"}}]}</script>
+<script src="/site.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://scopiel.extention.in/#site","name":"Startnook","alternateName":"SCOPIEL","url":"https://scopiel.extention.in/","publisher":{"@id":"https://scopiel.extention.in/#org"}},{"@type":"Organization","@id":"https://scopiel.extention.in/#org","name":"Startnook","alternateName":"SCOPIEL","url":"https://scopiel.extention.in/","logo":"https://scopiel.extention.in/assets/icon128.png"},{"@type":"SoftwareApplication","name":"Startnook","alternateName":"SCOPIEL","description":"Replace Chrome’s empty new tab with a beautiful page: notes with checklists, Pomodoro timer, shortcuts, weather and wallpapers. Free, no card needed.","url":"https://scopiel.extention.in/","installUrl":"https://chromewebstore.google.com/detail/oacblkmnpkpfkpnceieoajibabgookip","applicationCategory":"BrowserApplication","operatingSystem":"Google Chrome 120 or newer (Windows, macOS, Linux, ChromeOS)","image":"https://scopiel.extention.in/assets/og-image.png","screenshot":["https://scopiel.extention.in/assets/new-tab-home.webp","https://scopiel.extention.in/assets/note.webp","https://scopiel.extention.in/assets/timer.webp","https://scopiel.extention.in/assets/command-palette.webp","https://scopiel.extention.in/assets/folder-work.webp"],"publisher":{"@id":"https://scopiel.extention.in/#org"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD","url":"https://scopiel.extention.in/#pricing"}}]}</script>
 </head>
 <body>
-<header class="top"><div class="wrap"><a class="brand" href="/"><img src="/assets/icon128.png" alt="" width="30" height="30">Startnook</a><nav><a href="/#features">Features</a><a href="/#pricing">Pricing</a><a href="/support.html">Support</a></nav></div></header>
+<a class="skip" href="#main">Skip to content</a>
 
-<section class="hero"><div class="wrap">
-<img class="logo" src="/assets/icon128.png" alt="Startnook logo" width="84" height="84">
-<h1>A beautiful new tab page for Chrome.</h1>
-<p class="lead">Startnook turns every new tab into your own start page: search, shortcuts, notes with checklists and a focus timer, on wallpapers you choose.</p>
-<div class="cta"><a class="btn" href="https://chromewebstore.google.com/detail/oacblkmnpkpfkpnceieoajibabgookip" id="store-link">Add to Chrome</a><a class="btn ghost" href="#features">See what&rsquo;s inside</a></div>
-<p style="margin-top:18px;color:var(--muted);font-size:.9rem">Free &middot; No card needed &middot; Works on Chrome 120 and newer</p>
-<img class="shot" src="/assets/new-tab-home.webp" width="1280" height="800" fetchpriority="high" alt="Startnook new tab page with a large clock, search bar, site shortcuts and pinned notes over a northern lights wallpaper">
-</div></section>
-<div class="wrap" id="features"><h2 class="mid">What is on your new tab page</h2><div class="grid"><div class="feat"><h3>A new tab you will love</h3><p>A calm, beautiful start page with a large clock, up to two world clocks, a greeting and a fast search bar, over wallpapers that adapt the whole interface to light or dark.</p></div><div class="feat"><h3>Notes that pin to your home screen</h3><p>Notes in simple Markdown that look finished while you write, with folders, checklists and colours. Quick notes can delete themselves after a time you choose. Pin up to six to your home screen as colourful or transparent cards.</p></div><div class="feat"><h3>Pomodoro focus timer</h3><p>A focus timer that notifies you when it is time for a break, even if you closed the tab.</p></div><div class="feat"><h3>Command palette (Ctrl + K)</h3><p>Open any panel, switch search engines, change wallpapers, search your bookmarks or the web &mdash; without leaving the keyboard.</p></div><div class="feat"><h3>Your shortcuts, your way</h3><p>Drag to reorder, group like phone folders up to three levels deep, custom search engines, real site icons, and a Ctrl-hover launchpad of your most visited sites.</p></div><div class="feat"><h3>Private by design</h3><p>Your data is stored on your device and synced to your own account. No ads, no trackers, and your browsing history is never uploaded.</p></div></div></div>
-<div class="wrap" id="screenshots"><h2 class="mid">See it</h2><div class="shots"><figure><img src="/assets/new-tab-notes.webp" width="1280" height="800" loading="lazy" alt="Startnook notes open beside the new tab page, with a checklist and a table"><figcaption>Notes in Markdown</figcaption></figure><figure><img src="/assets/new-tab-command-palette.webp" width="1280" height="800" loading="lazy" alt="Startnook command palette listing actions, search engines and bookmarks"><figcaption>Everything with Ctrl + K</figcaption></figure><figure><img src="/assets/new-tab-focus-timer.webp" width="1280" height="800" loading="lazy" alt="Startnook Pomodoro focus timer running on the new tab page"><figcaption>A Pomodoro focus timer</figcaption></figure><figure><img src="/assets/new-tab-wallpapers.webp" width="1280" height="800" loading="lazy" alt="Startnook new tab page in light mode with the wallpaper library open"><figcaption>Wallpapers for light and dark</figcaption></figure></div></div>
-<div class="wrap" id="how-it-works"><h2 class="mid">How it works</h2><div class="grid"><div class="feat"><h3>1. Install</h3><p>Add Startnook to Chrome from the <a href="https://chromewebstore.google.com/detail/oacblkmnpkpfkpnceieoajibabgookip">Chrome Web Store</a>.</p></div><div class="feat"><h3>2. Sign in</h3><p>Open a new tab and sign in with Google or an email code. That keeps your notes and settings yours.</p></div><div class="feat"><h3>3. Make it yours</h3><p>Pick a wallpaper, drag your favourite sites into place and write your first note. Sign in on your other computers and it is all there too.</p></div></div></div>
-<section class="band" id="pricing"><div class="wrap">
-<h2>Free for everyone</h2><p style="color:var(--muted)">No trial, no plans, no card.</p>
-<div class="plans">
-<div class="plan pop"><h3 style="margin:0">Everything</h3><div class="price">$0</div><ul><li>All features</li><li>All wallpapers</li><li>Sync on every device</li><li>No ads</li></ul></div>
+<section class="hero">
+<header class="top in">
+<a class="brand" href="/"><img src="/assets/icon128.png" alt="" width="32" height="32">Startnook</a>
+<nav aria-label="Main"><a href="#features">Features</a><a href="#pricing">Price</a><a class="keep" href="/support.html">Support</a></nav>
+<a class="btn small" href="https://chromewebstore.google.com/detail/oacblkmnpkpfkpnceieoajibabgookip">Add to Chrome</a>
+</header>
+<main id="main" class="in">
+<div class="intro">
+<h1>A new tab page<br> that feels like&nbsp;home.</h1>
+<div>
+<p class="lead">Startnook replaces Chrome’s empty new tab with your sites, your notes and a focus timer, over a photo you choose.</p>
+<div class="act"><a class="btn" href="https://chromewebstore.google.com/detail/oacblkmnpkpfkpnceieoajibabgookip">Add to Chrome</a><small>Free. No card needed. <span>Made for Chrome on a computer.</span></small></div>
 </div>
-</div></section>
+</div>
+<fieldset class="views">
+<legend>Try another view</legend>
+<label><input type="radio" name="view" id="v-fuji" checked><img src="/assets/views/fuji-thumb.webp" width="64" height="40" alt=""><span>Morning</span></label>
+<label><input type="radio" name="view" id="v-mist"><img src="/assets/views/mist-thumb.webp" width="64" height="40" alt=""><span>Afternoon</span></label>
+<label><input type="radio" name="view" id="v-coral"><img src="/assets/views/coral-thumb.webp" width="64" height="40" alt=""><span>Dusk</span></label>
+<label><input type="radio" name="view" id="v-aurora"><img src="/assets/views/aurora-thumb.webp" width="64" height="40" alt=""><span>Night</span></label>
+</fieldset>
+<div class="win">
+<picture class="p-fuji"><source media="(max-width:600px)" srcset="/assets/views/fuji-m.webp"><img src="/assets/views/fuji.webp" srcset="/assets/views/fuji-1200.webp 1200w, /assets/views/fuji.webp 2160w" sizes="(max-width:1400px) 92vw, 1320px" width="2160" height="1350" alt="Startnook new tab page with a search bar, site shortcuts and pinned notes over Mount Fuji and cherry blossom" fetchpriority="high"></picture>
+<picture class="p-mist"><source media="(max-width:600px)" srcset="/assets/views/mist-m.webp"><img src="/assets/views/mist.webp" srcset="/assets/views/mist-1200.webp 1200w, /assets/views/mist.webp 2160w" sizes="(max-width:1400px) 92vw, 1320px" width="2160" height="1350" alt="" fetchpriority="low" decoding="async"></picture>
+<picture class="p-coral"><source media="(max-width:600px)" srcset="/assets/views/coral-m.webp"><img src="/assets/views/coral.webp" srcset="/assets/views/coral-1200.webp 1200w, /assets/views/coral.webp 2160w" sizes="(max-width:1400px) 92vw, 1320px" width="2160" height="1350" alt="" fetchpriority="low" decoding="async"></picture>
+<picture class="p-aurora"><source media="(max-width:600px)" srcset="/assets/views/aurora-m.webp"><img src="/assets/views/aurora.webp" srcset="/assets/views/aurora-1200.webp 1200w, /assets/views/aurora.webp 2160w" sizes="(max-width:1400px) 92vw, 1320px" width="2160" height="1350" alt="" fetchpriority="low" decoding="async"></picture>
+<div class="clock" aria-hidden="true"><div class="t"><span id="c-h">09</span><i>:</i><span id="c-m">41</span></div><div class="g" id="c-g">Good morning</div><div class="d" id="c-d">Friday, 8 January</div></div>
+</div>
+</main>
+</section>
 
-<div class="wrap" id="questions"><h2 class="mid">Questions</h2><div class="faq"><div><h3>How do I change the new tab page in Chrome?</h3><p>For small changes, open a new tab and press <strong>Customize Chrome</strong> in the corner. For a different page altogether you need an extension such as Startnook. The <a href="/change-chrome-new-tab-page.html">full guide</a> shows both ways.</p></div><div><h3>Does Startnook change the rest of Chrome?</h3><p>No. It changes the new tab page only. Your toolbar, tabs, themes and settings stay as they are.</p></div><div><h3>Is it free?</h3><p>Yes. Every feature is free, with no trial that runs out, and you do not need a card.</p></div><div><h3>Why do I have to sign in?</h3><p>So that your notes, shortcuts and settings belong to you and appear on all your computers.</p></div><div><h3>Can Startnook see what I browse?</h3><p>No. Your history and bookmarks are read on your own computer, only if you switch them on, and are never uploaded.</p></div><div><h3>How do I get the normal new tab page back?</h3><p>Open <strong>chrome://extensions</strong> and turn Startnook off, or remove it.</p></div></div></div>
+<section class="hour sites" id="features">
+<div class="in">
+<div>
+<h2><span class="at">08:10</span>Your everyday sites, one click away.</h2>
+<p class="say">The sites you visit every morning sit under the search bar, with their real icons. Drag them into the order you like, or drag one onto another to make a folder.</p>
+<ul class="facts">
+<li><b>Folders in folders,</b> up to three levels deep.</li>
+<li><b>Open all</b> opens every site in a folder with one click.</li>
+<li><b>Your search engine</b> stays the one you chose in Chrome.</li>
+</ul>
+</div>
+<div class="folders">
+<img src="/assets/folder-work.webp" width="1120" height="736" loading="lazy" alt="A Startnook folder named Work with Slack, Trello, Drive, Zoom, Figma and a Design folder inside">
+<img src="/assets/folder-design.webp" width="1120" height="767" loading="lazy" alt="The Design folder open, with Dribbble, Behance, Pinterest and a Fonts folder">
+</div>
+</div>
+</section>
 
-<footer><div class="wrap"><div>&copy; 2026 Startnook. All rights reserved.</div><div><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms of Service</a><a href="/refund.html">Refund Policy</a><a href="/change-chrome-new-tab-page.html">Change the new tab page</a><a href="/support.html">Support</a></div></div></footer>
+<section class="hour notes" id="notes">
+<div class="in">
+<div class="head">
+<h2><span class="at">10:30</span>Write it down before it’s gone.</h2>
+<p class="say">Press <kbd>N</kbd> and type. Notes use simple Markdown, so checklists, tables, pictures and headings look finished while you write.</p>
+</div>
+<div class="desk">
+<img src="/assets/note.webp" width="1360" height="1320" loading="lazy" alt="A Startnook note called Launch plan with a checklist, a table and a quote">
+<figure class="pins">
+<img src="/assets/pinned-1.webp" width="570" height="396" loading="lazy" alt="Pinned note: Launch plan">
+<img src="/assets/pinned-2.webp" width="570" height="396" loading="lazy" alt="Pinned note: Groceries">
+<img src="/assets/pinned-3.webp" width="570" height="396" loading="lazy" alt="Pinned note: Reading list">
+<figcaption>Pin up to six to your home screen, in colour or <span style="white-space:nowrap">see-through</span>. Quick notes can delete themselves later, if you switch that on.</figcaption>
+</figure>
+</div>
+</div>
+</section>
+
+<section class="hour focus" id="focus">
+<div class="in">
+<h2><span class="at">14:05</span>One thing, until the bell.</h2>
+<p class="say">Set the Pomodoro timer and start working. Startnook tells you when it is time for a break, with a pop-up, a sound or both, even if you closed the tab.</p>
+<img src="/assets/timer.webp" width="756" height="756" loading="lazy" alt="The Startnook Pomodoro timer with 18 minutes and 21 seconds left">
+</div>
+</section>
+
+<section class="hour dusk" id="wallpapers">
+<div class="in head">
+<h2><span class="at">18:45</span>A different sky whenever you like.</h2>
+<p class="say">Choose from 88 photos and two moving scenes, add your own, or get a new one every day. The whole page turns light or dark to match.</p>
+</div>
+<ul class="wall" aria-label="Some of the wallpapers">
+<li class=l><img src="/assets/wallpaper-summer-beach.webp" width="880" height="550" loading="lazy" alt=""><span>Summer Beach</span></li>
+<li class=l><img src="/assets/wallpaper-mint-blossom.webp" width="880" height="550" loading="lazy" alt=""><span>Mint Blossom</span></li>
+<li class=l><img src="/assets/wallpaper-manhattan-dawn.webp" width="880" height="550" loading="lazy" alt=""><span>Manhattan Dawn</span></li>
+<li class=l><img src="/assets/wallpaper-lilac-shore.webp" width="880" height="550" loading="lazy" alt=""><span>Lilac Shore</span></li>
+<li class=l><img src="/assets/wallpaper-desert-sun.webp" width="880" height="550" loading="lazy" alt=""><span>Desert Sun</span></li>
+<li class=l><img src="/assets/wallpaper-coral-moon.webp" width="880" height="550" loading="lazy" alt=""><span>Coral Moon</span></li>
+<li><img src="/assets/wallpaper-torii-sunset.webp" width="880" height="550" loading="lazy" alt=""><span>Torii Sunset</span></li>
+<li><img src="/assets/wallpaper-venice-night.webp" width="880" height="550" loading="lazy" alt=""><span>Venice Night</span></li>
+<li><img src="/assets/wallpaper-moonlit-clouds.webp" width="880" height="550" loading="lazy" alt=""><span>Moonlit Clouds</span></li>
+<li><img src="/assets/wallpaper-tokyo-glow.webp" width="880" height="550" loading="lazy" alt=""><span>Tokyo Glow</span></li>
+<li><img src="/assets/wallpaper-emerald-aurora.webp" width="880" height="550" loading="lazy" alt=""><span>Emerald Aurora</span></li>
+<li><img src="/assets/wallpaper-planet-rise.webp" width="880" height="550" loading="lazy" alt=""><span>Planet Rise</span></li>
+</ul>
+</section>
+
+<section class="hour late" id="keyboard">
+<div class="in">
+<img src="/assets/command-palette.webp" width="1280" height="1120" loading="lazy" alt="The Startnook command palette showing shortcuts, notes and wallpapers for the letters n and o">
+<div>
+<h2><span class="at">20:15</span>Two keys to anywhere.</h2>
+<p class="say"><kbd>Ctrl</kbd> <kbd>K</kbd> opens one box for sites, notes, bookmarks, wallpapers and web search. Type a few letters and press Enter.</p>
+<ul class="facts">
+<li>Press <kbd>?</kbd> to see every shortcut.</li>
+<li>Don’t like one? Switch it off.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section class="hour night" id="privacy">
+<div class="in">
+<div>
+<h2><span class="at">22:30</span>What you browse is your business.</h2>
+<p class="say">Startnook has no ads and no trackers. Read our <a href="/privacy.html">privacy policy</a>.</p>
+</div>
+<ul class="facts">
+<li><b>History and bookmarks</b> are read on your computer, only if you allow it, and never uploaded.</li>
+<li><b>Notes, shortcuts and settings</b> are kept on your computer and in your own account, so every computer you use has them.</li>
+<li><b>Your location</b> is used for the weather, and only after you say yes.</li>
+</ul>
+</div>
+</section>
+
+<section class="good">
+<div class="in">
+<div class="free" id="pricing">
+<h2>It’s free.</h2>
+<div>
+<p>Every feature and every wallpaper, on all your computers. No trial, no plans, no card.</p>
+<p>To start, add Startnook to Chrome, open a new tab and sign in with Google or an email code.</p>
+</div>
+</div>
+<div class="ask" id="questions">
+<h2>Good to know</h2>
+<div>
+<details><summary>Why do I have to sign in?</summary><p>Your account keeps your notes, shortcuts and settings together, so you see the same ones on every computer. Use Google or a code we send to your email.</p></details>
+<details><summary>Can Startnook see what I browse?</summary><p>No. Your history and bookmarks are read on your own computer, only if you switch them on, and are never uploaded.</p></details>
+<details><summary>Does it change the rest of Chrome?</summary><p>No. It changes the new tab page only. Your toolbar, tabs, themes and default search engine stay as they are.</p></details>
+<details><summary>Does it work on my phone?</summary><p>No. Startnook works in Chrome on a computer, version 120 or newer.</p></details>
+<details><summary>How do I change the new tab page in Chrome?</summary><p>For small changes, open a new tab and press <strong>Customize Chrome</strong> in the corner. For a different page altogether you need an extension such as Startnook. <a href="/change-chrome-new-tab-page.html">Our guide</a> shows both ways.</p></details>
+<details><summary>How do I get the normal new tab page back?</summary><p>Open <strong>chrome://extensions</strong> and turn Startnook off, or remove it.</p></details>
+<details><summary>Is this the same as SCOPIEL?</summary><p>Yes. Startnook was called SCOPIEL until version 1.76.</p></details>
+</div>
+</div>
+</div>
+</section>
+
+<section class="dawn">
+<div class="in">
+<h2><span class="at">07:00</span>Tomorrow starts with a new tab.</h2>
+<a class="btn" href="https://chromewebstore.google.com/detail/oacblkmnpkpfkpnceieoajibabgookip">Add to Chrome</a>
+<p>Free, for Chrome on a computer.</p>
+</div>
+<div class="sun" aria-hidden="true"></div>
+</section>
+
+<footer class="foot"><div class="in"><p>© 2026 Startnook</p><nav aria-label="Footer"><a href="/support.html">Support</a><a href="/change-chrome-new-tab-page.html">Change the new tab page</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></nav></div></footer>
 </body>
 </html>
