@@ -29,6 +29,7 @@ import { notesModule } from '@/modules/notes'
 import { noteExpiry } from '@/modules/noteExpiry'
 import { soundModule } from '@/modules/sound'
 import { syncManager } from '@/modules/syncManager'
+import { addStarters } from '@/modules/starters'
 import { subscriptionModule } from '@/modules/subscription'
 import { UserAvatar } from '@/components/UserAvatar/UserAvatar'
 import { GmailButton } from '@/components/GmailButton/GmailButton'
@@ -293,7 +294,7 @@ export class App {
       const accountKnown = !AUTH_ENABLED || syncManager.met(uid())
       const free = signedIn && accessKnown && accountKnown && accessModule.allowed() && !document.querySelector('.modal-overlay, .settings, .cmdk, .ql-folder-overlay')
       calm = free ? calm + 1 : 0
-      if (calm >= 2) { clearInterval(timer); openWelcome() }
+      if (calm >= 2) { clearInterval(timer); void addStarters().then(() => openWelcome()) }       // the account was compared by now: someone who has notes gets no starters
     }, CHECK_MS)
   }
 

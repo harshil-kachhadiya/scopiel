@@ -433,7 +433,7 @@ class SyncManager {
     return changed
   }
 
-  /** Every device starts with its own Google and ChatGPT. The account's copy of the same engine replaces the one made here. */
+  /** Every device starts with its own starter engines. The account's copy of the same engine replaces the one made here. */
   private async syncEngines(uid: string): Promise<boolean> {
     const mine = await LISTS.engines.read(), known = this.known('engines')
     const { data, error } = await (supabase as any).from('custom_search_engines').select('id,name,search_url').eq('user_id', uid)

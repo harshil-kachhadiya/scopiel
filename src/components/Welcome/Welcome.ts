@@ -1,6 +1,7 @@
 import { wallpaperModule, PRESETS } from '@/modules/wallpaper'
 import { themeEngine } from '@/modules/themeEngine'
 import { authModule } from '@/modules/auth'
+import { welcomeNoteId } from '@/modules/starters'
 import { storageManager } from '@/utils/StorageManager'
 import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
 import { icon } from '@/utils/icons'
@@ -207,6 +208,7 @@ class Welcome {
         <div class="welcome__keys">
           <span><kbd>?</kbd> all shortcuts</span><span><kbd>N</kbd> notes</span><span><kbd>T</kbd> tasks</span><span><kbd>R</kbd> timer</span><span><kbd>/</kbd> bookmarks</span>
         </div>
+        ${welcomeNoteId() ? `<button type="button" class="welcome__link" data-act="note">${icon(StickyNote, 15)}<span>Open my welcome note</span></button>` : ''}
         <button type="button" class="welcome__link" data-act="kbd">${icon(Keyboard, 15)}<span>See all shortcuts</span></button>
       </div>`
   }
@@ -243,6 +245,11 @@ class Welcome {
     this.root.querySelector('[data-act="skip"]')?.addEventListener('click', () => this.finish())
     this.root.querySelector('[data-act="back"]')?.addEventListener('click', () => this.back())
     this.root.querySelector('[data-act="next"]')?.addEventListener('click', () => this.next())
+    this.root.querySelector('[data-act="note"]')?.addEventListener('click', () => {
+      const id = welcomeNoteId()
+      this.finish()
+      if (id) window.dispatchEvent(new CustomEvent('scopiel:open-note', { detail: id }))
+    })
     this.root.querySelector('[data-act="kbd"]')?.addEventListener('click', async () => {
       this.finish()
       const { openShortcuts } = await import('@/components/ShortcutsModal/ShortcutsModal')

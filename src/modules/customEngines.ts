@@ -28,9 +28,10 @@ const KEY_SEEDED = 'scopiel_engines_seeded'
  */
 export const CHROME_ENGINE: SearchEngine = { id: 'chrome', name: 'Chrome default', searchUrl: '', icon: '' }
 
-/** First-run starter engines. They are ordinary engines: the user can delete either one. */
+/** First-run starter engines. They are ordinary engines: the user can edit or delete each one. */
 const STARTERS: Array<Pick<CustomEngineRow, 'name' | 'search_url' | 'icon'>> = [
   { name: 'Google',  search_url: 'https://www.google.com/search?q=', icon: 'G' },
+  { name: 'YouTube', search_url: 'https://www.youtube.com/results?search_query=', icon: 'Y' },
   { name: 'ChatGPT', search_url: 'https://chatgpt.com/?q=',          icon: 'C' },
 ]
 const KEY_PINNED = 'scopiel_pinned_engines'

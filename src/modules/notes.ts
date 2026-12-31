@@ -259,7 +259,7 @@ class NotesModule {
     }
   }
 
-  createNote(folderId: string | null, from: Partial<Pick<Note, 'title' | 'content_md'>> = {}): Note {
+  createNote(folderId: string | null, from: Partial<Pick<Note, 'title' | 'content_md' | 'created_at' | 'updated_at'>> = {}): Note {
     const note = { ...this.blankNote(folderId), ...from }
     this.notes.push(note)
     void this.saveAndSync(note)
