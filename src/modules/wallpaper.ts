@@ -127,23 +127,17 @@ export const PRESETS: WallpaperEntry[] = [
   { id:'summer-sky', name:'Summer Sky', background:PW('1779141262314-9f96e2fffaf9'), thumb:PT('1779141262314-9f96e2fffaf9'), palette:LIGHT('#256c9d','#2874a9','rgba(37,108,157,0.22)'), type:'preset', theme:'light', category:'anime' },
   { id:'frost-lake', name:'Frost Lake', background:PW('1671485927315-f56c7a65a051'), thumb:PT('1671485927315-f56c7a65a051'), palette:LIGHT('#3f67ac','#436eb7','rgba(63,103,172,0.22)'), type:'preset', theme:'light', category:'ethereal' },
   { id:'midnight-wash', name:'Midnight Wash', background:PW('1690480150509-b2306320b11c'), thumb:PT('1690480150509-b2306320b11c'), palette:DARK('#5e9cf3','#97bff7','rgba(94,156,243,0.28)'), type:'preset', theme:'dark', category:'art' },
-  // ── Live wallpapers. First two: ESA/Hubble videos (CC BY 4.0: the credit must stay visible). The still is the first frame of the video. A changed video needs a new file name. ──
+  // ── Live wallpapers. First one: an ESA/Hubble video (CC BY 4.0: the credit must stay visible). The still is the first frame of the video. A changed video needs a new file name. ──
   { id:'live-trifid', name:'Trifid Nebula', background:LIVE_STILL('trifid'), thumb:'/live/trifid-thumb.jpg', live:'trifid-1.mp4', palette:DARK('#6f9df0','#a3c0f6','rgba(111,157,240,0.28)'), type:'preset', theme:'dark', category:'space',
     credit:{ text:'Video: NASA, ESA, STScI, Leah Hustak (STScI), Christian Nieves (STScI). Image Processing: J. DePasquale (STScI), A. Pagan (STScI). Contributors: Subaru Telescope, R. Gendler. Acknowledgement: G. Bacon (STScI), J. Muzerolle (STScI), F. Summers (STScI). CC BY 4.0, shortened and looped', url:'https://esahubble.org/videos/heic2608d/' } },
-  { id:'live-bubble', name:'Bubble Nebula', background:LIVE_STILL('bubble'), thumb:'/live/bubble-thumb.jpg', live:'bubble-1.mp4', palette:DARK('#4fb3d9','#8fd0e8','rgba(79,179,217,0.28)'), type:'preset', theme:'dark', category:'space',
-    credit:{ text:'Video: ESA/Hubble. CC BY 4.0, shortened and looped', url:'https://esahubble.org/videos/heic1608c/' } },
   // Mixkit videos (Mixkit Stock Video Free License, only items marked "Free"). Mixkit agreed to this use, as confirmed by the project owner on 2026-12-30.
   { id:'live-matterhorn', name:'Matterhorn Night', background:LIVE_STILL('matterhorn'), thumb:'/live/matterhorn-thumb.jpg', live:'matterhorn-1.mp4', palette:DARK('#e0a15a','#f0c48f','rgba(224,161,90,0.28)'), type:'preset', theme:'dark', category:'nature',
     credit:{ text:'Video: Mixkit, slowed and looped', url:'https://mixkit.co/free-stock-video/matterhorn-mountain-landscape-4281/' } },
   { id:'live-dune', name:'Golden Dune', background:LIVE_STILL('dune'), thumb:'/live/dune-thumb.jpg', live:'dune-1.mp4', palette:DARK('#e8a04c','#f4c585','rgba(232,160,76,0.28)'), type:'preset', theme:'dark', category:'nature',
     credit:{ text:'Video: Mixkit, looped', url:'https://mixkit.co/free-stock-video/dunes-in-the-sahara-desert-4149/' } },
-  // Animated by us from one photo each (Unsplash License): every movement is calculated, so the end meets the start exactly.
+  // Animated by us from one photo (Unsplash License): every movement is calculated, so the end meets the start exactly.
   { id:'live-forest', name:'Misty Forest', background:LIVE_STILL('forest'), thumb:'/live/forest-thumb.jpg', live:'forest-1.mp4', palette:DARK('#8cc152','#b5dc86','rgba(140,193,82,0.28)'), type:'preset', theme:'dark', category:'nature',
     credit:{ text:'Animated from a photo by zhang kaiyv, Unsplash', url:'https://unsplash.com/photos/FmyIBz2JDHU' } },
-  { id:'live-city-drive', name:'City Drive', background:LIVE_STILL('city-drive'), thumb:'/live/city-drive-thumb.jpg', live:'city-drive-1.mp4', palette:DARK('#f08a4b','#f7b48a','rgba(240,138,75,0.28)'), type:'preset', theme:'dark', category:'city',
-    credit:{ text:'Animated from a photo by Jannes Glas, Unsplash', url:'https://unsplash.com/photos/87royqk4t6o' } },
-  { id:'live-desert-wind', name:'Desert Wind', background:LIVE_STILL('desert-wind'), thumb:'/live/desert-wind-thumb.jpg', live:'desert-wind-1.mp4', palette:DARK('#e0926a','#f0b899','rgba(224,146,106,0.28)'), type:'preset', theme:'dark', category:'nature',
-    credit:{ text:'Animated from a photo by NEOM, Unsplash', url:'https://unsplash.com/photos/UuzkCF-jmPY' } },
   { id:'blue-wash', name:'Blue Wash', background:PW('1629654858857-615c2c8be8a8'), thumb:PT('1629654858857-615c2c8be8a8'), palette:LIGHT('#266ba1','#2973ae','rgba(38,107,161,0.22)'), type:'preset', theme:'light', category:'art' },
 ]
 
@@ -161,7 +155,7 @@ const REPLACED: Record<string, string> = {
   'sakura-pink': 'spring-blossom', 'aurora-mesh': 'planet-rise', 'grad-sunset': 'torii-sunset', 'grad-ocean': 'night-horizon',
   'grad-nebula': 'violet-wave', 'grad-lagoon': 'teal-tide', 'grad-dusk': 'crescent-glow', 'grad-pearl': 'pale-dawn',
   'grad-peach': 'desert-sun', 'grad-cloud': 'blue-wash', 'grad-rose': 'pink-folds', 'grad-mint': 'mint-blossom',
-  'grad-sunlit': 'golden-mist',
+  'grad-sunlit': 'golden-mist', 'live-bubble': 'live-trifid', 'live-city-drive': 'tokyo-glow', 'live-desert-wind': 'live-dune',
 }
 /** A built-in wallpaper by its id, also by the id of one that is gone. */
 export const presetById = (id: string): WallpaperEntry | undefined => PRESETS.find(p => p.id === (REPLACED[id] ?? id))
