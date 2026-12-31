@@ -4,7 +4,7 @@ import type { SearchEngine } from '@/components/SearchBar/SearchBar'
 
 /**
  * Custom search engines. They are stored on this device (instant, works offline) and follow the account
- * like notes and tasks do: see syncManager.ts.
+ * like notes do: see syncManager.ts.
  */
 
 export interface CustomEngineRow {

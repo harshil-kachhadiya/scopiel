@@ -233,15 +233,7 @@
 
 /* ─── Text on accent-coloured controls: auto dark/white for readable contrast ─── */
 :root { --color-on-accent: #fff; }
-.btn--primary, .btn--primary .icon,
-.user-avatar__signin, .user-avatar__signin .icon,
-.todo-add__submit, .todo-add__submit .icon,
-.todo-check--done,
-.wp-cat-pill--active,
-.pricing-card--selected .pricing-card__radio,
-.search-bar--has-text .search-submit, .search-bar:focus-within .search-submit,
-.auth-brand__mark, .paywall-logo__mark,
-.quick-links__add:hover .quick-links__add-icon {
+.btn--primary, .btn--primary .icon, .user-avatar__signin, .user-avatar__signin .icon, .wp-cat-pill--active, .pricing-card--selected .pricing-card__radio, .search-bar--has-text .search-submit, .search-bar:focus-within .search-submit, .auth-brand__mark, .paywall-logo__mark, .quick-links__add:hover .quick-links__add-icon {
   color: var(--color-on-accent) !important;
 }
 .user-avatar__signin { text-shadow: none; }

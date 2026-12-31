@@ -6,7 +6,6 @@ import { toastManager } from '@/utils/ToastManager'
 import { account } from '@/modules/account'
 import type { Kind } from '@/modules/account'
 import { accessModule } from '@/modules/access'
-import { todoModule } from '@/modules/todo'
 import { customEngines } from '@/modules/customEngines'
 import { notesModule, isBlank } from '@/modules/notes'
 import type { Note } from '@/modules/notes'
@@ -78,6 +77,7 @@ const inSettings = (key: string) => {
 const LISTS: Record<Exclude<Kind, 'settings'>, List> = {
   folders: { table: 'note_folders', columns: ['id', 'user_id', 'name', 'icon', 'position', 'created_at', 'updated_at'], ...inSettings('scopiel_note_folders') },
   notes:   { table: 'notes', columns: ['id', 'user_id', 'folder_id', 'title', 'content_md', 'position', 'created_at', 'updated_at'], ...inDb('notes') },
+  // Tasks were removed in 1.90. Saved ones stay where they are and are not compared any more; this only sends edits that were still waiting.
   todos:   { table: 'todos', columns: ['id', 'user_id', 'parent_id', 'title', 'is_done', 'priority', 'tag_name', 'tag_color', 'due_date', 'created_at', 'updated_at'], ...inDb('todos') },
   engines: { table: 'custom_search_engines', columns: ['id', 'user_id', 'name', 'search_url', 'icon', 'position', 'created_at', 'updated_at'], ...inSettings('scopiel_custom_engines') },
 }
@@ -191,9 +191,8 @@ class SyncManager {
         catch (err) { delete marks[kind]; this.fail(NAMES[kind], err); return false }
       }
       const folders = await compare('folders', () => this.syncFolders(uid))          // first: notes point at them
-      const [notes, todos, settings, engines] = await Promise.all([
+      const [notes, settings, engines] = await Promise.all([
         compare('notes',    async () => { await notesModule.init(); return this.syncList('notes', uid, n => isBlank(n as unknown as Note)) }),
-        compare('todos',    () => this.syncList('todos', uid)),
         compare('settings', () => this.syncSettings(uid)),
         compare('engines',  () => this.syncEngines(uid)),
       ])
@@ -201,7 +200,6 @@ class SyncManager {
       this.finish()
 
       if (folders || notes) await notesModule.changedInStorage()
-      if (todos) await todoModule.changedInStorage()
       if (engines) window.dispatchEvent(new CustomEvent('scopiel:engines-changed'))
       if (settings) this.showSettings(!before)
       same = !this.errors.length && !settings                                  // new settings may reload the page
@@ -406,7 +404,6 @@ class SyncManager {
 
     const push = local.filter(r => !gone.includes(r) && !waiting.changed.has(r.id) && refused[r.id] !== r.updated_at
       && (!remote.has(r.id) ? !(remote.size === 0 && !!drop?.(r)) : isNewer(r.updated_at, remote.get(r.id)!)))
-    if (kind === 'todos') push.sort((a, b) => Number(!!a.parent_id) - Number(!!b.parent_id))       // tasks before their subtasks
     const sent = push.length && accessModule.allowed() ? await this.send(list, push, uid) : []
 
     const here = new Map(local.map(r => [r.id, r.updated_at]))

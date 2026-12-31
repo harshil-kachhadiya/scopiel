@@ -46,7 +46,7 @@ export interface BackupFile {
   format: number
   appVersion: string
   exportedAt: string
-  data: { local: Partial<Record<Slot, unknown>>; todos: unknown[] }
+  data: { local: Partial<Record<Slot, unknown>>; todos?: unknown[] }     // todos: from before 1.90, when there was a Tasks panel
 }
 
 export interface BackupPreview {
@@ -54,7 +54,6 @@ export interface BackupPreview {
   appVersion: string
   notes: number
   folders: number
-  tasks: number
   shortcuts: number
   engines: number
   hasSettings: boolean
@@ -72,10 +71,10 @@ export async function buildBackup(): Promise<BackupFile> {
       : storageManager.get<unknown>(KEYS[slot])
     if (v !== undefined && v !== null) local[slot] = v
   }
-  const todos = await storageManager.idbGetAll<unknown>('todos')
+  const todos = await storageManager.idbGetAll<unknown>('todos')              // not shown any more, but still the user's: keep them in the file
   return {
     app: 'SCOPIEL', format: FORMAT, appVersion: typeof chrome !== 'undefined' && chrome.runtime?.getManifest ? chrome.runtime.getManifest().version : '', exportedAt: new Date().toISOString(),
-    data: { local, todos },
+    data: { local, ...(todos.length ? { todos } : {}) },
   }
 }
 
@@ -177,15 +176,13 @@ export function parseBackup(text: string): { file: BackupFile; preview: BackupPr
     const v = clean(slot, src[slot])
     if (v !== undefined) local[slot] = v
   }
-  const todos = (Array.isArray(raw.data.todos) ? raw.data.todos : []).filter((t): t is Record<string, unknown> => isObj(t) && str(t.id) && str(t.title))
-    .map(t => ({ ...t, parent_id: str(t.parent_id) ? t.parent_id : null, is_done: t.is_done === true, priority: Number.isInteger(t.priority) ? t.priority : 0, created_at: moment(t.created_at), updated_at: moment(t.updated_at) }))
   const count = (s: Slot) => (Array.isArray(local[s]) ? (local[s] as unknown[]).length : 0)
-  const file: BackupFile = { app: 'SCOPIEL', format: FORMAT, appVersion: str(raw.appVersion) ? raw.appVersion : '', exportedAt: str(raw.exportedAt) ? raw.exportedAt : '', data: { local, todos } }
+  const file: BackupFile = { app: 'SCOPIEL', format: FORMAT, appVersion: str(raw.appVersion) ? raw.appVersion : '', exportedAt: str(raw.exportedAt) ? raw.exportedAt : '', data: { local } }
   return {
     file,
     preview: {
       exportedAt: file.exportedAt, appVersion: file.appVersion,
-      notes: count('notes'), folders: count('folders'), tasks: todos.length, shortcuts: count('shortcuts'), engines: count('engines'),
+      notes: count('notes'), folders: count('folders'), shortcuts: count('shortcuts'), engines: count('engines'),
       hasSettings: 'prefs' in local || 'pomoSettings' in local || 'wallpaper' in local,
     },
   }
@@ -206,16 +203,14 @@ export async function applyBackup(file: BackupFile, mode: ImportMode): Promise<{
   const incoming = file.data.local
   const stamp = new Date().toISOString()
   const fresh = <T extends Item>(rows: T[]): T[] => rows.map(r => ({ ...r, updated_at: stamp }))
-  const todos = fresh(file.data.todos as Item[])
   const list = (slot: Slot): Item[] => (incoming[slot] as Item[] | undefined) ?? []
   let added = 0
 
   if (mode === 'replace') {
     // The big ones first: each is swapped in one step, so if they do not fit nothing has changed yet
-    const before = { notes: await storageManager.idbGetAll<Item>('notes'), todos: await storageManager.idbGetAll<Item>('todos'), note_folders: storageManager.get<Item[]>(KEYS.folders) ?? [], custom_search_engines: storageManager.get<Item[]>(KEYS.engines) ?? [] }
+    const before = { notes: await storageManager.idbGetAll<Item>('notes'), note_folders: storageManager.get<Item[]>(KEYS.folders) ?? [], custom_search_engines: storageManager.get<Item[]>(KEYS.engines) ?? [] }
     try {
       if (incoming.notes) await storageManager.idbReplaceAll('notes', fresh(list('notes')))
-      await storageManager.idbReplaceAll('todos', todos)
     } catch { await storageManager.idbReplaceAll('notes', before.notes).catch(() => {}); throw new BackupError(NO_SPACE) }
 
     for (const slot of Object.keys(incoming) as Slot[]) {
@@ -225,12 +220,12 @@ export async function applyBackup(file: BackupFile, mode: ImportMode): Promise<{
       added++
     }
     // What is not in the backup is gone here; delete it on the account too, or sync would bring it back
-    const now: Record<keyof typeof before, Item[] | null> = { notes: incoming.notes ? list('notes') : null, todos, note_folders: incoming.folders ? list('folders') : null, custom_search_engines: incoming.engines ? list('engines') : null }
+    const now: Record<keyof typeof before, Item[] | null> = { notes: incoming.notes ? list('notes') : null, note_folders: incoming.folders ? list('folders') : null, custom_search_engines: incoming.engines ? list('engines') : null }
     for (const table of Object.keys(before) as Array<keyof typeof before>) {
       const rows = now[table]
       if (rows) await syncManager.replaced(table, before[table].map(r => r.id), rows.map(r => r.id))
     }
-    return { added: added + todos.length + list('notes').length }
+    return { added: added + list('notes').length }
   }
 
   // merge: add what is missing; never touch settings, pins or the current choices
@@ -246,9 +241,6 @@ export async function applyBackup(file: BackupFile, mode: ImportMode): Promise<{
     else if (!storageManager.set(KEYS[slot], [...current, ...(slot === 'folders' || slot === 'engines' ? fresh(rows) : rows)])) throw new BackupError(NO_SPACE)
     added += rows.length
   }
-  const have = new Set((await storageManager.idbGetAll<Item>('todos')).map(t => t.id))
-  const missing = todos.filter(t => !have.has(t.id))
-  if (missing.length) await storageManager.idbPutAll('todos', missing).catch(() => { throw new BackupError(NO_SPACE) })
-  for (const [table, rows] of [['notes', list('notes')], ['todos', todos], ['note_folders', list('folders')], ['custom_search_engines', list('engines')]] as const) await syncManager.replaced(table, [], rows.map(r => r.id))
-  return { added: added + missing.length }
+  for (const [table, rows] of [['notes', list('notes')], ['note_folders', list('folders')], ['custom_search_engines', list('engines')]] as const) await syncManager.replaced(table, [], rows.map(r => r.id))
+  return { added }
 }

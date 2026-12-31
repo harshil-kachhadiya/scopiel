@@ -15,7 +15,7 @@ export type PinLook  = 'color' | 'glass'
 export type UiScale  = '0.8' | '0.9' | '1'
 
 export interface Prefs {
-  letterKeys:     boolean           // single-letter shortcuts (N, T, R, H, F, P)
+  letterKeys:     boolean           // single-letter shortcuts (N, R, H, F, P)
   engineResets:   boolean           // after a search, go back to the default engine
   defaultEngineId:string            // the engine to go back to ('' = the one chosen in Chrome)
   uiScale:        UiScale           // interface size: 0.8 compact, 0.9 medium (default), 1 large
@@ -23,7 +23,7 @@ export interface Prefs {
   clockAmPm:      boolean       // show AM or PM beside the 12-hour clock
   showName:       boolean       // show a name in the greeting
   greetingName:   string        // '' = use the account's first name
-  edgeZones:      boolean       // click the page edges to open Notes / Tasks / Timer / History
+  edgeZones:      boolean       // click the page edges to open Notes / Timer / History
   ctrlEngineMenu: boolean       // Ctrl + hover the engine icon → round menu
   ctrlLaunchpad:  boolean       // Ctrl + hover shortcuts → top & recent sites
   dailyWallpaper: boolean       // a new wallpaper every day
@@ -34,6 +34,8 @@ export interface Prefs {
   spotifyOn:      boolean           // use Spotify: show the Spotify card on the home screen
   gmailOn:        boolean           // show the Gmail button in the top bar
   gmailAccount:   number            // which signed-in Google account Gmail opens (0 = first)
+  worldClocks:    string[]          // cities whose time stands under the clock ('' = none), see modules/worldClocks.ts
+  reviewAsked:    boolean           // the question for a store review was shown: never again
   ageOn:          boolean           // show the age countdown on the home screen
   birthDate:      string            // YYYY-MM-DD, '' = not set (synced with the other settings)
   targetAge:      number            // the birthday to count down to
@@ -64,6 +66,8 @@ const DEFAULTS: Omit<Prefs, 'engineMenu'> = {
   spotifyOn: false,
   gmailOn: true,
   gmailAccount: 0,
+  worldClocks: [],
+  reviewAsked: false,
   ageOn: false,
   birthDate: '',
   targetAge: 30,
@@ -97,7 +101,8 @@ export const userPrefs = {
   /** Everything back to normal. Returns the way back. */
   reset(): () => void {
     const before = storageManager.get<Partial<Prefs>>(KEY), menu = getEngineMenuStyle()
-    storageManager.remove(KEY)
+    if (before?.reviewAsked) storageManager.set(KEY, { reviewAsked: true })     // not a setting: do not ask again
+    else storageManager.remove(KEY)
     setEngineMenuStyle('list')
     window.dispatchEvent(new CustomEvent('scopiel:prefs-changed', { detail: { key: '*', value: null } }))
     return () => {

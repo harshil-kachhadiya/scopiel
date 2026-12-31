@@ -7,7 +7,7 @@ import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
 import { icon } from '@/utils/icons'
 import {
   Sparkles, Image as ImageIcon, Plus, MousePointer2, Check, ArrowRight, ArrowLeft, X,
-  StickyNote, ListChecks, Timer, History, Keyboard,
+  StickyNote, Timer, History, Keyboard,
 } from 'lucide'
 
 /**
@@ -180,13 +180,12 @@ class Welcome {
         <div class="welcome__card">
           <div class="welcome__screen" aria-hidden="true">
             <span class="zone zone--left">${icon(StickyNote, 15)}<i>Notes</i></span>
-            <span class="zone zone--rt">${icon(ListChecks, 15)}<i>Tasks</i></span>
-            <span class="zone zone--rb">${icon(Timer, 15)}<i>Timer</i></span>
+            <span class="zone zone--right">${icon(Timer, 15)}<i>Timer</i></span>
             <span class="zone zone--bottom">${icon(History, 15)}<i>History</i></span>
             <span class="welcome__screen-mid"></span>
           </div>
           <h3>Click the edges</h3>
-          <p>Left edge opens <b>Notes</b>. Right edge opens <b>Tasks</b> (top) or the <b>Timer</b> (bottom). The bottom edge shows <b>History</b>.</p>
+          <p>Left edge opens <b>Notes</b>. Right edge opens the <b>Timer</b>. The bottom edge shows <b>History</b>.</p>
         </div>
         <div class="welcome__card">
           <div class="welcome__ctrl" aria-hidden="true">
@@ -206,7 +205,7 @@ class Welcome {
         <h2 class="welcome__title">You're all set</h2>
         <p class="welcome__lead">Start typing anywhere to search. Everything you've chosen is saved on this device.</p>
         <div class="welcome__keys">
-          <span><kbd>?</kbd> all shortcuts</span><span><kbd>N</kbd> notes</span><span><kbd>T</kbd> tasks</span><span><kbd>R</kbd> timer</span><span><kbd>/</kbd> bookmarks</span>
+          <span><kbd>?</kbd> all shortcuts</span><span><kbd>N</kbd> notes</span><span><kbd>R</kbd> timer</span><span><kbd>/</kbd> bookmarks</span>
         </div>
         ${welcomeNoteId() ? `<button type="button" class="welcome__link" data-act="note">${icon(StickyNote, 15)}<span>Open my welcome note</span></button>` : ''}
         <button type="button" class="welcome__link" data-act="kbd">${icon(Keyboard, 15)}<span>See all shortcuts</span></button>

@@ -14,7 +14,7 @@ export function askRemoveFree(email: string): Promise<boolean> {
   return ask({ icon: Trash2, bad: true, title: 'Remove from the Free access list?', yes: 'Remove',
     body: html`<p class="ask__who">${email}</p><ul class="facts">
       <li>${premiumOn() ? 'They keep their access only while they have trial or paid time. Otherwise they see the payment screen.' : 'Nothing changes for them now, because Premium is off. When you switch it on, they need a trial or a plan.'}</li>
-      <li>They can no longer sign in with the access code.</li><li>Their account, notes and tasks stay.</li></ul>`,
+      <li>They can no longer sign in with the access code.</li><li>Their account and notes stay.</li></ul>`,
     run: () => removeFreeEmail(email) })
 }
 

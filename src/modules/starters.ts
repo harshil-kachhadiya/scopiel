@@ -1,12 +1,11 @@
 import { storageManager } from '@/utils/StorageManager'
 import { logger } from '@/utils/Logger'
 import { notesModule, isBlank } from '@/modules/notes'
-import { todoModule } from '@/modules/todo'
 import { authModule } from '@/modules/auth'
 
 /**
- * What a new person finds on their first day: a folder with their name holding a welcome note and a short guide, and a few tasks
- * that teach the task list by being done. Ordinary notes and tasks: everything can be edited or deleted, and nothing comes back.
+ * What a new person finds on their first day: a folder with their name holding a welcome note and a short guide.
+ * Ordinary notes: everything can be edited or deleted, and nothing comes back.
  */
 
 const KEY = 'scopiel_starters'          // the id of the welcome note; also says that this was done here
@@ -22,7 +21,7 @@ Thank you for giving Startnook a place in your day. You will see this page every
 - [x] Open my first note
 - [ ] Tick this box: click it
 - [ ] Write one thing on my mind at the end of this note
-- [ ] Press \`T\` on the home screen to see my tasks
+- [ ] Press \`R\` on the home screen to try the focus timer
 
 ## Good to know
 - Start typing on the home screen to search the web.
@@ -66,20 +65,18 @@ Select any text to make it **bold**, *italic*, a link or <mark>highlighted</mark
 The **Markdown** button below this note lists every sign.
 `
 
-const TAG = { tag_name: 'Start here', tag_color: '#818cf8' }
-
 /** The name to greet with, without signs that would format the note. */
 function firstName(): string {
   return (authModule.getUser()?.display_name ?? '').trim().split(/\s+/)[0].replace(/[\\`*_~<>[\]#|&]/g, '').slice(0, 40)
 }
 
-/** Puts the first notes and tasks in place. Only for someone who has none at all; at most once on this computer. */
+/** Puts the first notes in place. Only for someone who has none at all; at most once on this computer. */
 export async function addStarters(): Promise<void> {
   if (storageManager.get<string>(KEY) !== undefined) return
   try {
-    await Promise.all([notesModule.init(), todoModule.init()])
+    await notesModule.init()
     const blank = notesModule.getNotes()
-    if (notesModule.getFolders().length || !blank.every(isBlank) || todoModule.getAll().length) return
+    if (notesModule.getFolders().length || !blank.every(isBlank)) return
     storageManager.set(KEY, 'started')
 
     const name = firstName(), at = (ago: number): string => new Date(Date.now() - ago).toISOString()
@@ -88,19 +85,8 @@ export async function addStarters(): Promise<void> {
     const first = notesModule.createNote(folder.id, { title: 'Welcome', content_md: welcome(name) })       // the newest, so it is on top
     storageManager.set(KEY, first.id)
     for (const n of blank) notesModule.deleteNote(n.id)                       // the empty note is not needed any more
-
-    const done = await todoModule.add('Make Startnook my new tab')       // one is done already: a list that has begun is easier to finish
-    await todoModule.toggle(done.id)
-    await todoModule.add('Click the circle to finish this task', TAG)
-    await todoModule.add('Read my welcome note: press N')
-    await todoModule.add('Add my own task in the box above')
-    const plan = await todoModule.add('Split a big task into steps')
-    await todoModule.add('Finish this small step', { parent_id: plan.id })
-    await todoModule.add('Add a step: the list button on the task', { parent_id: plan.id })
-    await todoModule.add('Drag a task to move it up or down')
-    await todoModule.add('Try the focus timer: press R')
   } catch (err) {
-    logger.warn('Starters', 'Could not add the first notes and tasks', err)
+    logger.warn('Starters', 'Could not add the first notes', err)
   }
 }
 

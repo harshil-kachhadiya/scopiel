@@ -75,8 +75,7 @@
 .welcome__screen .zone { position: absolute; display: grid; place-items: center; align-content: center; gap: 2px; color: #fff; font-size: 10px; background: color-mix(in srgb, var(--color-accent-primary) 45%, transparent); animation: zone-pulse 2.6s ease-in-out infinite; }
 .welcome__screen .zone i { font-style: normal; font-weight: 650; }
 .welcome__screen .zone--left { left: 0; top: 0; bottom: 0; width: 20%; }
-.welcome__screen .zone--rt { right: 0; top: 0; height: 50%; width: 20%; animation-delay: .4s; }
-.welcome__screen .zone--rb { right: 0; bottom: 0; height: 50%; width: 20%; animation-delay: .8s; background: color-mix(in srgb, #34d399 45%, transparent); }
+.welcome__screen .zone--right { right: 0; top: 0; bottom: 0; width: 20%; animation-delay: .6s; background: color-mix(in srgb, #34d399 45%, transparent); }
 .welcome__screen .zone--bottom { left: 20%; right: 20%; bottom: 0; height: 22%; animation-delay: 1.2s; background: color-mix(in srgb, #f472b6 45%, transparent); }
 @keyframes zone-pulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
 .welcome__ctrl { display: grid; gap: 10px; align-content: center; height: 150px; padding: 0 4px; }

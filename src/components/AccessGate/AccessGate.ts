@@ -196,7 +196,7 @@ export class AccessGate {
 
     const inr = (n: number): string => `₹${n.toLocaleString('en-IN')}`
     const [title, sub] = a.status === 'expired'
-      ? [hadPlan(a) ? 'Your plan has ended' : 'Your free trial has ended', 'Choose a plan to keep using your notes, tasks, shortcuts and everything else. Your data is safe and waiting.']
+      ? [hadPlan(a) ? 'Your plan has ended' : 'Your free trial has ended', 'Choose a plan to keep using your notes, shortcuts and everything else. Your data is safe and waiting.']
       : a.renewal === 'failing' ? ['Your last payment did not go through', 'Razorpay tries again on its own. You can also pay now with another card or UPI: the old automatic payment is then stopped, so you never pay twice.']
       : ['Upgrade Startnook', 'Pick a plan. The time you still have is added on top.']
     const plans: Array<{ id: PlanId; label: string; price: string; per: string; tag?: string }> = [
@@ -228,7 +228,7 @@ export class AccessGate {
         <p class="access-gate__note">Prices are in US dollars. Razorpay takes the payment in Indian rupees (${inr(a.priceMonthlyInr)} per month or ${inr(a.priceAnnualInr)} per year).</p>
         <ul class="access-gate__perks">
           <li>${icon(Check, 15)}<span>${renew ? 'Cards and UPI AutoPay' : 'UPI, cards and netbanking'}</span></li>
-          <li>${icon(Check, 15)}<span>Notes, tasks and settings synced everywhere</span></li>
+          <li>${icon(Check, 15)}<span>Notes, shortcuts and settings synced everywhere</span></li>
           <li>${icon(Check, 15)}<span>Cancel any time — see the Refund Policy</span></li>
         </ul>
         <p class="access-gate__msg" id="gate-msg" role="status" ${this.message ? '' : 'hidden'}>${esc(this.message)}</p>

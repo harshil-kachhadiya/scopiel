@@ -1,4 +1,5 @@
 import { clockModule } from '@/modules/clock'
+import { cityTimes } from '@/modules/worldClocks'
 import { escapeHtml } from '@/utils/domHelpers'
 
 export class ClockWidget {
@@ -22,6 +23,7 @@ export class ClockWidget {
 
   private render(state: ReturnType<typeof clockModule.getState>): void {
     const { hours, minutes, ampm, date, greeting, name } = state
+    const cities = cityTimes()
 
     this.el.innerHTML = `
       <div class="clock-widget__time" aria-hidden="true">
@@ -32,8 +34,9 @@ export class ClockWidget {
       </div>
       <div class="clock-widget__greeting">${escapeHtml(greeting)}${name ? `, <span class="clock-widget__name">${escapeHtml(name)}</span>` : ''}</div>
       <div class="clock-widget__date">${escapeHtml(date)}</div>
+      ${cities.length ? `<div class="clock-widget__cities">${cities.map(c => `<span>${escapeHtml(c.name)} <b>${c.time}</b>${c.day ? ` <small>${c.day}</small>` : ''}</span>`).join('')}</div>` : ''}
     `
-    this.el.setAttribute('aria-label', `${hours}:${minutes}${ampm ? ' ' + ampm : ''}, ${date}`)
+    this.el.setAttribute('aria-label', `${hours}:${minutes}${ampm ? ' ' + ampm : ''}, ${date}${cities.map(c => `, ${c.name} ${c.time}${c.day ? ' ' + c.day : ''}`).join('')}`)
   }
 
   getElement(): HTMLElement { return this.el }

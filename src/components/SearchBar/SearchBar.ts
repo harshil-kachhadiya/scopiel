@@ -7,7 +7,7 @@ import { icon } from '@/utils/icons'
 import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
 import { openEngineRadial } from './EngineRadial'
 import { userPrefs } from '@/modules/userPrefs'
-import { ArrowRight, Camera, Check, ChevronDown, Globe, Pin, PinOff, Plus, Search, Trash2, X, Pencil } from 'lucide'
+import { ArrowRight, Check, ChevronDown, Globe, Pin, PinOff, Plus, Search, Trash2, X, Pencil } from 'lucide'
 
 export interface SearchEngine {
   id:          string
@@ -24,6 +24,12 @@ const KEY_NEWTAB         = 'scopiel_search_newtab'
 const KEY_PINNED_ENGINES = 'scopiel_pinned_engines'
 /** Google with its Lens box open. The picture is chosen there: Google refuses pictures that an extension sends. */
 const LENS_URL           = 'https://www.google.com/?olud'
+const LENS_LOGO = `<svg viewBox="20 20 152 152" width="21" height="21" aria-hidden="true" focusable="false">
+  <path fill="#4285f4" d="M112 24H80L68 40H56.8C38.7 40 24 54.7 24 72.8V92h16V74c0-9.7 7.2-18 16-18h80z"/>
+  <path fill="#fbbc04" d="M168 72.8c0-18.1-14.7-32.8-32.8-32.8H116l20 16c8.8 0 16 8.3 16 18v30h16z"/>
+  <path fill="#ea4335" d="M24 135.2C24 153.3 38.7 168 56.8 168H96v-16H56c-8.8 0-16-8.2-16-18v-18H24z"/>
+  <circle fill="#4285f4" cx="96" cy="104" r="24"/><circle fill="#34a853" cx="144" cy="144" r="16"/>
+</svg>`
 
 /** Brand mark for an engine: its real favicon. Chrome never says which engine it uses, so that one gets a neutral globe. */
 function engineMark(e: SearchEngine, cls = ''): string {
@@ -179,7 +185,7 @@ export class SearchBar {
       />
 
       <button class="search-picture" id="search-picture" type="button"
-              aria-label="Search with a picture in Google Lens" data-tooltip="Search with a picture (Google Lens)">${icon(Camera, 19)}</button>
+              aria-label="Search with a picture in Google Lens" data-tooltip="Search with a picture (Google Lens)">${LENS_LOGO}</button>
 
       <button class="search-submit" id="search-submit" type="button"
               aria-label="Search" data-tooltip="Search  [Enter]">
@@ -740,9 +746,9 @@ export class SearchBar {
     const active = document.activeElement as HTMLElement
     if (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable) return
     if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return
-    // These letters are the app's own shortcuts (N notes, T tasks, R timer, H history, F focus, P pomodoro, / bookmarks, ? help):
+    // These letters are the app's own shortcuts (N notes, R timer, H history, F focus, P pomodoro, / bookmarks, ? help):
     // they must not pull the cursor into the search box, or the next shortcut would be typed as text.
-    if (e.defaultPrevented || (userPrefs.get().letterKeys && 'fnthrp/?'.includes(e.key.toLowerCase()))) return
+    if (e.defaultPrevented || (userPrefs.get().letterKeys && 'fnhrp/?'.includes(e.key.toLowerCase()))) return
     if (document.querySelector('.settings, .modal-overlay, .ql-folder-overlay, .cmdk, .welcome')) return
     const input = this.getInput()
     if (input) { input.focus(); /* char will naturally appear */ }

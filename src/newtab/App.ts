@@ -10,15 +10,14 @@ import { wallpaperModule, onUserWallpaperRestored } from '@/modules/wallpaper'
 import { themeEngine } from '@/modules/themeEngine'
 import { wallpaperAdaptive } from '@/modules/wallpaperAdaptive'
 import { bookmarksModule } from '@/modules/bookmarks'
-import { todoModule } from '@/modules/todo'
 import { pomodoroModule } from '@/modules/pomodoro'
 import { eventBus } from '@/utils/EventBus'
 import { storageManager } from '@/utils/StorageManager'
 import { logger } from '@/utils/Logger'
+import { startReviewAsk } from '@/components/ReviewAsk/ReviewAsk'
 import { ClockWidget } from '@/components/ClockWidget/ClockWidget'
 import { WeatherWidget } from '@/components/WeatherWidget/WeatherWidget'
 import { BookmarkSearch } from '@/components/BookmarkSearch/BookmarkSearch'
-import { TodoPanel } from '@/components/TodoPanel/TodoPanel'
 import { PomodoroWidget } from '@/components/PomodoroWidget/PomodoroWidget'
 import { SearchBar } from '@/components/SearchBar/SearchBar'
 import { QuickLinks } from '@/components/QuickLinks/QuickLinks'
@@ -38,7 +37,7 @@ import { Launchpad } from '@/components/Launchpad/Launchpad'
 import { registerPalette, PaletteIcons as PI } from '@/components/CommandPalette/CommandPalette'
 import { userPrefs } from '@/modules/userPrefs'
 import { applyDailyWallpaper } from '@/modules/dailyWallpaper'
-import { Bookmark, ChevronRight, Focus, Keyboard, Timer, History, Image as ImageIcon, ListChecks, Settings2, StickyNote, X } from 'lucide'
+import { Bookmark, ChevronRight, Focus, Keyboard, Timer, History, Image as ImageIcon, Settings2, StickyNote, X } from 'lucide'
 import type { IconNode } from 'lucide'
 import { icon } from '@/utils/icons'
 
@@ -60,7 +59,6 @@ const STATIC_ICONS: Array<[id: string, node: IconNode, size: number]> = [
   ['focus-exit',   X,          22],
   ['history-btn',  History,    20],
   ['notes-btn',    StickyNote, 20],
-  ['todo-btn',     ListChecks, 20],
   ['settings-btn', Settings2,  20],
   ['wallpaper-btn-icon', ImageIcon, 18],
   ['wallpaper-btn-chevron', ChevronRight, 16],
@@ -71,8 +69,7 @@ const STATIC_ICONS: Array<[id: string, node: IconNode, size: number]> = [
 
 const ZONE_HINTS = {
   left:   { label: 'Open notes',   node: StickyNote },
-  right:  { label: 'Open tasks',   node: ListChecks },
-  rightLow: { label: 'Open timer', node: Timer },
+  right:  { label: 'Open timer',   node: Timer },
   bottom: { label: 'Open history', node: History },
 } as const
 
@@ -82,7 +79,7 @@ const INTERACTIVE_SELECTOR =
   '.pinned-stack,.pinned-folder,.age-countdown,.spotify-card,.bookmark-card,.ql-card-btn,.sound-player,.bottom-bar,.header-bar,.drawer,.history-panel,' +
   '.modal-overlay,.modal,.ua-dropdown,.search-engine-dropdown,.ctx-menu,' +
   '.bookmark-ctx-menu,.ql-ctx,.toast,.note-card-overlay,.focus-overlay,.weather-widget,[role="button"],' +
-  '.settings,.cmdk,.ql-folder-overlay,.stylepanel,.welcome,.lpad,.erad,.wpx-preview,.once-tip'
+  '.settings,.cmdk,.ql-folder-overlay,.stylepanel,.welcome,.lpad,.erad,.wpx-preview,.once-tip,.review-ask'
 
 /** Something is open on top of the page: a click closes it and does nothing else. */
 const OVERLAY_SELECTOR =
@@ -118,13 +115,14 @@ export class App {
     idle(() => {
       void notesModule.init().then(() => { this.mountNotes(); this.mountPinnedNote(); noteExpiry.init() })
       void bookmarksModule.init()
-      todoModule.init().then(() => this.mountProductivity()).catch(() => {})
+      this.mountTimer()
       document.getElementById('clock-mount')?.insertAdjacentElement('afterend', new AgeCountdown().element)   // sits right under the time
       if (SPOTIFY_FEATURE) new SpotifyCard().mount(document.getElementById('app')!)
       this.mountHistoryPanel()
       this.mountWeather()
       syncManager.init()
       subscriptionModule.check().catch(() => {})
+      void startReviewAsk()
     }, 250)
 
     // Auth is quick (local session) and decides the account button, so it starts right away
@@ -140,7 +138,6 @@ export class App {
     new Launchpad()
     registerPalette(() => [
       { id: 'o-notes',    title: 'Open notes',          group: 'Open', node: PI.StickyNote, keywords: 'write note folder',    hint: 'N', run: () => this.toggleDrawer('notes-drawer') },
-      { id: 'o-tasks',    title: 'Open tasks',          group: 'Open', node: PI.ListChecks, keywords: 'todo list checklist',  hint: 'T', run: () => this.toggleDrawer('tasks-drawer') },
       { id: 'o-timer',    title: 'Open Pomodoro timer', group: 'Open', node: PI.Timer,      keywords: 'focus pomodoro clock', hint: 'R', run: () => this.toggleDrawer('timer-drawer') },
       { id: 'o-history',  title: 'Open history',        group: 'Open', node: PI.History,    keywords: 'browsing intelligence visited', hint: 'H', run: () => this.togglePanel('history-panel', 'history-panel--open') },
       { id: 'o-bookmark', title: 'Search bookmarks',    group: 'Open', node: PI.Bookmark,   keywords: 'find saved',           hint: '/', run: () => this.openBookmarks() },
@@ -195,11 +192,9 @@ export class App {
     this.bookmarkSearch.open()
   }
 
-  private mountProductivity(): void {
-    const todoMount = document.getElementById('todo-mount')
-    const pomMount  = document.getElementById('pomodoro-mount')
-    if (pomMount)  new PomodoroWidget().mount(pomMount)
-    if (todoMount) new TodoPanel().mount(todoMount)
+  private mountTimer(): void {
+    const mount = document.getElementById('pomodoro-mount')
+    if (mount) new PomodoroWidget().mount(mount)
   }
 
   private mountGmail(): void {
@@ -325,7 +320,6 @@ export class App {
       switch (e.key.toLowerCase()) {
         case 'f':  e.preventDefault(); eventBus.emit('focus-mode:entered'); break
         case 'n':  e.preventDefault(); this.toggleDrawer('notes-drawer');   break
-        case 't':  e.preventDefault(); this.toggleDrawer('tasks-drawer'); break
         case 'r':  e.preventDefault(); this.toggleDrawer('timer-drawer'); break
         case 'h':  e.preventDefault(); this.togglePanel('history-panel', 'history-panel--open'); break
         case '/':  e.preventDefault(); this.openBookmarks(); break
@@ -346,8 +340,6 @@ export class App {
   private registerBottomBarButtons(): void {
     document.getElementById('notes-btn')?.addEventListener('click',
       () => this.toggleDrawer('notes-drawer'))
-    document.getElementById('todo-btn')?.addEventListener('click',
-      () => this.toggleDrawer('tasks-drawer'))
     document.getElementById('history-btn')?.addEventListener('click',
       () => this.togglePanel('history-panel', 'history-panel--open'))
     document.getElementById('focus-btn')?.addEventListener('click',
@@ -393,7 +385,7 @@ export class App {
       `
     }
 
-    const UI_IDS = ['notes-drawer','tasks-drawer','timer-drawer','history-panel','bottom-bar','header-bar','bookmarks-mount','search-mount','clock-mount','weather-mount','gmail-mount','theme-toggle-mount','sound-player-mount','user-avatar-mount','age-countdown','spotify-card']
+    const UI_IDS = ['notes-drawer','timer-drawer','history-panel','bottom-bar','header-bar','bookmarks-mount','search-mount','clock-mount','weather-mount','gmail-mount','theme-toggle-mount','sound-player-mount','user-avatar-mount','age-countdown','spotify-card']
 
     const enter = () => {
       if (isActive) return
@@ -512,7 +504,7 @@ export class App {
       const inRight  = xRatio > 0.82
       const inBottom = yRatio > 0.85
 
-      if (inRight)       setZone(yRatio < 0.5 ? 'right' : 'rightLow')
+      if (inRight)       setZone('right')
       else if (inBottom) setZone('bottom')
       else if (inLeft)   setZone('left')
 
@@ -532,17 +524,13 @@ export class App {
     let overlayAtPress = false
     document.addEventListener('mousedown', () => { overlayAtPress = !!document.querySelector(OVERLAY_SELECTOR) }, true)
     document.addEventListener('click', (e) => {
-      // Panels re-render on click (Pause, Add task…), detaching the clicked node before this
+      // Panels re-render on click (Pause, Skip…), detaching the clicked node before this
       // handler runs. The event path is captured at dispatch, so it still includes the panel.
       const path = e.composedPath()
       const within = (el: Element | null | undefined): boolean => !!el && path.includes(el)
 
       // Close drawers if click is outside them and not on their trigger buttons
-      const drawerMap: Record<string, string> = {
-        'notes-drawer':        'notes-btn',
-        'tasks-drawer':        'todo-btn',
-        'timer-drawer':        'todo-btn',
-      }
+      const drawerMap: Record<string, string | null> = { 'notes-drawer': 'notes-btn', 'timer-drawer': null }
       // If click is inside a floating note card, any modal or a message (its Undo button), never close any drawer
       const OVERLAY_SEL = '.toast-container, .once-tip, .note-card-overlay, .modal-overlay, .ql-modal-overlay, .ua-dropdown, .search-engine-dropdown, .ctx-menu, .bookmark-ctx-menu, .ql-ctx'
       const insideNoteCard = path.some(n => n instanceof Element && n.matches(OVERLAY_SEL))
@@ -551,8 +539,8 @@ export class App {
         if (insideNoteCard) continue                              // ← fix
         const drawer = document.getElementById(drawerId)
         if (!drawer?.classList.contains('drawer--open')) continue
-        const btn = document.getElementById(btnId)
-        if (!within(drawer) && !within(btn)) {
+        const btn = btnId && document.getElementById(btnId)
+        if (!within(drawer) && !(btn && within(btn))) {
           this.closeDrawer(drawerId)
         }
       }
@@ -567,7 +555,7 @@ export class App {
         }
       }
 
-      // ── Edge zones — left 20% opens notes, right 20% opens tasks ──────────
+      // ── Edge zones — left 20% opens notes, right 20% opens the timer ──────────
       // Only trigger when clicking on background (not on any interactive element)
       // An overlay that closed on this very click counts too: it was open when the button went down.
       const isInteractive = overlayAtPress || path.some(n => n instanceof Element && n.matches(INTERACTIVE_SELECTOR)) || !!document.querySelector(OVERLAY_SELECTOR)
@@ -575,9 +563,9 @@ export class App {
         const xRatio = e.clientX / window.innerWidth
         const yRatio = e.clientY / window.innerHeight
 
-        // Right edge → top half opens Tasks, bottom half opens the Timer
+        // Right edge → timer
         if (xRatio > 0.82) {
-          if (!this.hasOpenDrawer()) this.toggleDrawer(yRatio < 0.5 ? 'tasks-drawer' : 'timer-drawer')
+          if (!this.hasOpenDrawer()) this.toggleDrawer('timer-drawer')
         }
         // Bottom 15% → history panel
         else if (yRatio > 0.85) {
@@ -592,7 +580,7 @@ export class App {
   }
 
   private hasOpenDrawer(): boolean {
-    return ['notes-drawer','tasks-drawer','timer-drawer'].some(
+    return ['notes-drawer','timer-drawer'].some(
       id => document.getElementById(id)?.classList.contains('drawer--open')
     )
   }
@@ -602,8 +590,7 @@ export class App {
   private observeChrome(): void {
     const sync = () => {
       const notes = document.getElementById('notes-drawer')?.classList.contains('drawer--open') ?? false
-      const tasks = (document.getElementById('tasks-drawer')?.classList.contains('drawer--open') ?? false)
-                 || (document.getElementById('timer-drawer')?.classList.contains('drawer--open') ?? false)
+      const timer = document.getElementById('timer-drawer')?.classList.contains('drawer--open') ?? false
       const hist  = document.getElementById('history-panel')?.classList.contains('history-panel--open') ?? false
       const set = (id: string, on: boolean) => {
         const b = document.getElementById(id)
@@ -611,13 +598,12 @@ export class App {
         b?.setAttribute('aria-pressed', String(on))
       }
       set('notes-btn', notes)
-      set('todo-btn', tasks)
       set('history-btn', hist)
       document.body.classList.toggle('has-drawer-left', notes)
-      document.body.classList.toggle('has-drawer-right', tasks)
+      document.body.classList.toggle('has-drawer-right', timer)
     }
     const observer = new MutationObserver(sync)
-    ;['notes-drawer', 'tasks-drawer', 'timer-drawer', 'history-panel'].forEach(id => {
+    ;['notes-drawer', 'timer-drawer', 'history-panel'].forEach(id => {
       const el = document.getElementById(id)
       if (el) observer.observe(el, { attributes: true, attributeFilter: ['class', 'hidden'] })
     })
@@ -652,7 +638,7 @@ export class App {
   }
 
   private closeAllDrawers(): void {
-    ['notes-drawer', 'tasks-drawer', 'timer-drawer'].forEach(id => this.closeDrawer(id))
+    ['notes-drawer', 'timer-drawer'].forEach(id => this.closeDrawer(id))
   }
 
   private toggleDrawer(id: string): void {

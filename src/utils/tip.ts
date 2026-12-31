@@ -10,8 +10,10 @@ const TIPS = {
   homeLink: 'Drag it onto another one to make a group. Right-click to edit or remove it.',
   note:     'Drag it into a folder. Right-click to pin it to your home screen.',
   folder:   'Drag notes here to put them in. Double-click the name to change it.',
-  task:     'Drag to change the order. Double-click to edit it.',
 }
+
+/** Every tip may show once more (Settings → Help). */
+export const showTipsAgain = (): void => storageManager.remove(KEY)
 
 let closeOpen: (() => void) | null = null
 

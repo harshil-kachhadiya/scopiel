@@ -6,8 +6,8 @@ Dashboard → your item → **Store listing**.
 
 | Field | Value |
 |---|---|
-| Name (from manifest, max 75) | Startnook: New Tab Page with Notes, Tasks & Wallpapers |
-| Summary (from manifest `description`, max 132) | Custom new tab page: notes, to-do list, Pomodoro timer, speed dial shortcuts, weather and wallpapers in one beautiful dashboard. |
+| Name (from manifest, max 75) | Startnook: New Tab Page with Notes, Timer & Wallpapers |
+| Summary (from manifest `description`, max 132) | Custom new tab page: notes with checklists, Pomodoro timer, speed dial shortcuts, weather and wallpapers in one beautiful dashboard. |
 | Category | Functionality & UI ("Productivity" no longer exists; Google describes this one as extensions that improve the Chrome interface) |
 | Language | English |
 | Homepage URL | https://scopiel.extention.in |
@@ -20,14 +20,14 @@ Dashboard → your item → **Store listing**.
 ## Detailed description (paste as is)
 
 ```
-Startnook turns every new tab into a beautiful home page: a big clock, fast search, your favourite sites, notes, a to-do list and a focus timer, on wallpapers you choose. If you are looking for a better Chrome UI, start with the page you open most.
+Startnook turns every new tab into a beautiful home page: a big clock, fast search, your favourite sites, notes with checklists and a focus timer, on wallpapers you choose. If you are looking for a better Chrome UI, start with the page you open most.
 
 WHAT YOU GET
-• Home screen: clock, greeting, weather and a search bar that uses your own search engine. The interface turns light or dark to match the picture behind it.
+• Home screen: clock with up to two world clocks, greeting, weather and a search bar that uses your own search engine. The interface turns light or dark to match the picture behind it.
 • Speed dial shortcuts: real site icons you can drag into place and group like phone folders, up to three folders deep.
 • Notes in simple Markdown: headings, checklists, tables, pictures and colours that look finished while you type. Sort them into folders, and let quick ones delete themselves after an hour (or any time you set).
 • Sticky cards: pin up to six notes to the home screen, colourful or like clear glass.
-• To-do list with subtasks, and a Pomodoro timer that tells you when to take a break, with a pop-up, a sound or both.
+• Pomodoro timer that tells you when to take a break, with a pop-up, a sound or both.
 • Command palette (Ctrl+K): open anything, switch search engines, find a bookmark or start a timer from the keyboard.
 • Wallpapers: 88 hand-picked photos in dark and light, your own pictures, or a fresh one every day.
 • Sync across your computers, plus backup to a file.
@@ -38,7 +38,7 @@ PRIVATE BY DESIGN
 • Location is used only if you press "Enable location", and only for the weather.
 
 ACCOUNT AND PRICE
-You sign in with Google or an email code, so your notes, tasks and settings stay with you.
+You sign in with Google or an email code, so your notes, shortcuts and settings stay with you.
 Everything is free: every feature, every wallpaper, on all your computers. No trial that runs out and no card needed.
 
 GOOD TO KNOW
@@ -67,7 +67,7 @@ What each screenshot shows:
 1. Love every new tab (night and day look)
 2. Write it down before it’s gone (notes)
 3. Folders inside folders (shortcuts)
-4. Plan it. Time it. Done. (tasks and Pomodoro timer)
+4. Set it. Focus. Done. (Pomodoro timer)
 5. One click. New mood. (wallpapers)
 
 ## Tips to avoid rejection

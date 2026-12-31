@@ -224,6 +224,21 @@ body:has(.once-tip) .scopiel-tooltip { display: none; }   /* the label of a butt
   border: 1px solid var(--color-border-hover); border-right: 0; border-bottom: 0; background: var(--popover-bg);
 }
 .once-tip--above::before { top: auto; bottom: -6px; transform: rotate(225deg); }
+/* The one question for a store review: at the bottom, never over the search */
+.review-ask {
+  position: fixed; z-index: 90; left: 50%; bottom: 28px; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; width: max-content; max-width: calc(100vw - 32px);
+  padding: 14px 12px 14px 20px; border: 1px solid var(--color-border-hover); border-radius: var(--radius-lg); background: var(--popover-bg); box-shadow: var(--shadow-float);
+  color: var(--color-text-primary); font: 500 var(--text-sm)/1.45 var(--font-body); animation: review-in 260ms var(--ease-out);
+}
+@keyframes review-in { from { opacity: 0; translate: 0 10px; } }
+.review-ask strong { font-weight: 650; }
+.review-ask p { margin: 0; color: var(--color-text-secondary); }
+.review-ask .btn { flex: none; text-decoration: none; }
+.review-ask__close { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 12px; background: transparent; color: var(--color-text-secondary); cursor: pointer; }
+.review-ask__close:hover { background: var(--color-bg-surface-hover); color: var(--color-text-primary); }
+.review-ask__close:focus-visible { outline: 2px solid var(--color-accent-primary); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .review-ask { animation: none; } }
+@media (max-width: 900px) { .review-ask { bottom: 84px; } }
 .top-links[hidden] { display: none; }
 .top-link { text-decoration: none; }
 .header-bar .top-link-add { border: 1px dashed var(--color-border-hover); flex: none; }

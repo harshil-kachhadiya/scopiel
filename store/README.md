@@ -12,7 +12,7 @@ store/
     promo-small-440x280.png      small promo tile
     promo-marquee-1400x560.png   marquee promo tile
     screenshots/01…05 (1280×800)
-  startnook-1.89.0.zip   ← the package to upload (built from dist/, not committed)
+  startnook-1.90.0.zip   ← the package to upload (built from dist/, not committed)
 website/                 ← static site for scopiel.extention.in
   index.html  privacy.html  terms.html  refund.html  support.html  style.css  assets/
 ```
@@ -40,7 +40,7 @@ The site is plain static files, so any host works (Cloudflare Pages, Netlify, Gi
 npm run build
 ```
 
-Then zip the **contents** of `dist/` (not the `dist` folder itself). `store/startnook-1.89.0.zip` is already built from the current code; rebuild it after any change:
+Then zip the **contents** of `dist/` (not the `dist` folder itself). `store/startnook-1.90.0.zip` is already built from the current code; rebuild it after any change:
 
 ```powershell
 Compress-Archive -Path dist/* -DestinationPath store/startnook-<version>.zip -Force

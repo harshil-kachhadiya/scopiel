@@ -122,6 +122,14 @@
   color: var(--color-text-secondary); margin-top: var(--space-1);
 }
 
+.clock-widget__cities {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 22px; margin-top: 10px;
+  font: 500 14px/1.4 var(--font-body); color: var(--color-text-secondary); text-shadow: var(--text-shadow); font-variant-numeric: tabular-nums;
+}
+.clock-widget__cities b { margin-left: 4px; font-weight: 650; color: var(--color-text-primary); }
+.clock-widget__cities small { font-size: 12px; opacity: .85; }
+@media (max-height: 800px) { .clock-widget__cities { margin-top: 6px; } }
+
 /* ═══ Search: the command bar ═══ */
 .search-bar-wrap { width: 100%; max-width: 680px; position: relative; display: flex; flex-direction: column; align-items: center; }
 .search-bar-anchor { position: relative; width: 100%; }

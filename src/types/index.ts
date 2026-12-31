@@ -78,23 +78,6 @@ export const defaultSettings: Omit<UserSettings, 'user_id' | 'updated_at'> = {
   focus_blocklist: [],
 }
 
-// ─── Todo ──────────────────────────────────────────────────────────────────
-
-export interface Todo {
-  id: string
-  user_id: string
-  parent_id: string | null
-  title: string
-  is_done: boolean
-  priority: number
-  tag_name: string | null
-  tag_color: string | null
-  due_date: string | null
-  created_at: string
-  updated_at: string
-  subtasks?: Todo[]
-}
-
 // ─── Notes ─────────────────────────────────────────────────────────────────
 
 export interface Note {
@@ -157,9 +140,6 @@ export interface EventMap {
   'auth:profile-updated': { user: User }
   'theme:changed': { palette: ColorPalette }
   'wallpaper:changed': { id: string; url: string }
-  'todo:added': { todo: Todo }
-  'todo:updated': { todo: Todo }
-  'todo:deleted': { id: string }
   'pomodoro:started': void
   'pomodoro:paused': void
   'pomodoro:resumed': void
@@ -190,7 +170,6 @@ export type Tables = {
   subscriptions: Subscription
   payments: Payment
   user_settings: UserSettings
-  todos: Todo
   notes: Note
   pomodoro_sessions: PomodoroSession
 }

@@ -1,11 +1,11 @@
 # Startnook — "Privacy practices" tab (copy & paste)
 
-Dashboard → your item → **Privacy practices**. Every answer below matches what the code does in v1.89.0.
+Dashboard → your item → **Privacy practices**. Every answer below matches what the code does in v1.90.0.
 
 ## Single purpose (max 1000 chars)
 
 ```
-Startnook has one purpose: to replace the Chrome new tab page with a personal dashboard — a fast start page combining search, shortcuts, notes, tasks, a focus timer and wallpapers — so the user can organise and start their day from one place.
+Startnook has one purpose: to replace the Chrome new tab page with a personal dashboard — a fast start page combining search, shortcuts, notes, a focus timer and wallpapers — so the user can organise and start their day from one place.
 ```
 
 ## Permission justifications
@@ -39,7 +39,7 @@ Keeps the user signed in between browser sessions (the account's session token) 
 
 **search**
 ```
-The search box on the new tab searches with the search engine the user has chosen in Chrome (chrome.search.query). Startnook does not change or replace the user's default search engine. A separate camera button opens Google's own picture search page (Google Lens); it does not affect text searches.
+The search box on the new tab searches with the search engine the user has chosen in Chrome (chrome.search.query). Startnook does not change or replace the user's default search engine. A separate Google Lens button opens Google's own picture search page (Google Lens); it does not affect text searches.
 ```
 
 **offscreen**
@@ -59,7 +59,7 @@ Shows a single desktop notification when a Pomodoro focus session or break ends 
 
 **identity**
 ```
-Used for "Sign in with Google" (chrome.identity.launchWebAuthFlow) so users can sync their notes, tasks, shortcuts and settings across devices. Only basic profile information (email, name, picture) is requested. Signing in is required to use the extension, so the data belongs to the user and appears on all their computers.
+Used for "Sign in with Google" (chrome.identity.launchWebAuthFlow) so users can sync their notes, shortcuts and settings across devices. Only basic profile information (email, name, picture) is requested. Signing in is required to use the extension, so the data belongs to the user and appears on all their computers.
 ```
 
 ## Host permission justifications
@@ -67,7 +67,7 @@ Used for "Sign in with Google" (chrome.identity.launchWebAuthFlow) so users can 
 The form has one box for all hosts. Paste this:
 
 ```
-https://*.supabase.co/*: our backend. Sign-in, account status, and the signed-in user's own notes, tasks, shortcuts and settings, so they sync across devices. Row-level security lets a user read and change only their own data.
+https://*.supabase.co/*: our backend. Sign-in, account status, and the signed-in user's own notes, shortcuts and settings, so they sync across devices. Row-level security lets a user read and change only their own data.
 https://api.open-meteo.com/*: current weather for the weather widget, only after the user presses "Enable location".
 https://nominatim.openstreetmap.org/*: turns the user's coordinates into a city name for the weather widget, only after the user presses "Enable location".
 ```
@@ -76,7 +76,7 @@ One by one, if it asks for each host:
 
 **https://*.supabase.co/***
 ```
-Backend for the user's account: authentication, the account status, and storing the signed-in user's own notes, tasks, shortcuts and settings so they sync across devices. Requests are protected by row-level security so a user can read and change only their own data.
+Backend for the user's account: authentication, the account status, and storing the signed-in user's own notes, shortcuts and settings so they sync across devices. Requests are protected by row-level security so a user can read and change only their own data.
 ```
 
 **https://api.open-meteo.com/***
@@ -110,7 +110,7 @@ Tick **only** these categories under "What user data do you plan to collect from
 | Location | **Yes** | Optional coordinates for weather, only on user action |
 | Web history | **Yes** | Reads history, top sites and bookmarks locally (declared conservatively; not transmitted) |
 | User activity | No | No analytics, no click or keystroke tracking |
-| Website content | **Yes** | Notes, tasks and shortcuts synced to the account. Text typed in the search box is not collected: it goes only to the search engine, when the user searches. |
+| Website content | **Yes** | Notes and shortcuts synced to the account. Text typed in the search box is not collected: it goes only to the search engine, when the user searches. |
 
 ## Certifications — tick all three
 
@@ -126,7 +126,7 @@ Tick **only** these categories under "What user data do you plan to collect from
 
 ```
 Sign-in is required. Open a new tab, type the review email, click "Have an access code?" and type the access code. No payment is needed.
-Then try: Ctrl+K (command palette), ? (all shortcuts), N (notes), T (tasks), R (focus timer), Ctrl+, (settings).
+Then try: Ctrl+K (command palette), ? (all shortcuts), N (notes), R (focus timer), Ctrl+, (settings).
 Bookmarks and history are optional; Chrome asks only after "Allow" in Settings > Data & backup.
 Everything is free. There is no trial and nothing to pay.
 ```

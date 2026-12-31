@@ -1,6 +1,6 @@
 # Startnook
 
-> Every new tab becomes a calm home page: clock, search, favourite sites, notes, tasks and a focus timer, on wallpapers you choose. A Chrome extension.
+> Every new tab becomes a calm home page: clock, search, favourite sites, notes and a focus timer, on wallpapers you choose. A Chrome extension.
 
 ![Startnook](public/icons/icon128.png)
 
@@ -14,13 +14,12 @@
 
 | Feature | Description |
 |---------|-------------|
-| 🕐 Clock and greeting | Large clock with date and a greeting that fits the time of day |
+| 🕐 Clock and greeting | Large clock with date, a greeting that fits the time of day, and up to two world clocks |
 | 🌤 Weather | Open-Meteo (no API key); location is used only after you allow it |
 | 🔍 Search | Uses Chrome's own default search engine; other engines can be picked |
 | 🔗 Shortcuts | Real site icons, drag to reorder, groups like phone folders |
 | 📝 Notes | Markdown that looks finished while you type, folders, `.md` export, optional expiry |
 | 📌 Sticky cards | Pin up to six notes to the home screen |
-| ✅ Tasks | To-do list with subtasks |
 | ⏱ Pomodoro | 25/5/15 by default and adjustable, with a pop-up, a sound or both |
 | ⌨️ Command palette | `Ctrl` + `K`: open anything, find a bookmark, start a timer |
 | 🖼 Wallpapers | 88 hand-picked photos in dark and light, your own pictures, or a fresh one every day |
@@ -58,7 +57,7 @@ startnook/
 │   ├── background/         # Service worker
 │   ├── components/         # UI components
 │   ├── lib/                # Supabase client, database helper
-│   ├── modules/            # Features (auth, notes, tasks, sync, wallpaper...)
+│   ├── modules/            # Features (auth, notes, sync, wallpaper...)
 │   ├── newtab/             # New tab page
 │   ├── offscreen/          # Hidden page that plays the timer sound
 │   ├── styles/             # Design tokens and CSS
@@ -139,7 +138,6 @@ Sign-in, secrets and Edge Functions are described step by step in [docs/ADMIN.md
 |-----|--------|
 | `Ctrl` + `K` | Command palette |
 | `N` | Notes |
-| `T` | Tasks |
 | `R` | Pomodoro timer |
 | `P` | Start or pause the timer |
 | `H` | Browsing history |

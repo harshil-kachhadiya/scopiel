@@ -98,7 +98,7 @@ export function openUser(first: User): void {
     const kind = form.kind, name = nameOf(u)
     if (p.ends) {
       const yes = await ask({ icon: TriangleAlert, bad: true, title: `End the access of ${name}?`, yes: `Take away ${count(-n, 'day')}`,
-        body: html`<p>Their ${kind === 'trial' ? 'trial' : 'paid time'} is over at once. From the next new tab on they see the payment screen. Notes and tasks are not deleted.</p>` })
+        body: html`<p>Their ${kind === 'trial' ? 'trial' : 'paid time'} is over at once. From the next new tab on they see the payment screen. Notes are not deleted.</p>` })
       if (!yes) return
     }
     busy = true; problem = ''; draw()

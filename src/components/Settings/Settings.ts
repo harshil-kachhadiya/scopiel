@@ -4,6 +4,9 @@ import type { Prefs, DailyPool, PinStyle, PinLook, UiScale } from '@/modules/use
 import { applyDailyWallpaper } from '@/modules/dailyWallpaper'
 import { AGE_UNITS, MAX_TARGET_AGE, MIN_TARGET_AGE, UNIT_LABEL, clampAge, currentAge, formatDate, parseBirth, remaining, targetDate } from '@/modules/ageCountdown'
 import type { AgeUnit } from '@/modules/ageCountdown'
+import { CITIES, chosenCities } from '@/modules/worldClocks'
+import { SUPPORT_EMAIL, mailLink } from '@/utils/contact'
+import { showTipsAgain } from '@/utils/tip'
 import { AUTH_ENABLED } from '@/modules/featureFlags'
 import { callServer } from '@/lib/supabase'
 import { accessModule } from '@/modules/access'
@@ -25,7 +28,7 @@ import { toastManager } from '@/utils/ToastManager'
 import { icon } from '@/utils/icons'
 import {
   X, UserRound, MousePointer2, Search, Keyboard, Sparkles, RotateCcw, Command, Settings as GearIcon, House, HardDrive, LifeBuoy,
-  PanelLeft, Hourglass, Check, Minus, Plus, AudioLines, Download, Upload, ArchiveRestore,
+  PanelLeft, Hourglass, Check, Minus, Plus, AudioLines, Download, Upload, ArchiveRestore, Bug, Lightbulb, Copy, MessageCircleQuestion,
 } from 'lucide'
 
 /**
@@ -205,6 +208,11 @@ class SettingsPanel {
         <div class="age-preview" id="set-age-preview" aria-live="polite"></div>
       </div>` : '')
 
+    const clocks = chosenCities()
+    const clocksSec = clocks.map((chosen, i) => this.row({ title: i ? 'Second city' : 'First city', desc: i ? 'Leave it on None if one is enough.' : 'Shows its time under the clock. Handy when you work with people in another country.',
+      control: `<select class="set-input" data-city="${i}" aria-label="${i ? 'Second' : 'First'} city"><option value="">None</option>${CITIES.map(c =>
+        `<option value="${escapeHtml(c.name)}"${c.name === chosen ? ' selected' : ''}${c.name !== chosen && clocks.includes(c.name) ? ' disabled' : ''}>${escapeHtml(c.label)}</option>`).join('')}</select>` })).join('')
+
     const user = authModule.getUser()
     const last = syncManager.getLastSync()
     const acc = accessModule.get(), left = accessModule.daysLeft()
@@ -225,33 +233,33 @@ class SettingsPanel {
           control: `<button type="button" class="set-btn ${this.confirmStop ? 'set-btn--danger' : 'set-btn--quiet'}" data-act="stop-renewal"${this.stopping ? ' disabled' : ''}>${this.stopping ? 'Turning off…' : this.confirmStop ? 'Click again to turn it off' : 'Turn off'}</button>` }) : '') +
         this.row({ title: 'Delete my account', desc: 'Permanently erases your account and everything synced to it from our database. Nothing is kept. The copy on this device stays until you remove it.',
           control: `<button type="button" class="set-btn ${this.confirmDelete ? 'set-btn--danger' : 'set-btn--quiet'}" data-act="delete-account">${this.confirmDelete ? 'Click again to delete for good' : 'Delete account…'}</button>` })
-      : this.row({ title: 'Sync across devices', desc: 'Sign in with Google to keep your notes, tasks, shortcuts, search engines and settings on all your computers.',
+      : this.row({ title: 'Sync across devices', desc: 'Sign in with Google to keep your notes, shortcuts, search engines and settings on all your computers.',
           control: `<button type="button" class="set-btn set-btn--brand" data-act="sign-in">${icon(UserRound, 16)}<span>Sign in with Google</span></button>` })
 
     const pi = this.pendingImport
     const when = pi?.preview.exportedAt ? new Date(pi.preview.exportedAt).toLocaleString() : 'unknown date'
     const plural = (n: number, w: string): string => `${n} ${w}${n === 1 ? '' : 's'}`
     const backupSec =
-      this.row({ title: 'Export a backup', desc: 'Save your notes, tasks, shortcuts, search engines and settings to one file you can keep or move to another computer. Wallpapers you uploaded are not included.',
+      this.row({ title: 'Export a backup', desc: 'Save your notes, shortcuts, search engines and settings to one file you can keep or move to another computer. Wallpapers you uploaded are not included.',
         control: `<button type="button" class="set-btn" data-act="backup-export">${icon(Download, 16)}<span>Export</span></button>` }) +
       this.row({ title: 'Import a backup', desc: 'Load a file made by Export. You choose whether to replace what you have or only add what is missing.',
         control: `<button type="button" class="set-btn" data-act="backup-pick">${icon(Upload, 16)}<span>Import…</span></button><input type="file" id="set-import-file" accept=".json,application/json" hidden />` }) +
       (pi ? `<div class="backup-box" role="group" aria-label="Import options">
         <div class="backup-box__title">${icon(ArchiveRestore, 18)}<span>${escapeHtml(pi.name)}</span></div>
         <p class="backup-box__text">Made ${escapeHtml(when)}${pi.preview.appVersion ? ` with Startnook ${escapeHtml(pi.preview.appVersion)}` : ''}.<br>
-          Contains ${plural(pi.preview.notes, 'note')}, ${plural(pi.preview.folders, 'folder')}, ${plural(pi.preview.tasks, 'task')}, ${plural(pi.preview.shortcuts, 'shortcut')} and ${plural(pi.preview.engines, 'search engine')}${pi.preview.hasSettings ? ', plus your settings' : ''}.</p>
+          Contains ${plural(pi.preview.notes, 'note')}, ${plural(pi.preview.folders, 'folder')}, ${plural(pi.preview.shortcuts, 'shortcut')} and ${plural(pi.preview.engines, 'search engine')}${pi.preview.hasSettings ? ', plus your settings' : ''}.</p>
         <div class="backup-box__actions">
           <button type="button" class="set-btn set-btn--accent" data-act="import-merge">Add to what I have</button>
           <button type="button" class="set-btn ${pi.confirmReplace ? 'set-btn--danger' : ''}" data-act="import-replace">${pi.confirmReplace ? 'Click again to replace everything' : 'Replace everything'}</button>
           <button type="button" class="set-btn set-btn--quiet" data-act="import-cancel">Cancel</button>
         </div>
-        <p class="backup-box__hint">Adding keeps your current settings and skips items you already have. Replacing overwrites your notes, tasks, shortcuts and settings. Export a backup first if you are not sure.</p>
+        <p class="backup-box__hint">Adding keeps your current settings and skips items you already have. Replacing overwrites your notes, shortcuts and settings. Export a backup first if you are not sure.</p>
       </div>` : '')
 
     const gestures =
-      this.row({ title: 'Click the page edges', desc: 'Left edge → Notes, right edge → Tasks (top) or Timer (bottom), bottom edge → History. Keys N, T, R and H keep working when this is off.',
+      this.row({ title: 'Click the page edges', desc: 'Left edge → Notes, right edge → Timer, bottom edge → History. Keys N, R and H keep working when this is off.',
         control: this.toggle('edgeZones', p.edgeZones, 'Click the page edges') }) +
-      this.row({ title: 'Single-letter shortcuts', desc: 'N notes, T tasks, R timer, H history, F focus, P pause/start. Turn off if you often start typing a search with one of these letters while the page has focus.',
+      this.row({ title: 'Single-letter shortcuts', desc: 'N notes, R timer, H history, F focus, P pause/start. Turn off if you often start typing a search with one of these letters while the page has focus.',
         control: this.toggle('letterKeys', p.letterKeys, 'Single-letter shortcuts') }) +
       this.row({ title: 'Ctrl + hover search icon', desc: 'Hold Ctrl and hover the engine icon for the round engine menu.',
         control: this.toggle('ctrlEngineMenu', p.ctrlEngineMenu, 'Ctrl and hover the search icon') }) +
@@ -262,23 +270,32 @@ class SettingsPanel {
       this.row({ title: 'Bookmarks', desc: 'Lets you search your Chrome bookmarks here. Read on your device only.', control: `<button type="button" class="set-btn" data-perm="bookmarks">…</button>` }) +
       this.row({ title: 'History & most visited', desc: 'Powers Browsing Intelligence and the sites shown when you Ctrl+hover your shortcuts. Read on your device only.', control: `<button type="button" class="set-btn" data-perm="history">…</button>` })
 
+    const contact =
+      this.row({ title: 'Report a problem', desc: 'Something does not work? Opens an email to us with your version already filled in.',
+        control: `<a class="set-btn" data-mail="problem" href="${escapeHtml(mailLink('problem'))}" target="_blank" rel="noopener">${icon(Bug, 16)}<span>Write email</span></a>` }) +
+      this.row({ title: 'Suggest an idea', desc: 'Tell us what would make Startnook better for you.',
+        control: `<a class="set-btn" data-mail="idea" href="${escapeHtml(mailLink('idea'))}" target="_blank" rel="noopener">${icon(Lightbulb, 16)}<span>Write email</span></a>` }) +
+      this.row({ title: 'No email window opened?', desc: `Write to <strong>${escapeHtml(SUPPORT_EMAIL)}</strong> from any email app.`,
+        control: `<button type="button" class="set-btn" data-act="copy-email">${icon(Copy, 16)}<span>Copy address</span></button>` })
+
     const help = `
       <div class="set-actions">
         <button type="button" class="set-btn" data-act="tour">${icon(Sparkles, 16)}<span>Replay welcome tour</span></button>
         <button type="button" class="set-btn" data-act="keys">${icon(Keyboard, 16)}<span>Keyboard shortcuts</span></button>
         <button type="button" class="set-btn" data-act="palette">${icon(Command, 16)}<span>Command palette</span></button>
+        <button type="button" class="set-btn" data-act="tips">${icon(MessageCircleQuestion, 16)}<span>Show tips again</span></button>
         <button type="button" class="set-btn set-btn--quiet" data-act="reset">${icon(RotateCcw, 16)}<span>Reset all settings</span></button>
       </div>`
 
     const pages: Record<Page, string> = {
       general:  this.section('Appearance', appearance) + this.section('Greeting', greeting) + this.section('Notes', notesSec),
-      home:     this.section('Pinned notes', pins) + this.section('Age countdown', ageSection) +
+      home:     this.section('Pinned notes', pins) + this.section('World clocks', clocksSec) + this.section('Age countdown', ageSection) +
                 (SPOTIFY_FEATURE ? this.section('Spotify', spotifySection) : ''),
       search:   this.section('Search bar', search),
       gestures: this.section('Mouse and keyboard', gestures),
       account:  this.section('Account & sync', accountSec),
       data:     this.section('Browser data', browserData) + this.section('Backup', backupSec),
-      help:     this.section('Help', help),
+      help:     (SUPPORT_EMAIL ? this.section('Contact us', contact) : '') + this.section('Help', help),
     }
     const page = PAGES.find(x => x.id === this.page) ?? PAGES[0]
 
@@ -333,6 +350,12 @@ class SettingsPanel {
     this.wireKeep()
     this.wireAge()
     r.querySelector<HTMLSelectElement>('#set-default-engine')?.addEventListener('change', (e) => userPrefs.set('defaultEngineId', (e.target as HTMLSelectElement).value))
+    const cities = [...r.querySelectorAll<HTMLSelectElement>('[data-city]')]
+    cities.forEach(s => s.addEventListener('change', () => {
+      const chosen = cities.map(x => x.value)
+      userPrefs.set('worldClocks', chosen)
+      for (const x of cities) for (const o of x.options) o.disabled = !!o.value && o.value !== x.value && chosen.includes(o.value)
+    }))
     this.wireBackup()
     r.querySelectorAll<HTMLButtonElement>('[data-perm]').forEach(b => {
       const what = b.dataset.perm as BrowserData
@@ -395,6 +418,10 @@ class SettingsPanel {
     })
     r.querySelector('[data-act="palette"]')?.addEventListener('click', async () => {
       this.close(); const { openPalette } = await import('@/components/CommandPalette/CommandPalette'); setTimeout(() => openPalette(), 260)
+    })
+    r.querySelector('[data-act="tips"]')?.addEventListener('click', () => { showTipsAgain(); toastManager.success('Done. Each tip shows once more, the next time you add a note, a folder or a shortcut.', { duration: 6000 }) })
+    r.querySelector('[data-act="copy-email"]')?.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(SUPPORT_EMAIL); toastManager.success('Address copied.') } catch { toastManager.info(`Our address: ${SUPPORT_EMAIL}`) }
     })
     r.querySelector('[data-act="reset"]')?.addEventListener('click', () => {
       const back = userPrefs.reset(); this.rerender()

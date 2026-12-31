@@ -8,7 +8,6 @@ const GROUPS: Group[] = [
     title: 'Open',
     rows: [
       { keys: ['N'],         label: 'Notes' },
-      { keys: ['T'],         label: 'Tasks' },
       { keys: ['R'],         label: 'Pomodoro timer' },
       { keys: ['H'],         label: 'Browsing history' },
       { keys: ['/'],         label: 'Search bookmarks' },
@@ -51,8 +50,7 @@ const GROUPS: Group[] = [
     title: 'Mouse & touch',
     rows: [
       { keys: ['Click left edge'],            label: 'Open notes' },
-      { keys: ['Click top right'],            label: 'Open tasks' },
-      { keys: ['Click bottom right'],         label: 'Open timer' },
+      { keys: ['Click right edge'],           label: 'Open timer' },
       { keys: ['Click bottom edge'],          label: 'Open history' },
       { keys: ['Ctrl', 'hover search icon'],  label: 'Round search-engine menu' },
       { keys: ['Ctrl', 'hover shortcuts'],    label: 'Most visited and recent sites' },
