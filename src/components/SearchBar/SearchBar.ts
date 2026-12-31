@@ -7,7 +7,7 @@ import { icon } from '@/utils/icons'
 import { escapeHtml, faviconImg, hydrateFavicons } from '@/utils/domHelpers'
 import { openEngineRadial } from './EngineRadial'
 import { userPrefs } from '@/modules/userPrefs'
-import { ArrowRight, Check, ChevronDown, Globe, Pin, PinOff, Plus, Search, Trash2, X, Pencil } from 'lucide'
+import { ArrowRight, Camera, Check, ChevronDown, Globe, Pin, PinOff, Plus, Search, Trash2, X, Pencil } from 'lucide'
 
 export interface SearchEngine {
   id:          string
@@ -22,6 +22,8 @@ export interface SearchEngine {
 const KEY_ENGINE         = 'scopiel_search_engine'
 const KEY_NEWTAB         = 'scopiel_search_newtab'
 const KEY_PINNED_ENGINES = 'scopiel_pinned_engines'
+/** Google with its Lens box open. The picture is chosen there: Google refuses pictures that an extension sends. */
+const LENS_URL           = 'https://www.google.com/?olud'
 
 /** Brand mark for an engine: its real favicon. Chrome never says which engine it uses, so that one gets a neutral globe. */
 function engineMark(e: SearchEngine, cls = ''): string {
@@ -176,6 +178,9 @@ export class SearchBar {
         aria-label="Search the web"
       />
 
+      <button class="search-picture" id="search-picture" type="button"
+              aria-label="Search with a picture in Google Lens" data-tooltip="Search with a picture (Google Lens)">${icon(Camera, 19)}</button>
+
       <button class="search-submit" id="search-submit" type="button"
               aria-label="Search" data-tooltip="Search  [Enter]">
         ${icon(Search, 18, { cls: 'search-submit__search' })}
@@ -189,6 +194,7 @@ export class SearchBar {
     this.renderPinned()
     hydrateFavicons(this.el)
     this.wireInput()
+    this.el.querySelector('#search-picture')?.addEventListener('click', () => { if (this.openNew) window.open(LENS_URL, '_blank'); else window.location.href = LENS_URL })
     this.wireEngineBtn()
   }
 

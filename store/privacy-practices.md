@@ -1,6 +1,6 @@
 # Startnook — "Privacy practices" tab (copy & paste)
 
-Dashboard → your item → **Privacy practices**. Every answer below matches what the code does in v1.84.0.
+Dashboard → your item → **Privacy practices**. Every answer below matches what the code does in v1.85.0.
 
 ## Single purpose (max 1000 chars)
 
@@ -39,7 +39,7 @@ Keeps the user signed in between browser sessions (the account's session token) 
 
 **search**
 ```
-The search box on the new tab searches with the search engine the user has chosen in Chrome (chrome.search.query). Startnook does not change or replace the user's default search engine.
+The search box on the new tab searches with the search engine the user has chosen in Chrome (chrome.search.query). Startnook does not change or replace the user's default search engine. A separate camera button opens Google's own picture search page (Google Lens); it does not affect text searches.
 ```
 
 **offscreen**
@@ -110,7 +110,7 @@ Tick **only** these categories under "What user data do you plan to collect from
 | Location | **Yes** | Optional coordinates for weather, only on user action |
 | Web history | **Yes** | Reads history, top sites and bookmarks locally (declared conservatively; not transmitted) |
 | User activity | No | No analytics, no click or keystroke tracking |
-| Website content | **Yes** | Notes, tasks and shortcuts synced to the account. Text typed in the search box is not collected: it goes only to the search engine, when the user searches |
+| Website content | **Yes** | Notes, tasks and shortcuts synced to the account. Text typed in the search box is not collected: it goes only to the search engine, when the user searches. |
 
 ## Certifications — tick all three
 

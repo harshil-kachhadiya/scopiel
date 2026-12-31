@@ -199,11 +199,14 @@
 #gmail-mount { display: flex; align-items: center; gap: var(--space-3); }
 /* One row only (wrapping would push icons off the top); narrow windows scroll it. Buttons are the same size as Gmail's.
    The padding leaves room for their shadows, which the scroll box would cut off; it lets clicks through to its neighbours. */
-.top-links { display: flex; align-items: center; gap: var(--space-3); min-width: 0; max-width: max(180px, calc(100vw - 616px)); overflow-x: auto; scrollbar-width: none; padding: 20px 12px; margin: -20px -12px; pointer-events: none; }
+.top-links { display: flex; align-items: center; gap: var(--space-3); min-width: 0; max-width: max(180px, calc(100vw - 676px)); overflow-x: auto; scrollbar-width: none; padding: 20px 12px; margin: -20px -12px; pointer-events: none; }
 .header-bar .top-links .top-link { flex: none; pointer-events: auto; }
 .header-bar .top-link__icon svg { flex: none; width: 13px; height: 13px; }
 .top-links[hidden] { display: none; }
 .top-link { text-decoration: none; }
+.header-bar .top-link-add { border: 1px dashed var(--color-border-hover); flex: none; }
+.top-link-add[hidden] { display: none; }
+.top-link-hint { margin: 0; text-align: center; font-size: var(--text-xs); color: var(--color-text-muted); }
 .top-link__icon { width: 20px; height: 20px; border-radius: 5px; object-fit: contain; display: inline-flex; align-items: center; justify-content: center; }
 
 /* ─── Hero zone (center) ─── */

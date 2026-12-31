@@ -2,7 +2,7 @@ import { storageManager } from '@/utils/StorageManager'
 import { appSettings } from '@/modules/appSettings'
 
 /**
- * The user's own shortcuts in the top bar, next to Gmail. Added and removed from Settings.
+ * The user's own shortcuts in the top bar, next to Gmail. Added with the + there or in Settings, removed in Settings.
  * How many are allowed is the admin's choice (app_settings: max_top_links).
  */
 
