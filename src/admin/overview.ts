@@ -1,6 +1,6 @@
 import { ArrowRight, CircleAlert, CreditCard, KeyRound, Hourglass, Sparkles, SunMedium, Users as UsersIcon, X } from 'lucide'
 import type { IconNode } from 'lucide'
-import { MAX_PAYMENTS, MAX_USERS, freeList, payments, premium, premiumOn, renewals, setting, settings, users, type Payment, type User } from './api'
+import { MAX_PAYMENTS, MAX_USERS, activity, freeList, payments, premium, premiumOn, renewals, setting, settings, users, type Activity, type Payment, type Use, type User } from './api'
 import { ending } from './people'
 import { panel, type Page } from './page'
 import { premiumCard, renewalWarning } from './premium'
@@ -28,6 +28,16 @@ function tiles(): Safe {
             from(users, 'Paying', d => tile('Paying', num(d.filter(u => u.status === 'paid').length), `with paid time left${among}`))]
          : from(freeList, 'Free access list', d => tile('Free access list', num(d.length), 'counts when Premium is on'))}
     ${from(payments, 'Received', d => { const n = d.filter(p => p.status === 'paid').length; return tile('Received', received(d), d.length >= MAX_PAYMENTS ? `in the last ${MAX_PAYMENTS} payments` : `from ${count(n, 'payment')}`) })}</div>`
+}
+
+// ─── Who uses it ─────────────────────────────────────────────────────────────
+
+const USES: [Use, string, string][] = [['active', 'Active', 'used in the last 7 days'], ['quiet', 'Quiet', 'last used 8 to 30 days ago'], ['away', 'Not using', 'not used for over 30 days']]
+function inUse(a: Activity): Safe {
+  const sum = a.active + a.quiet + a.away, part = (n: number): number => sum ? n / sum * 100 : 0
+  return html`<section class="card" aria-label="Who uses Startnook" data-key="uses"><div class="card__head"><h2>Who uses Startnook</h2><p><strong>${num(Math.round(part(a.active)))}%</strong> active this week</p></div>
+    <div class="share" aria-hidden="true">${USES.map(([id]) => a[id] > 0 && html`<i class="share__${id}" data-key="${id}" style="flex-grow:${a[id]}"></i>`)}</div>
+    <div class="uses">${USES.map(([id, label, text]) => html`<button class="uses__one" type="button" data-act="use" data-use="${id}" data-f="use-${id}"><span class="uses__label"><i class="share__${id}" aria-hidden="true"></i>${label}</span><strong>${num(a[id])}</strong><small>${text}</small></button>`)}</div></section>`
 }
 
 // ─── New users per day ───────────────────────────────────────────────────────
@@ -89,13 +99,14 @@ const all = (label: string, act: string): Safe => html`<button class="link" type
 export const overviewPage: Page = {
   title: 'Overview',
   about: 'How Startnook is doing right now.',
-  sources: () => [premium, settings, users, payments, freeList, ...(premiumOn() ? [] : [renewals])],
+  sources: () => [premium, settings, users, activity, payments, freeList, ...(premiumOn() ? [] : [renewals])],
 
   draw: () => html`
     ${premium.data === null && !settings.data ? html`<div class="hero hero--wait"></div>`
       : premiumCard(html`<button class="btn btn--glass" type="button" data-act="settings" data-f="settings">Premium settings${icon(ArrowRight, 16)}</button>`, html`<h2>Premium is ${premiumOn() ? 'on' : 'off'}</h2>`)}
     ${renewalWarning()}
     ${tiles()}
+    ${activity.data && inUse(activity.data)}
     <div class="halves halves--wide">
       <section class="card" aria-label="New users">${users.data ? chart(users.data) : html`<div class="card__head"><h2>New users</h2></div>${when(users, chart, html`<div class="ghost ghost--chart" role="status"><span class="sr-only">Loading</span></div>`)}`}</section>
       <section class="card" aria-label="Needs a look"><div class="card__head"><h2>Needs a look</h2></div>${todo()}</section>
@@ -137,6 +148,7 @@ export const overviewPage: Page = {
     code:     () => panel.go('settings'),
     users:    () => showUsers('all', 'new'),
     payments: () => showPayments('all'),
+    use:      el => showUsers('all', el.dataset.use === 'active' ? 'seen' : 'gone', el.dataset.use as Use),
     trials:   () => showUsers('trial', 'ends'),
     failed:   () => showPayments('failed'),
     pending:  () => showPayments('pending'),

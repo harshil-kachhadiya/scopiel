@@ -1,6 +1,6 @@
 # Startnook — "Privacy practices" tab (copy & paste)
 
-Dashboard → your item → **Privacy practices**. Every answer below matches what the code does in v1.91.0.
+Dashboard → your item → **Privacy practices**. Every answer below matches what the code does in v1.92.0.
 
 ## Single purpose (max 1000 chars)
 
@@ -109,7 +109,7 @@ Tick **only** these categories under "What user data do you plan to collect from
 | Personal communications | No | |
 | Location | **Yes** | Optional coordinates for weather, only on user action |
 | Web history | **Yes** | Reads history, top sites and bookmarks locally (declared conservatively; not transmitted) |
-| User activity | No | No analytics, no click or keystroke tracking |
+| User activity | No | No analytics, no click or keystroke tracking. The account keeps one time of last use (at most once an hour), which the privacy policy names |
 | Website content | **Yes** | Notes and shortcuts synced to the account. Text typed in the search box is not collected: it goes only to the search engine, when the user searches. |
 
 ## Certifications — tick all three

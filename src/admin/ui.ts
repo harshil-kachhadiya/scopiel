@@ -1,5 +1,5 @@
 /** The small parts every page of the admin panel is made of. */
-import { AlertTriangle, Check, CircleAlert, Clock, CloudOff, Copy, Crown, Gift, Hourglass, RotateCw, X } from 'lucide'
+import { AlertTriangle, Check, CircleAlert, Clock, CloudOff, Copy, Crown, Gift, Hourglass, Moon, RotateCw, X } from 'lucide'
 import type { IconNode } from 'lucide'
 import { icon as svg } from '@/utils/icons'
 import { escapeHtml } from '@/utils/domHelpers'
@@ -57,6 +57,9 @@ const CHIPS: Record<string, [Tone, string, IconNode]> = {
   expired:  ['bad',   'Ended',         X],
   pending:  ['warn',  'Pending',       Clock],
   failed:   ['bad',   'Failed',        X],
+  active:   ['ok',    'Active',        Check],
+  quiet:    ['warn',  'Quiet',         Clock],
+  away:     ['quiet', 'Not using',     Moon],
 }
 export function chip(status: string): Safe {
   const [tone, label, node] = CHIPS[status] ?? ['quiet', status, CircleAlert]

@@ -1,6 +1,6 @@
 /** Trial, paid time and free access of one person: the same rules as access_for() in docs/schema/11_premium_switch.sql. */
-import { DAY, count, date, dayDiff } from './ui'
-import type { User } from './api'
+import { DAY, ago, count, date, dayDiff } from './ui'
+import type { Use, User } from './api'
 
 const ms = (v: string | null): number => v ? Date.parse(v) : 0
 const GRACE = 4                      // with automatic renewal people keep their access this many days longer, while Razorpay tries again
@@ -23,6 +23,14 @@ export function ending(u: User): Ending {
   const d = at ? -dayDiff(at) : null
   return { at, words: d === null ? '' : d < 1 ? 'Ended today' : d === 1 ? 'Ended yesterday' : `Ended ${count(d, 'day')} ago`, soon: false }
 }
+
+/** How much somebody uses Startnook, or null when the database does not say. */
+export function useOf(u: User): Use | null {
+  if (u.last_seen_at === undefined) return null
+  const past = Date.now() - ms(u.last_seen_at)
+  return past < 7 * DAY ? 'active' : past < 30 * DAY ? 'quiet' : 'away'
+}
+export const lastUsed = (u: User): string => u.last_seen_at ? ago(u.last_seen_at) : 'Never'
 
 export type Kind = 'trial' | 'paid'
 export interface Change { to: number; status: string; before: number | null; nothing: boolean }

@@ -1,6 +1,6 @@
 /**
  * Everything the admin panel asks the server. Each function is checked again in the database (is_admin), so nothing here grants a right.
- * See docs/schema/08_billing_admin.sql, 10_notes_sync_renewal.sql and 11_premium_switch.sql.
+ * See docs/schema/08_billing_admin.sql, 10_notes_sync_renewal.sql, 11_premium_switch.sql and 12_last_used.sql.
  */
 import { supabase } from '@/lib/supabase'
 import { account } from '@/modules/account'
@@ -73,7 +73,11 @@ export interface User {
   id: string; email: string; display_name: string | null; created_at: string
   status: string; days_left: number | null; plan: string | null
   trial_ends_at: string | null; paid_until: string | null; paid_count: number; is_admin: boolean
+  last_seen_at?: string | null           // missing when 12_last_used.sql was not run yet
 }
+/** active: used in the last 7 days, quiet: 8 to 30 days ago, away: longer ago or never. The same rule as use_of() in the database. */
+export type Use = 'active' | 'quiet' | 'away'
+export type Activity = Record<Use, number>
 
 /** The server never sends more than this many. */
 export const MAX_USERS = 300
@@ -126,17 +130,23 @@ export const settings = new Source<Setting[]>(async () => {
 })
 export const renewals = new Source<number>(() => rpc<number>('admin_running_renewals').catch(oldDatabase(0)))
 export const freeList = new Source<FreeEmail[]>(() => rpc<FreeEmail[]>('admin_list_free_emails'))
-export const users    = new Source<User[]>(() => rpc<User[]>('admin_list_users', { p_search: '' }))
+export const users    = new Source<User[]>(() => findUsers(''))
+/** How many people use it, counted over everyone. False when the database does not know it yet. */
+export const activity = new Source<Activity | false>(() => rpc<Activity | false>('admin_activity').catch(oldDatabase<Activity | false>(false)))
 export const payments = new Source<Payment[]>(() => rpc<Payment[]>('admin_list_payments'))
 
 export const premiumOn = (): boolean => premium.data !== false
 export const setting = (key: string): Setting | undefined => settings.data?.find(r => r.key === key)
-export const forgetAll = (): void => [premium, settings, renewals, freeList, users, payments].forEach(s => s.clear())
+export const forgetAll = (): void => [premium, settings, renewals, freeList, users, activity, payments].forEach(s => s.clear())
 
 // ─── Questions and actions ───────────────────────────────────────────────────
 
 export const isAdmin = (): Promise<boolean> => rpc<boolean>('is_admin').then(v => v === true)
-export const findUsers = (text: string): Promise<User[]> => rpc<User[]>('admin_list_users', { p_search: text })
+export async function findUsers(text: string, use: Use | 'all' = 'all'): Promise<User[]> {
+  try { return await rpc<User[]>('admin_list_people', { p_search: text, p_use: use }) }
+  catch (e) { if (!(e instanceof Problem && e.kind === 'old-database')) throw e }
+  return rpc<User[]>('admin_list_users', { p_search: text })
+}
 
 export async function saveSetting(row: Setting, value: string): Promise<void> {
   await rpc('admin_set_setting', { p_scope: row.scope, p_key: row.key, p_value: value }, true)

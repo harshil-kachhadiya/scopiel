@@ -3,7 +3,7 @@
 Everyday things are done in the **Admin panel** of the extension; everything can also be done in the Supabase dashboard → **Table Editor**. The new tab page itself can never read or change these tables.
 
 ## One-time setup (in this order)
-1. **SQL Editor:** run `docs/schema/00_fresh_start.sql`, then `08_billing_admin.sql`, `09_rate_limits.sql`, `10_notes_sync_renewal.sql` and `11_premium_switch.sql` from the same folder, in this order. All but 00 are safe to run again. **Whenever you run 08 or 10 again, run the later ones again after it**: they replace some of its functions. The last line of 10 shows a small table; `secret_is_safe` must say `true`.
+1. **SQL Editor:** run `docs/schema/00_fresh_start.sql`, then `08_billing_admin.sql`, `09_rate_limits.sql`, `10_notes_sync_renewal.sql`, `11_premium_switch.sql` and `12_last_used.sql` from the same folder, in this order. All but 00 are safe to run again. **Whenever you run 08 or 10 again, run the later ones again after it**: they replace some of its functions. The last line of 10 shows a small table; `secret_is_safe` must say `true`.
 2. **Google sign-in:** Authentication → Providers → Google → add your Google OAuth client ID and secret. Authentication → URL Configuration → add `https://<extension-id>.chromiumapp.org/` to Redirect URLs. In Google Cloud add `https://<project-ref>.supabase.co/auth/v1/callback` as an authorised redirect URI.
 3. **Functions** (terminal in the project folder, after `supabase login` and `supabase link --project-ref <ref>`):
 

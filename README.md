@@ -111,6 +111,7 @@ For a **new** project, run these files from `docs/schema/` in the SQL editor, in
 09_rate_limits.sql
 10_notes_sync_renewal.sql
 11_premium_switch.sql
+12_last_used.sql
 ```
 
 Sign-in, secrets and Edge Functions are described step by step in [docs/ADMIN.md](docs/ADMIN.md). For an existing database, read [docs/schema/README.md](docs/schema/README.md) first.

@@ -1,7 +1,7 @@
 /** One person: a panel at the side, with everything about them and what the admin can give them. */
 import { ArrowRight, CreditCard, Gift, Info, TriangleAlert, X } from 'lucide'
 import { findUsers, freeList, giveTime, premium, premiumOn, saveFreeEmail, type User } from './api'
-import { change, ending, hasRecord, renewsItself, until, type Kind } from './people'
+import { change, ending, hasRecord, lastUsed, renewsItself, until, useOf, type Kind } from './people'
 import { panel } from './page'
 import { askRemoveFree } from './free'
 import { showPayments } from './payments'
@@ -58,15 +58,16 @@ export function openUser(first: User): void {
   }
 
   const view = (id: string): Safe => {
-    const on = premiumOn(), end = ending(u), [plan] = planName(u.plan ?? 'trial')
+    const on = premiumOn(), use = useOf(u), end = ending(u), [plan] = planName(u.plan ?? 'trial')
     return html`
       <header class="side-head"><h2 class="sr-only" id="${id}-title">${nameOf(u)}</h2>${avatar(nameOf(u), true)}
         <div class="side-head__who"><p class="side-head__name"><bdi>${nameOf(u)}</bdi></p><p class="side-head__mail"><span>${u.email}</span>${copyButton(u.email, 'Email', 'copy-mail')}</p></div>
         <button class="icon-btn" type="button" data-close data-f="close" aria-label="Close" autofocus>${icon(X, 20)}</button></header>
       <div class="side-body">
-        ${(on || u.is_admin) && html`<div class="side-chips">${on && chip(u.status)}${u.is_admin && adminBadge()}</div>`}
+        ${(on || use || u.is_admin) && html`<div class="side-chips">${use && chip(use)}${on && chip(u.status)}${u.is_admin && adminBadge()}</div>`}
         <dl class="info">
           <div><dt>Joined</dt><dd>${date(u.created_at)}${ago(u.created_at) !== date(u.created_at) ? html`<small>${ago(u.created_at)}</small>` : ''}</dd></div>
+          ${use && html`<div><dt>Last used</dt><dd>${u.last_seen_at ? date(u.last_seen_at) : 'Never'}${u.last_seen_at && lastUsed(u) !== date(u.last_seen_at) ? html`<small>${lastUsed(u)}</small>` : ''}</dd></div>`}
           ${on && html`
           <div><dt>${renewsItself(u) ? 'Next renewal' : 'Access ends'}</dt><dd>${end.at ? date(end.at) : 'Never'}${end.at ? html`<small class="${end.soon ? 'is-soon' : ''}">${!renewsItself(u) ? end.words : end.soon ? 'Late' : ''}</small>` : ''}</dd></div>
           <div><dt>Free trial</dt><dd>${!u.trial_ends_at ? 'None' : Date.parse(u.trial_ends_at) > Date.now() ? `Until ${date(u.trial_ends_at)}` : `Ended ${date(u.trial_ends_at)}`}</dd></div>
