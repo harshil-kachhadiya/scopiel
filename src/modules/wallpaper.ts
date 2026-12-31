@@ -137,6 +137,11 @@ export const PRESETS: WallpaperEntry[] = [
     credit:{ text:'Video: Mixkit, slowed and looped', url:'https://mixkit.co/free-stock-video/matterhorn-mountain-landscape-4281/' } },
   { id:'live-dune', name:'Golden Dune', background:LIVE_STILL('dune'), thumb:'/live/dune-thumb.jpg', live:'dune-1.mp4', palette:DARK('#e8a04c','#f4c585','rgba(232,160,76,0.28)'), type:'preset', theme:'dark', category:'nature',
     credit:{ text:'Video: Mixkit, looped', url:'https://mixkit.co/free-stock-video/dunes-in-the-sahara-desert-4149/' } },
+  // Animated by us from one photo each (Unsplash License): every movement is calculated, so the end meets the start exactly.
+  { id:'live-forest', name:'Misty Forest', background:LIVE_STILL('forest'), thumb:'/live/forest-thumb.jpg', live:'forest-1.mp4', palette:DARK('#8cc152','#b5dc86','rgba(140,193,82,0.28)'), type:'preset', theme:'dark', category:'nature',
+    credit:{ text:'Animated from a photo by zhang kaiyv, Unsplash', url:'https://unsplash.com/photos/FmyIBz2JDHU' } },
+  { id:'live-city-drive', name:'City Drive', background:LIVE_STILL('city-drive'), thumb:'/live/city-drive-thumb.jpg', live:'city-drive-1.mp4', palette:DARK('#f08a4b','#f7b48a','rgba(240,138,75,0.28)'), type:'preset', theme:'dark', category:'city',
+    credit:{ text:'Animated from a photo by Jannes Glas, Unsplash', url:'https://unsplash.com/photos/87royqk4t6o' } },
   { id:'blue-wash', name:'Blue Wash', background:PW('1629654858857-615c2c8be8a8'), thumb:PT('1629654858857-615c2c8be8a8'), palette:LIGHT('#266ba1','#2973ae','rgba(38,107,161,0.22)'), type:'preset', theme:'light', category:'art' },
 ]
 
