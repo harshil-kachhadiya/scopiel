@@ -1,6 +1,6 @@
 /**
  * Everything the admin panel asks the server. Each function is checked again in the database (is_admin), so nothing here grants a right.
- * See docs/schema/08_billing_admin.sql, 10_notes_sync_renewal.sql, 11_premium_switch.sql and 12_last_used.sql.
+ * See docs/schema/08_billing_admin.sql, 10_notes_sync_renewal.sql, 11_premium_switch.sql, 12_last_used.sql and 13_feedback.sql.
  */
 import { supabase } from '@/lib/supabase'
 import { account } from '@/modules/account'
@@ -79,9 +79,14 @@ export interface User {
 export type Use = 'active' | 'quiet' | 'away'
 export type Activity = Record<Use, number>
 
+export type Reason = 'chrome' | 'signin' | 'missing' | 'broken' | 'slow' | 'other'
+export interface Answer { id: string; created_at: string; reason: Reason; comment: string | null; version: string | null }
+export interface Feedback { counts: Partial<Record<Reason, number>>; rows: Answer[] }
+
 /** The server never sends more than this many. */
 export const MAX_USERS = 300
 export const MAX_PAYMENTS = 200
+export const MAX_FEEDBACK = 300
 
 // ─── Lists that are kept while the panel is open ─────────────────────────────
 
@@ -135,9 +140,12 @@ export const users    = new Source<User[]>(() => findUsers(''))
 export const activity = new Source<Activity | false>(() => rpc<Activity | false>('admin_activity').catch(oldDatabase<Activity | false>(false)))
 export const payments = new Source<Payment[]>(() => rpc<Payment[]>('admin_list_payments'))
 
+/** Why people removed Startnook. False when the database does not know it yet. */
+export const feedback = new Source<Feedback | false>(() => rpc<Feedback | false>('admin_feedback').catch(oldDatabase<Feedback | false>(false)))
+
 export const premiumOn = (): boolean => premium.data !== false
 export const setting = (key: string): Setting | undefined => settings.data?.find(r => r.key === key)
-export const forgetAll = (): void => [premium, settings, renewals, freeList, users, activity, payments].forEach(s => s.clear())
+export const forgetAll = (): void => [premium, settings, renewals, freeList, users, activity, payments, feedback].forEach(s => s.clear())
 
 // ─── Questions and actions ───────────────────────────────────────────────────
 

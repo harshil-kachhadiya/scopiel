@@ -2,7 +2,7 @@ import '@fontsource-variable/inter'
 import '@fontsource-variable/manrope'
 import './admin.css'
 
-import { CloudOff, CreditCard, ExternalLink, Gift, LayoutDashboard, Monitor, Moon, RotateCw, Settings, Sun, SunMedium, Sunset, Users } from 'lucide'
+import { CloudOff, CreditCard, ExternalLink, Gift, LayoutDashboard, MessageSquareText, Monitor, Moon, RotateCw, Settings, Sun, SunMedium, Sunset, Users } from 'lucide'
 import type { IconNode } from 'lucide'
 import { supabase } from '@/lib/supabase'
 import { Problem, forgetAll, isAdmin, premium, premiumOn, toProblem, within } from './api'
@@ -10,6 +10,7 @@ import { panel, type Page, type PageId } from './page'
 import { overviewPage } from './overview'
 import { usersPage } from './users'
 import { paymentsPage } from './payments'
+import { feedbackPage } from './feedback'
 import { freePage } from './free'
 import { settingsPage } from './settings'
 import { copy, html, icon, redraw, time, type Safe } from './ui'
@@ -19,6 +20,7 @@ const PAGES: Record<PageId, [Page, IconNode]> = {
   overview: [overviewPage, LayoutDashboard],
   users:    [usersPage, Users],
   payments: [paymentsPage, CreditCard],
+  feedback: [feedbackPage, MessageSquareText],
   free:     [freePage, Gift],
   settings: [settingsPage, Settings],
 }

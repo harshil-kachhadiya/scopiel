@@ -3,7 +3,7 @@
 Everyday things are done in the **Admin panel** of the extension; everything can also be done in the Supabase dashboard → **Table Editor**. The new tab page itself can never read or change these tables.
 
 ## One-time setup (in this order)
-1. **SQL Editor:** run `docs/schema/00_fresh_start.sql`, then `08_billing_admin.sql`, `09_rate_limits.sql`, `10_notes_sync_renewal.sql`, `11_premium_switch.sql` and `12_last_used.sql` from the same folder, in this order. All but 00 are safe to run again. **Whenever you run 08 or 10 again, run the later ones again after it**: they replace some of its functions. The last line of 10 shows a small table; `secret_is_safe` must say `true`.
+1. **SQL Editor:** run `docs/schema/00_fresh_start.sql`, then `08_billing_admin.sql`, `09_rate_limits.sql`, `10_notes_sync_renewal.sql`, `11_premium_switch.sql`, `12_last_used.sql` and `13_feedback.sql` from the same folder, in this order. All but 00 are safe to run again. **Whenever you run 08 or 10 again, run the later ones again after it**: they replace some of its functions. The last line of 10 shows a small table; `secret_is_safe` must say `true`.
 2. **Google sign-in:** Authentication → Providers → Google → add your Google OAuth client ID and secret. Authentication → URL Configuration → add `https://<extension-id>.chromiumapp.org/` to Redirect URLs. In Google Cloud add `https://<project-ref>.supabase.co/auth/v1/callback` as an authorised redirect URI.
 3. **Functions** (terminal in the project folder, after `supabase login` and `supabase link --project-ref <ref>`):
 
@@ -38,13 +38,14 @@ update public.users set is_admin = true where email = 'you@example.com';
 Then click your avatar → **Admin panel**. Only accounts with `is_admin = true` can use it; every action is checked again on the server.
 
 ## The Admin panel
-It opens in its own tab and has five pages. The menu is on the left, in a narrow window at the top.
+It opens in its own tab and has six pages. The menu is on the left, in a narrow window at the top.
 
 | Page | What you see and do there |
 |---|---|
 | **Overview** | Whether Premium is on, the number of users, trials and paying people, money received, new users per day (last 30 days) and **Needs a look**: trials that end soon, failed or unfinished payments of the last 7 days, an access code that is still on. Nothing is changed here. |
 | **Users** | Search by email or name, sort, and show one kind of account (Trial, Paid, Free for life, Ended). Click a person: dates, payments, **Give time** (trial or paid days, give or take away; you see the new end date before you press the button) and **Make free for life**. |
 | **Payments** | The last 200 payments and their sums. Search by email, or show only paid, pending or failed ones. Read only: refunds and disputes are done at Razorpay. |
+| **Feedback** | Why people removed Startnook: how often each reason was chosen, and what they wrote. Answers have no name or email. To delete one, use the `feedback` table in the Supabase Table Editor. |
 | **Free access** | Emails that are free for life: add, search, edit the note, copy, remove. |
 | **Settings** | The Premium switch, trial and prices, the access code and the app limits. |
 

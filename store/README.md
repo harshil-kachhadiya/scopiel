@@ -12,7 +12,7 @@ store/
     promo-small-440x280.png      small promo tile
     promo-marquee-1400x560.png   marquee promo tile
     screenshots/01…05 (1280×800)
-  startnook-1.92.0.zip   ← the package to upload (built from dist/, not committed)
+  startnook-1.93.0.zip   ← the package to upload (built from dist/, not committed)
 website/                 ← static site for scopiel.extention.in
   index.html  privacy.html  terms.html  refund.html  support.html  style.css  assets/
 ```
@@ -40,7 +40,7 @@ The site is plain static files, so any host works (Cloudflare Pages, Netlify, Gi
 npm run build
 ```
 
-Then zip the **contents** of `dist/` (not the `dist` folder itself). `store/startnook-1.92.0.zip` is already built from the current code; rebuild it after any change:
+Then zip the **contents** of `dist/` (not the `dist` folder itself). `store/startnook-1.93.0.zip` is already built from the current code; rebuild it after any change:
 
 ```powershell
 Compress-Archive -Path dist/* -DestinationPath store/startnook-<version>.zip -Force
@@ -108,3 +108,4 @@ Rules: name the main keyword once in the store name, use each keyword five times
 
 The store ranks by ratings, installs against uninstalls, and how well the name and description match ([Google](https://developer.chrome.com/docs/webstore/discovery)). On 26 December 2026 the extension (then called SCOPIEL, 12 users, 2 ratings) was not in the first ten for "new tab page", "new tab", "new tab dashboard" or "new tab notes".
 * The refund page is hidden since 31 December 2026: `website/refund.html` still exists, but nothing links to it and search engines are told to skip it. Before Premium is switched on, put it back: the footer link on every page, the link in section 3 of `terms.html`, the line in `sitemap.xml`, and remove its `noindex` line.
+* Since 1.93.0 Chrome opens `website/welcome.html` once after an install and `website/feedback.html` after a removal. **Before you upload 1.93.0:** both pages must be online, and `docs/schema/13_feedback.sql` must have been run, otherwise people who leave are offered an email instead of the form. Both addresses are set by `SITE` in `src/background/index.ts`; the feedback page sends to the Supabase address in `website/feedback.js`, which `website/vercel.json` also has to allow (`connect-src`).

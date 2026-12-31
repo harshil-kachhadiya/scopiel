@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Startnook: New Tab Page with Notes, Timer & Wallpapers",
   "short_name": "Startnook",
-  "version": "1.92.0",
+  "version": "1.93.0",
   "description": "Custom new tab page: notes with checklists, Pomodoro timer, speed dial shortcuts, weather and wallpapers in one beautiful dashboard.",
 
   "chrome_url_overrides": {

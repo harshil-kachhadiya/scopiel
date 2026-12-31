@@ -2,7 +2,7 @@
 import type { Safe } from './ui'
 import type { Source } from './api'
 
-export type PageId = 'overview' | 'users' | 'payments' | 'free' | 'settings'
+export type PageId = 'overview' | 'users' | 'payments' | 'feedback' | 'free' | 'settings'
 
 export interface Page {
   title: string

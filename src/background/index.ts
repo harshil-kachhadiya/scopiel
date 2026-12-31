@@ -2,12 +2,18 @@
 // Minimal by design: service workers terminate when idle.
 // Heavy logic lives in the newtab page.
 
+const SITE = 'https://scopiel.extention.in'
+
 chrome.runtime.onInstalled.addListener(({ reason }) => {
+  // Opened by Chrome when Startnook is removed: one question, answered only by those who want to. Only the version goes along.
+  void chrome.runtime.setUninstallURL(`${SITE}/feedback.html?v=${chrome.runtime.getManifest().version}`)
+
   if (reason === chrome.runtime.OnInstalledReason.INSTALL) {
     chrome.storage.local.set({
       scopiel_installed_at: new Date().toISOString(),
       scopiel_version: chrome.runtime.getManifest().version,
     })
+    void chrome.tabs.create({ url: `${SITE}/welcome.html` })     // once, never after an update
   }
 })
 

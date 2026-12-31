@@ -7,7 +7,7 @@
 
 ## Start here
 
-Run these six in the Supabase SQL editor, in this order:
+Run these seven in the Supabase SQL editor, in this order:
 
 | File | What it does | Run again? |
 |------|--------------|------------|
@@ -17,8 +17,9 @@ Run these six in the Supabase SQL editor, in this order:
 | `10_notes_sync_renewal.sql` | Markdown notes, light sync, safe payments, automatic renewal, closed rights | Yes, then run 11 and 12 again |
 | `11_premium_switch.sql` | One switch for Premium; off by default, everything is free | Yes |
 | `12_last_used.sql` | When each account was last used, for the Admin page | Yes |
+| `13_feedback.sql` | Why people remove Startnook: answers from the website, for the Admin page | Yes |
 
-An existing Startnook database only needs the ones it has not had yet: 10 for version 1.75, 11 for version 1.77, 12 for version 1.92.
+An existing Startnook database only needs the ones it has not had yet: 10 for version 1.75, 11 for version 1.77, 12 for version 1.92, 13 for version 1.93.
 
 ## Old schema (kept for reference, no longer needed)
 

@@ -1,6 +1,6 @@
 # Startnook — "Privacy practices" tab (copy & paste)
 
-Dashboard → your item → **Privacy practices**. Every answer below matches what the code does in v1.92.0.
+Dashboard → your item → **Privacy practices**. Every answer below matches what the code does in v1.93.0.
 
 ## Single purpose (max 1000 chars)
 
@@ -127,6 +127,7 @@ Tick **only** these categories under "What user data do you plan to collect from
 ```
 Sign-in is required. Open a new tab, type the review email, click "Have an access code?" and type the access code. No payment is needed.
 Then try: Ctrl+K (command palette), ? (all shortcuts), N (notes), R (focus timer), Ctrl+, (settings).
+After the install a short welcome page opens once on our website, and after a removal a page with one optional question.
 Bookmarks and history are optional; Chrome asks only after "Allow" in Settings > Data & backup.
 Everything is free. There is no trial and nothing to pay.
 ```
