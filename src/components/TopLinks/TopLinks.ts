@@ -5,18 +5,15 @@ import { Modal } from '@/components/Modal/Modal'
 import { faviconImg, hydrateFavicons, escapeHtml } from '@/utils/domHelpers'
 import { toastManager } from '@/utils/ToastManager'
 import { icon } from '@/utils/icons'
-import { storageManager } from '@/utils/StorageManager'
+import { showTipOnce } from '@/utils/tip'
 import { openMenu } from '@/utils/menu'
 import { ExternalLink, Pencil, Plus, Trash2 } from 'lucide'
-
-const KEY_TIP = 'scopiel_top_links_tip'          // the tip about dragging and right-clicking was shown
 
 /** The user's shortcuts in the top bar, and a + to add one. Plain links: click opens here, middle-click opens a new tab, right-click edits or removes, dragging changes the order. */
 export class TopLinks {
   private readonly el = document.createElement('nav')
   private readonly plus = document.createElement('button')
   private dragging = false
-  private closeTip = (): void => {}
 
   constructor() {
     this.el.className = 'top-links'
@@ -68,39 +65,10 @@ export class TopLinks {
     this.el.classList.toggle('has-more-right', scrollWidth - clientWidth - scrollLeft > 2)
   }
 
-  /** Once, under the first shortcut someone adds: nothing on the icons shows that they can be dragged and right-clicked. */
-  private showTip(id: string): void {
-    const link = (): HTMLElement | null => this.el.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)
-    if (storageManager.get(KEY_TIP) || !link()) return
-    storageManager.set(KEY_TIP, true)
-    const tip = document.createElement('div')
-    tip.className = 'top-link-tip'
-    tip.setAttribute('role', 'status')
-    tip.innerHTML = '<p>Drag to move it. Right-click to edit or remove it.</p><button class="btn btn--primary" type="button">Got it</button>'
-    document.body.append(tip)
-    const listening = new AbortController(), { signal } = listening
-    const close = this.closeTip = (): void => { tip.remove(); listening.abort() }
-    const place = (): void => {
-      const at = link()?.getBoundingClientRect()
-      if (!at) { close(); return }                                             // taken away again with Undo
-      const middle = at.left + at.width / 2, left = Math.max(8, Math.min(middle - tip.offsetWidth / 2, window.innerWidth - tip.offsetWidth - 8))
-      tip.style.left = `${left}px`
-      tip.style.top = `${at.bottom + 12}px`
-      tip.style.setProperty('--arrow', `${middle - left}px`)
-    }
-    place()
-    tip.querySelector('button')!.addEventListener('click', close)
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') close() }, { signal })
-    window.addEventListener('resize', place, { signal })
-    window.addEventListener(TOP_LINKS_EVENT, place, { signal })
-    this.el.addEventListener('scroll', place, { signal, passive: true })
-  }
-
   /** The icon moves along the row while it is dragged. Only a drop in the top bar saves that; anywhere else it goes back. */
   private startDrag(start: DragEvent): void {
     const link = (start.target as Element).closest?.<HTMLElement>('.top-link')
     if (!link) return
-    this.closeTip()
     this.dragging = true
     start.dataTransfer!.effectAllowed = 'all'                                  // still a link: it can be dropped on Chrome's bookmarks bar too
     setTimeout(() => { if (this.dragging) link.classList.add('is-dragging') }, 0)
@@ -124,7 +92,6 @@ export class TopLinks {
   }
 
   private showMenu(link: TopLink, x: number, y: number): void {
-    this.closeTip()
     openMenu(x, y, [
       { label: 'Open in new tab', ico: ExternalLink, run: () => { window.open(link.url, '_blank', 'noopener') } },
       { label: 'Edit', ico: Pencil, run: () => this.openForm(link) },
@@ -170,7 +137,7 @@ export class TopLinks {
       const added = topLinks.list().at(-1)!
       toastManager.undo(`“${added.title}” added to the top bar`, () => topLinks.remove(added.id))
       this.el.scrollLeft = this.el.scrollWidth                                 // the new one is at the end
-      this.showTip(added.id)
+      showTipOnce('topLink', () => this.el.querySelector<HTMLElement>(`[data-id="${CSS.escape(added.id)}"]`))
     })
     form.querySelector('[data-act="gmail"]')?.addEventListener('click', () => { userPrefs.set('gmailOn', true); modal.close() })
     modal.open()

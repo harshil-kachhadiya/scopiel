@@ -3,6 +3,7 @@ import { openUrl, onMiddleClick } from '@/utils/openUrl'
 import { toastManager } from '@/utils/ToastManager'
 import { icon } from '@/utils/icons'
 import { openMenu } from '@/utils/menu'
+import { showTipOnce } from '@/utils/tip'
 import type { MenuItem } from '@/utils/menu'
 import { escapeHtml, faviconImg, hostOf, hydrateFavicons } from '@/utils/domHelpers'
 import { webAddress } from '@/modules/topLinks'
@@ -654,6 +655,7 @@ export class QuickLinks {
       this.render()
       if (this.folderId) this.renderFolder()
       toastManager.success(`"${title}" added.`)
+      if (!group) showTipOnce('homeLink', () => this.el.querySelector<HTMLElement>(`[data-id="${CSS.escape(created.id)}"]`))
     })
 
     requestAnimationFrame(() => urlInput.focus())

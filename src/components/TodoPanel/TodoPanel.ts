@@ -3,6 +3,7 @@ import { eventBus } from '@/utils/EventBus'
 import { toastManager } from '@/utils/ToastManager'
 import { escapeHtml } from '@/utils/domHelpers'
 import { icon } from '@/utils/icons'
+import { showTipOnce } from '@/utils/tip'
 import { ChevronLeft, Plus, X, Trash, Check, ListChecks, ListPlus, GripVertical, CornerDownRight, Pencil } from 'lucide'
 import type { Todo } from '@/types'
 
@@ -275,10 +276,11 @@ export class TodoPanel {
       const title = input.value.trim()
       if (!title) { input.focus(); return }
       this.keepFocus = true
-      await todoModule.add(title, {
+      const added = await todoModule.add(title, {
         tag_name:  tagInput.value.trim() || null,
         tag_color: color(),
       })
+      showTipOnce('task', () => this.el.querySelector<HTMLElement>(`.todo-item[data-id="${added.id}"]`))
     })
   }
 

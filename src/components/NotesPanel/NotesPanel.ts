@@ -5,6 +5,7 @@ import { expiry, keptFor, shortTime } from '@/modules/noteExpiry'
 import { storageManager } from '@/utils/StorageManager'
 import { toastManager } from '@/utils/ToastManager'
 import { openMenu } from '@/utils/menu'
+import { showTipOnce } from '@/utils/tip'
 import { icon } from '@/utils/icons'
 import { escapeHtml } from '@/utils/domHelpers'
 import { ArrowUpDown, Check, ChevronDown, ChevronLeft, Download, Ellipsis, FileText, FileUp, Folder, FolderMinus, FolderPlus, Hourglass, NotebookPen, Pencil, Pin, PinOff, Plus, Search, SearchX, Trash, X } from 'lucide'
@@ -223,9 +224,9 @@ export class NotesPanel {
     switch (what) {
       case 'back': { const d = this.el.closest<HTMLElement>('.drawer'); d?.classList.remove('drawer--open'); if (d) d.hidden = true; break }
       case 'menu': this.mainMenu(at.left, at.bottom + 6); break
-      case 'new-note': this.open(notesModule.createNote(null)); break
-      case 'new-here': if (folder) { if (collapsed().has(folder)) this.toggle(folder); this.open(notesModule.createNote(folder)) } break
-      case 'new-folder': { const f = notesModule.createFolder(); this.search.value = ''; this.draw(); this.rename(f.id); break }
+      case 'new-note': this.open(notesModule.createNote(null), true); break
+      case 'new-here': if (folder) { if (collapsed().has(folder)) this.toggle(folder); this.open(notesModule.createNote(folder), true) } break
+      case 'new-folder': { const f = notesModule.createFolder(); this.search.value = ''; this.draw(); this.rename(f.id, true); break }
       case 'keep-settings': void import('@/components/Settings/Settings').then(m => m.openSettings('general')); break
       case 'clear-search': this.search.value = ''; this.draw(); this.search.focus(); break
       case 'delete-note': if (note) this.remove(note); break
@@ -234,10 +235,10 @@ export class NotesPanel {
     }
   }
 
-  private open(note: Note): void {
+  private open(note: Note, isNew = false): void {
     if (this.card?.id === note.id) return
     this.card?.destroy()
-    this.card = new NoteCard(note, { close: () => { this.card = null }, delete: () => this.remove(note.id) })
+    this.card = new NoteCard(note, { close: () => { this.card = null; if (isNew) this.tipLater('note', `[data-note="${note.id}"]`) }, delete: () => this.remove(note.id) })
     this.card.open()
   }
 
@@ -255,7 +256,12 @@ export class NotesPanel {
     this.draw()
   }
 
-  private rename(folder: string): void {
+  /** After the list was drawn again. An empty note is gone by then and gets no tip. */
+  private tipLater(name: 'note' | 'folder', row: string): void {
+    setTimeout(() => { if (!this.card) showTipOnce(name, () => this.tree.querySelector<HTMLElement>(row)) }, 300)
+  }
+
+  private rename(folder: string, isNew = false): void {
     const name = this.tree.querySelector<HTMLElement>(`[data-folder="${folder}"] .folder-row__name`)
     if (!name) return
     const was = name.textContent ?? ''
@@ -273,6 +279,7 @@ export class NotesPanel {
       const next = (name.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 80) || was
       if (next !== was) notesModule.renameFolder(folder, next)
       this.draw()
+      if (isNew) this.tipLater('folder', `[data-folder="${folder}"]`)
     }, { once: true })
   }
 
@@ -316,7 +323,7 @@ export class NotesPanel {
 
   private folderMenu(id: string, x: number, y: number): void {
     openMenu(x, y, [
-      { label: 'New note here', ico: Plus, run: () => this.open(notesModule.createNote(id)) },
+      { label: 'New note here', ico: Plus, run: () => this.open(notesModule.createNote(id), true) },
       { label: 'Rename folder', ico: Pencil, run: () => this.rename(id) },
       { label: 'Delete folder', ico: Trash, danger: true, run: () => {
         const inside = notesModule.getNotes().filter(n => n.folder_id === id && !notesModule.isPinned(n.id)).length, kept = inside ? keptFor() : null

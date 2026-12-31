@@ -82,7 +82,7 @@ const INTERACTIVE_SELECTOR =
   '.pinned-stack,.pinned-folder,.age-countdown,.spotify-card,.bookmark-card,.ql-card-btn,.sound-player,.bottom-bar,.header-bar,.drawer,.history-panel,' +
   '.modal-overlay,.modal,.ua-dropdown,.search-engine-dropdown,.ctx-menu,' +
   '.bookmark-ctx-menu,.ql-ctx,.toast,.note-card-overlay,.focus-overlay,.weather-widget,[role="button"],' +
-  '.settings,.cmdk,.ql-folder-overlay,.stylepanel,.welcome,.lpad,.erad,.wpx-preview,.top-link-tip'
+  '.settings,.cmdk,.ql-folder-overlay,.stylepanel,.welcome,.lpad,.erad,.wpx-preview,.once-tip'
 
 /** Something is open on top of the page: a click closes it and does nothing else. */
 const OVERLAY_SELECTOR =
@@ -544,7 +544,7 @@ export class App {
         'timer-drawer':        'todo-btn',
       }
       // If click is inside a floating note card, any modal or a message (its Undo button), never close any drawer
-      const OVERLAY_SEL = '.toast-container, .note-card-overlay, .modal-overlay, .ql-modal-overlay, .ua-dropdown, .search-engine-dropdown, .ctx-menu, .bookmark-ctx-menu, .ql-ctx'
+      const OVERLAY_SEL = '.toast-container, .once-tip, .note-card-overlay, .modal-overlay, .ql-modal-overlay, .ua-dropdown, .search-engine-dropdown, .ctx-menu, .bookmark-ctx-menu, .ql-ctx'
       const insideNoteCard = path.some(n => n instanceof Element && n.matches(OVERLAY_SEL))
 
       for (const [drawerId, btnId] of Object.entries(drawerMap)) {

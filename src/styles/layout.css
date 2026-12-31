@@ -210,18 +210,20 @@
 }
 .top-links.has-more-left { --fade-l: 48px; }
 .top-links.has-more-right { --fade-r: 48px; }
-.top-link-tip {
-  position: fixed; z-index: 500; display: flex; align-items: center; gap: 14px; width: max-content; max-width: min(320px, calc(100vw - 16px));
+/* utils/tip.ts: over the panels, under every dialog */
+.once-tip {
+  position: fixed; z-index: 150; display: flex; align-items: center; gap: 14px; width: max-content; max-width: min(320px, calc(100vw - 16px));
   padding: 12px 12px 12px 16px; border: 1px solid var(--color-border-hover); border-radius: var(--radius-md); background: var(--popover-bg);
   box-shadow: var(--shadow-float); color: var(--color-text-primary); font: 500 var(--text-sm)/1.45 var(--font-body); animation: menu-in 200ms 250ms var(--ease-out) backwards;
 }
-body:has(.top-link-tip) .scopiel-tooltip { display: none; }   /* the label of the + would cover it */
-.top-link-tip p { margin: 0; }
-.top-link-tip .btn { flex: none; }
-.top-link-tip::before {
+body:has(.once-tip) .scopiel-tooltip { display: none; }   /* the label of a button nearby would cover it */
+.once-tip p { margin: 0; }
+.once-tip .btn { flex: none; }
+.once-tip::before {
   content: ''; position: absolute; top: -6px; left: calc(var(--arrow, 50%) - 5px); width: 10px; height: 10px; transform: rotate(45deg);
   border: 1px solid var(--color-border-hover); border-right: 0; border-bottom: 0; background: var(--popover-bg);
 }
+.once-tip--above::before { top: auto; bottom: -6px; transform: rotate(225deg); }
 .top-links[hidden] { display: none; }
 .top-link { text-decoration: none; }
 .header-bar .top-link-add { border: 1px dashed var(--color-border-hover); flex: none; }
