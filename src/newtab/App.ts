@@ -82,7 +82,7 @@ const INTERACTIVE_SELECTOR =
   '.pinned-stack,.pinned-folder,.age-countdown,.spotify-card,.bookmark-card,.ql-card-btn,.sound-player,.bottom-bar,.header-bar,.drawer,.history-panel,' +
   '.modal-overlay,.modal,.ua-dropdown,.search-engine-dropdown,.ctx-menu,' +
   '.bookmark-ctx-menu,.ql-ctx,.toast,.note-card-overlay,.focus-overlay,.weather-widget,[role="button"],' +
-  '.settings,.cmdk,.ql-folder-overlay,.stylepanel,.welcome,.lpad,.erad,.wpx-preview'
+  '.settings,.cmdk,.ql-folder-overlay,.stylepanel,.welcome,.lpad,.erad,.wpx-preview,.top-link-tip'
 
 /** Something is open on top of the page: a click closes it and does nothing else. */
 const OVERLAY_SELECTOR =
