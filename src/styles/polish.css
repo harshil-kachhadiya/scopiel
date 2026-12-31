@@ -284,5 +284,5 @@ kbd {
 /* The picture has its own white background */
 :is(.bookmark-card__icon, .bookmark-result__icon).fav--light { background: #16161d; }
 /* No tile behind it: a black logo on the dark theme, a white one on the light theme */
-:root:not([data-theme="light"]) :is(.top-link__icon, .set-links__icon, .history-site-row__icon, .ql-preview-icon__img).fav--dark,
-[data-theme="light"] :is(.top-link__icon, .set-links__icon, .history-site-row__icon, .ql-preview-icon__img).fav--light { filter: invert(1); }
+:root:not([data-theme="light"]) :is(.top-link__icon, .history-site-row__icon, .ql-preview-icon__img).fav--dark,
+[data-theme="light"] :is(.top-link__icon, .history-site-row__icon, .ql-preview-icon__img).fav--light { filter: invert(1); }

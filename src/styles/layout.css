@@ -202,6 +202,8 @@
 .top-links { display: flex; align-items: center; gap: var(--space-3); min-width: 0; max-width: max(180px, calc(100vw - 676px)); overflow-x: auto; scrollbar-width: none; padding: 20px 12px; margin: -20px -12px; pointer-events: none; }
 .header-bar .top-links .top-link { flex: none; pointer-events: auto; }
 .header-bar .top-link__icon svg { flex: none; width: 13px; height: 13px; }
+.top-link__icon { -webkit-user-drag: none; }   /* the whole button is dragged, not the picture in it */
+.top-link.is-dragging { opacity: .35; }
 .top-links[hidden] { display: none; }
 .top-link { text-decoration: none; }
 .header-bar .top-link-add { border: 1px dashed var(--color-border-hover); flex: none; }

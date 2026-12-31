@@ -2,8 +2,8 @@ import { storageManager } from '@/utils/StorageManager'
 import { appSettings } from '@/modules/appSettings'
 
 /**
- * The user's own shortcuts in the top bar, next to Gmail. Added with the + there, changed or removed with a
- * right-click; Settings can add and remove them too.
+ * The user's own shortcuts in the top bar, next to Gmail. Added with the + there, dragged into order,
+ * changed or removed with a right-click.
  * How many are allowed is the admin's choice (app_settings: max_top_links).
  */
 
@@ -76,6 +76,13 @@ export const topLinks = {
     }))
     announce()
     return null
+  },
+
+  /** Saves a new order, given as ids. Shortcuts that are not named (above the current limit) stay at the end. */
+  reorder(ids: string[]): void {
+    const place = (l: TopLink): number => { const at = ids.indexOf(l.id); return at < 0 ? ids.length : at }
+    storageManager.set(TOP_LINKS_KEY, all().sort((a, b) => place(a) - place(b)))
+    announce()
   },
 
   /** Puts a removed shortcut back where it was. */
