@@ -129,8 +129,6 @@ export const PRESETS: WallpaperEntry[] = [
   { id:'midnight-wash', name:'Midnight Wash', background:PW('1690480150509-b2306320b11c'), thumb:PT('1690480150509-b2306320b11c'), palette:DARK('#5e9cf3','#97bff7','rgba(94,156,243,0.28)'), type:'preset', theme:'dark', category:'art' },
   // ── Live wallpapers. The still is the first frame of the video. A changed video needs a new file name. ──
   // Mixkit videos (Mixkit Stock Video Free License, only items marked "Free"). Mixkit agreed to this use, as confirmed by the project owner on 2026-12-30.
-  { id:'live-matterhorn', name:'Matterhorn Night', background:LIVE_STILL('matterhorn'), thumb:'/live/matterhorn-thumb.jpg', live:'matterhorn-1.mp4', palette:DARK('#e0a15a','#f0c48f','rgba(224,161,90,0.28)'), type:'preset', theme:'dark', category:'nature',
-    credit:{ text:'Video: Mixkit, slowed and looped', url:'https://mixkit.co/free-stock-video/matterhorn-mountain-landscape-4281/' } },
   { id:'live-dune', name:'Golden Dune', background:LIVE_STILL('dune'), thumb:'/live/dune-thumb.jpg', live:'dune-1.mp4', palette:DARK('#e8a04c','#f4c585','rgba(232,160,76,0.28)'), type:'preset', theme:'dark', category:'nature',
     credit:{ text:'Video: Mixkit, looped', url:'https://mixkit.co/free-stock-video/dunes-in-the-sahara-desert-4149/' } },
   // Animated by us from one photo (Unsplash License): every movement is calculated, so the end meets the start exactly.
@@ -153,7 +151,7 @@ const REPLACED: Record<string, string> = {
   'sakura-pink': 'spring-blossom', 'aurora-mesh': 'planet-rise', 'grad-sunset': 'torii-sunset', 'grad-ocean': 'night-horizon',
   'grad-nebula': 'violet-wave', 'grad-lagoon': 'teal-tide', 'grad-dusk': 'crescent-glow', 'grad-pearl': 'pale-dawn',
   'grad-peach': 'desert-sun', 'grad-cloud': 'blue-wash', 'grad-rose': 'pink-folds', 'grad-mint': 'mint-blossom',
-  'grad-sunlit': 'golden-mist', 'live-bubble': 'pink-galaxy', 'live-trifid': 'pink-galaxy', 'live-city-drive': 'tokyo-glow', 'live-desert-wind': 'live-dune',
+  'grad-sunlit': 'golden-mist', 'live-bubble': 'pink-galaxy', 'live-trifid': 'pink-galaxy', 'live-matterhorn': 'pink-galaxy', 'live-city-drive': 'tokyo-glow', 'live-desert-wind': 'live-dune',
 }
 /** A built-in wallpaper by its id, also by the id of one that is gone. */
 export const presetById = (id: string): WallpaperEntry | undefined => PRESETS.find(p => p.id === (REPLACED[id] ?? id))

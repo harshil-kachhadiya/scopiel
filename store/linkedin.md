@@ -1,6 +1,6 @@
 # Startnook on LinkedIn (copy & paste)
 
-Pictures are in `store/assets/linkedin/`. Post after version 1.82.0 is live in the Chrome Web Store. The texts say "88 wallpapers" and "free": change them if either changes.
+Pictures are in `store/assets/linkedin/`. Post after version 1.83.0 is live in the Chrome Web Store. The texts say "88 wallpapers" and "free": change them if either changes.
 
 ## 1. Launch post
 

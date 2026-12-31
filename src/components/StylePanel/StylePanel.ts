@@ -98,8 +98,8 @@ class StylePanel {
     const active = wallpaperModule.getCurrent().id === w.id
     const media = `<img src="${escapeHtml(w.thumb)}" alt="" loading="lazy" draggable="false" />`
     return `
-      <div class="sp-card ${active ? 'is-active' : ''}" role="button" tabindex="0" data-id="${w.id}" aria-pressed="${active}" aria-label="${escapeHtml(w.name)}">
-        <span class="sp-card__media">${media}${active ? `<span class="sp-card__check">${icon(Check, 13, { stroke: 3 })}</span>` : ''}</span>
+      <div class="sp-card ${active ? 'is-active' : ''}" role="button" tabindex="0" data-id="${w.id}" aria-pressed="${active}" aria-label="${escapeHtml(w.name)}${w.live ? ', live' : ''}">
+        <span class="sp-card__media">${media}${w.live ? '<span class="sp-card__live" aria-hidden="true">Live</span>' : ''}${active ? `<span class="sp-card__check">${icon(Check, 13, { stroke: 3 })}</span>` : ''}</span>
         <span class="sp-card__name">${escapeHtml(w.name)}</span>
         ${removable ? `<button type="button" class="sp-card__del" data-del="${w.id}" aria-label="Remove ${escapeHtml(w.name)}" data-tooltip="Remove">${icon(Trash2, 15)}</button>` : ''}
       </div>`
