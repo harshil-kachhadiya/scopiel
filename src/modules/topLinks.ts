@@ -2,7 +2,8 @@ import { storageManager } from '@/utils/StorageManager'
 import { appSettings } from '@/modules/appSettings'
 
 /**
- * The user's own shortcuts in the top bar, next to Gmail. Added with the + there or in Settings, removed in Settings.
+ * The user's own shortcuts in the top bar, next to Gmail. Added with the + there, changed or removed with a
+ * right-click; Settings can add and remove them too.
  * How many are allowed is the admin's choice (app_settings: max_top_links).
  */
 
@@ -15,6 +16,7 @@ export interface TopLink {
 export const TOP_LINKS_KEY = 'scopiel_top_links'
 export const TOP_LINKS_EVENT = 'scopiel:top-links-changed'
 export const DEFAULT_MAX_TOP_LINKS = 10
+const BAD_ADDRESS = 'Enter a web address, for example youtube.com'
 
 let max = DEFAULT_MAX_TOP_LINKS
 
@@ -28,6 +30,8 @@ export function webAddress(input: string): string | null {
     return web && (u.hostname.includes('.') || u.hostname === 'localhost') ? u.href : null
   } catch { return null }
 }
+
+const nameFor = (title: string, url: string): string => (title.trim() || new URL(url).hostname.replace(/^www\./, '')).slice(0, 40)
 
 const announce = (): void => { window.dispatchEvent(new CustomEvent(TOP_LINKS_EVENT)) }
 
@@ -53,13 +57,33 @@ export const topLinks = {
   /** Returns null when added, otherwise the reason it was not. */
   add(title: string, address: string): string | null {
     const url = webAddress(address)
-    if (!url) return 'Enter a web address, for example youtube.com'
+    if (!url) return BAD_ADDRESS
     const links = all()
     if (links.length >= max) return `You can add up to ${max} shortcuts.`
-    const name = title.trim() || new URL(url).hostname.replace(/^www\./, '')
-    storageManager.set(TOP_LINKS_KEY, [...links, { id: crypto.randomUUID(), title: name.slice(0, 40), url }])
+    storageManager.set(TOP_LINKS_KEY, [...links, { id: crypto.randomUUID(), title: nameFor(title, url), url }])
     announce()
     return null
+  },
+
+  /** Returns null when changed, otherwise the reason it was not. */
+  update(id: string, title: string, address: string): string | null {
+    const url = webAddress(address)
+    if (!url) return BAD_ADDRESS
+    storageManager.set(TOP_LINKS_KEY, all().map(l => {
+      if (l.id !== id) return l
+      const automatic = title === l.title && title === nameFor('', l.url)      // never named by the user: follows the new address
+      return { ...l, title: nameFor(automatic ? '' : title, url), url }
+    }))
+    announce()
+    return null
+  },
+
+  /** Puts a removed shortcut back where it was. */
+  restore(link: TopLink, at: number): void {
+    const links = all().filter(l => l.id !== link.id)
+    links.splice(at, 0, link)
+    storageManager.set(TOP_LINKS_KEY, links)
+    announce()
   },
 
   remove(id: string): void {
