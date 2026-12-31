@@ -1,6 +1,6 @@
 # Startnook — "Privacy practices" tab (copy & paste)
 
-Dashboard → your item → **Privacy practices**. Every answer below matches what the code does in v1.81.0.
+Dashboard → your item → **Privacy practices**. Every answer below matches what the code does in v1.82.0.
 
 ## Single purpose (max 1000 chars)
 
