@@ -46,14 +46,32 @@ export const chosenCities = (): string[] => {
   return Array.from({ length: MAX_CITIES }, (_, i) => (Array.isArray(saved) && typeof saved[i] === 'string' ? saved[i] : ''))
 }
 
+export function cityTime(city: City, now: Date): CityTime {
+  const t = read(city.zone, now), mm = String(t.minute).padStart(2, '0')
+  const days = Math.round((Date.UTC(t.year, t.month - 1, t.day) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / DAY)
+  return { name: city.name, day: days > 0 ? 'tomorrow' : days < 0 ? 'yesterday' : '',
+    time: userPrefs.get().clock24 ? `${String(t.hour).padStart(2, '0')}:${mm}` : `${t.hour % 12 || 12}:${mm} ${t.hour < 12 ? 'AM' : 'PM'}` }      // always with AM or PM: over there it may be night
+}
+
 export function cityTimes(now = new Date()): CityTime[] {
-  const { clock24 } = userPrefs.get()
   return chosenCities().flatMap(name => {
     const city = CITIES.find(c => c.name === name)
-    if (!city) return []                                                       // empty, or from a newer version
-    const t = read(city.zone, now), mm = String(t.minute).padStart(2, '0')
-    const days = Math.round((Date.UTC(t.year, t.month - 1, t.day) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / DAY)
-    return [{ name, day: days > 0 ? 'tomorrow' as const : days < 0 ? 'yesterday' as const : '' as const,
-      time: clock24 ? `${String(t.hour).padStart(2, '0')}:${mm}` : `${t.hour % 12 || 12}:${mm} ${t.hour < 12 ? 'AM' : 'PM'}` }]      // always with AM or PM: over there it may be night
+    return city ? [cityTime(city, now)] : []                                   // empty, or from a newer version
   })
+}
+
+/** Other words people type for a place. */
+const ALSO: Record<string, string> = {
+  USA: 'united states of america us', UK: 'united kingdom england great britain', UAE: 'united arab emirates', Czechia: 'czech republic', Türkiye: 'turkey', Netherlands: 'holland',
+  Mumbai: 'bombay', Bengaluru: 'bangalore', Kolkata: 'calcutta', Chennai: 'madras', Delhi: 'new delhi', Kyiv: 'kiev', 'Ho Chi Minh City': 'saigon', 'New York': 'nyc', 'Los Angeles': 'la', 'San Francisco': 'sf', Yangon: 'rangoon', Beijing: 'peking',
+}
+const plain = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/ +/g, ' ').trim()
+const WORDS = CITIES.map(c => ({ city: c, name: plain(c.name), all: ` ${plain([c.label, ...c.label.split(', ').map(x => ALSO[x] ?? '')].join(' '))}` }))
+
+/** Cities whose name, country or other name has words that start with what was typed; those whose own name starts with it come first. */
+export function findCities(typed: string): City[] {
+  const q = plain(typed)
+  if (!q) return typed.trim() ? [] : CITIES
+  const hits = WORDS.filter(w => q.split(' ').every(x => w.all.includes(` ${x}`)))
+  return [...hits.filter(w => w.name.startsWith(q)), ...hits.filter(w => !w.name.startsWith(q))].map(w => w.city)
 }

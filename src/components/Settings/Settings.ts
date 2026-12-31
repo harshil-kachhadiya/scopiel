@@ -4,7 +4,7 @@ import type { Prefs, DailyPool, PinStyle, PinLook, UiScale } from '@/modules/use
 import { applyDailyWallpaper } from '@/modules/dailyWallpaper'
 import { AGE_UNITS, MAX_TARGET_AGE, MIN_TARGET_AGE, UNIT_LABEL, clampAge, currentAge, formatDate, parseBirth, remaining, targetDate } from '@/modules/ageCountdown'
 import type { AgeUnit } from '@/modules/ageCountdown'
-import { CITIES, chosenCities } from '@/modules/worldClocks'
+import { CityPicker } from './CityPicker'
 import { SUPPORT_EMAIL, mailLink } from '@/utils/contact'
 import { showTipsAgain } from '@/utils/tip'
 import { AUTH_ENABLED } from '@/modules/featureFlags'
@@ -62,6 +62,7 @@ class SettingsPanel {
   private confirmDelete = false
   private confirmStop = false
   private stopping = false
+  private cities: CityPicker | null = null
   private pendingImport: { file: BackupFile; preview: BackupPreview; name: string; confirmReplace: boolean } | null = null
 
   constructor(private page: Page) {
@@ -91,7 +92,7 @@ class SettingsPanel {
   }
 
   private onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.close() }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!this.cities?.escape()) this.close() }
     else if (e.key === 'Tab') {
       const items = [...this.root.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]')].filter(el => el.offsetParent !== null)
       if (!items.length) return
@@ -208,11 +209,6 @@ class SettingsPanel {
         <div class="age-preview" id="set-age-preview" aria-live="polite"></div>
       </div>` : '')
 
-    const clocks = chosenCities()
-    const clocksSec = clocks.map((chosen, i) => this.row({ title: i ? 'Second city' : 'First city', desc: i ? 'Leave it on None if one is enough.' : 'Shows its time under the clock. Handy when you work with people in another country.',
-      control: `<select class="set-input" data-city="${i}" aria-label="${i ? 'Second' : 'First'} city"><option value="">None</option>${CITIES.map(c =>
-        `<option value="${escapeHtml(c.name)}"${c.name === chosen ? ' selected' : ''}${c.name !== chosen && clocks.includes(c.name) ? ' disabled' : ''}>${escapeHtml(c.label)}</option>`).join('')}</select>` })).join('')
-
     const user = authModule.getUser()
     const last = syncManager.getLastSync()
     const acc = accessModule.get(), left = accessModule.daysLeft()
@@ -289,7 +285,7 @@ class SettingsPanel {
 
     const pages: Record<Page, string> = {
       general:  this.section('Appearance', appearance) + this.section('Greeting', greeting) + this.section('Notes', notesSec),
-      home:     this.section('Pinned notes', pins) + this.section('World clocks', clocksSec) + this.section('Age countdown', ageSection) +
+      home:     this.section('Pinned notes', pins) + this.section('World clocks', '<div id="set-cities"></div>') + this.section('Age countdown', ageSection) +
                 (SPOTIFY_FEATURE ? this.section('Spotify', spotifySection) : ''),
       search:   this.section('Search bar', search),
       gestures: this.section('Mouse and keyboard', gestures),
@@ -350,12 +346,8 @@ class SettingsPanel {
     this.wireKeep()
     this.wireAge()
     r.querySelector<HTMLSelectElement>('#set-default-engine')?.addEventListener('change', (e) => userPrefs.set('defaultEngineId', (e.target as HTMLSelectElement).value))
-    const cities = [...r.querySelectorAll<HTMLSelectElement>('[data-city]')]
-    cities.forEach(s => s.addEventListener('change', () => {
-      const chosen = cities.map(x => x.value)
-      userPrefs.set('worldClocks', chosen)
-      for (const x of cities) for (const o of x.options) o.disabled = !!o.value && o.value !== x.value && chosen.includes(o.value)
-    }))
+    const cities = r.querySelector<HTMLElement>('#set-cities')
+    this.cities = cities && new CityPicker(cities)
     this.wireBackup()
     r.querySelectorAll<HTMLButtonElement>('[data-perm]').forEach(b => {
       const what = b.dataset.perm as BrowserData
