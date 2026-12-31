@@ -142,6 +142,8 @@ export const PRESETS: WallpaperEntry[] = [
     credit:{ text:'Animated from a photo by zhang kaiyv, Unsplash', url:'https://unsplash.com/photos/FmyIBz2JDHU' } },
   { id:'live-city-drive', name:'City Drive', background:LIVE_STILL('city-drive'), thumb:'/live/city-drive-thumb.jpg', live:'city-drive-1.mp4', palette:DARK('#f08a4b','#f7b48a','rgba(240,138,75,0.28)'), type:'preset', theme:'dark', category:'city',
     credit:{ text:'Animated from a photo by Jannes Glas, Unsplash', url:'https://unsplash.com/photos/87royqk4t6o' } },
+  { id:'live-desert-wind', name:'Desert Wind', background:LIVE_STILL('desert-wind'), thumb:'/live/desert-wind-thumb.jpg', live:'desert-wind-1.mp4', palette:DARK('#e0926a','#f0b899','rgba(224,146,106,0.28)'), type:'preset', theme:'dark', category:'nature',
+    credit:{ text:'Animated from a photo by NEOM, Unsplash', url:'https://unsplash.com/photos/UuzkCF-jmPY' } },
   { id:'blue-wash', name:'Blue Wash', background:PW('1629654858857-615c2c8be8a8'), thumb:PT('1629654858857-615c2c8be8a8'), palette:LIGHT('#266ba1','#2973ae','rgba(38,107,161,0.22)'), type:'preset', theme:'light', category:'art' },
 ]
 
