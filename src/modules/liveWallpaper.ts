@@ -10,7 +10,7 @@ import type { WallpaperEntry } from './wallpaper'
  *   • It plays only while the tab is on screen, and not at all if the system is set to reduce motion.
  */
 
-const BASE  = ((import.meta.env.VITE_LIVE_BASE as string | undefined) ?? '').trim() || 'https://scopiel.extention.in/live/'
+const BASE  = ((import.meta.env.VITE_LIVE_BASE as string | undefined) ?? '').trim() || 'https://startnook.extention.in/live/'
 const CACHE = 'startnook-live'
 const FADE_MS = 950
 

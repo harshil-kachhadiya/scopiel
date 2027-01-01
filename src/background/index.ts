@@ -2,7 +2,7 @@
 // Minimal by design: service workers terminate when idle.
 // Heavy logic lives in the newtab page.
 
-const SITE = 'https://scopiel.extention.in'
+const SITE = 'https://startnook.extention.in'
 
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   // Opened by Chrome when Startnook is removed: one question, answered only by those who want to. Only the version goes along.

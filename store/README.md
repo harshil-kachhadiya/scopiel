@@ -12,8 +12,8 @@ store/
     promo-small-440x280.png      small promo tile
     promo-marquee-1400x560.png   marquee promo tile
     screenshots/01…05 (1280×800)
-  startnook-1.93.0.zip   ← the package to upload (built from dist/, not committed)
-website/                 ← static site for scopiel.extention.in
+  startnook-1.94.0.zip   ← the package to upload (built from dist/, not committed)
+website/                 ← static site for startnook.extention.in
   index.html  privacy.html  terms.html  refund.html  support.html  style.css  assets/
 ```
 
@@ -21,7 +21,7 @@ website/                 ← static site for scopiel.extention.in
 
 1. Register at <https://chrome.google.com/webstore/devconsole> and pay the **US$5** one-time fee. Turn on 2-step verification on that Google account (required).
 2. Verify your email / contact details in **Account → Developer details**. If you sell a paid product, also complete the **trader / non-trader** declaration (EU rule): nothing is sold while Premium is switched off (the default). Check this again before you switch it on.
-3. Decide the domain spelling. You wrote `scopiel.extention.in` (`extention`, not `extension`). Pages and listing use that exact text; if you register a different name, search-and-replace it in `website/` and `store/`.
+3. Decide the domain spelling. You wrote `startnook.extention.in` (`extention`, not `extension`). Pages and listing use that exact text; if you register a different name, search-and-replace it in `website/` and `store/`.
 4. Create the mailbox `harshil23kachhadiya@gmail.com` (or change the address in `website/` and in the listing). Reviewers and users will email it.
 
 ## 2. Put the website online
@@ -29,7 +29,7 @@ website/                 ← static site for scopiel.extention.in
 The site is plain static files, so any host works (Cloudflare Pages, Netlify, GitHub Pages, Vercel…).
 
 * Upload the **contents** of `website/` as the site root so that these URLs work:
-  `https://scopiel.extention.in/` · `/privacy.html` · `/terms.html` · `/refund.html` · `/support.html`
+  `https://startnook.extention.in/` · `/privacy.html` · `/terms.html` · `/refund.html` · `/support.html`
 * Point your domain's DNS at the host and make sure HTTPS works.
 * Open each URL once. The privacy URL **must** load without login, or the review fails.
 * After the extension is live, set the `STORE` link in the landing page's "Add to Chrome" button to your listing URL.
@@ -40,7 +40,7 @@ The site is plain static files, so any host works (Cloudflare Pages, Netlify, Gi
 npm run build
 ```
 
-Then zip the **contents** of `dist/` (not the `dist` folder itself). `store/startnook-1.93.0.zip` is already built from the current code; rebuild it after any change:
+Then zip the **contents** of `dist/` (not the `dist` folder itself). `store/startnook-1.94.0.zip` is already built from the current code; rebuild it after any change:
 
 ```powershell
 Compress-Archive -Path dist/* -DestinationPath store/startnook-<version>.zip -Force
@@ -89,8 +89,8 @@ These are the points most likely to cause a rejection or a policy question. I al
 The extension was called SCOPIEL until version 1.76 and is Startnook since 1.77.
 
 * Capital `SCOPIEL` was the visible name and is gone, except in `src/modules/backup.ts`: backup files keep the old marker so that every version can read them.
-* Lower-case `scopiel` stays on purpose: the storage keys (`scopiel_…`), the local database, internal event and CSS names, and the present web address. Renaming the keys would empty everybody's notes and settings. The repository and the package name are `startnook`.
-* When the new web address is there: replace `scopiel.extention.in` in `website/`, `store/`, `src/`, `supabase/functions/create-order` and let the old address forward to the new one.
+* Lower-case `scopiel` stays on purpose: the storage keys (`scopiel_…`), the local database, and internal event and CSS names. Renaming the keys would empty everybody's notes and settings. The repository and the package name are `startnook`.
+* The web address is `startnook.extention.in` since 1.94. Keep the old `scopiel.extention.in` online too: installed versions up to 1.93 open pages and load live wallpapers (`/live/`) from it.
 
 ## Being found in search
 

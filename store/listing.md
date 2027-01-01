@@ -10,9 +10,9 @@ Dashboard → your item → **Store listing**.
 | Summary (from manifest `description`, max 132) | Custom new tab page: notes with checklists, Pomodoro timer, speed dial shortcuts, weather and wallpapers in one beautiful dashboard. |
 | Category | Functionality & UI ("Productivity" no longer exists; Google describes this one as extensions that improve the Chrome interface) |
 | Language | English |
-| Homepage URL | https://scopiel.extention.in |
-| Support URL | https://scopiel.extention.in/support.html |
-| Privacy policy URL | https://scopiel.extention.in/privacy.html |
+| Homepage URL | https://startnook.extention.in |
+| Support URL | https://startnook.extention.in/support.html |
+| Privacy policy URL | https://startnook.extention.in/privacy.html |
 | Mature content | No |
 
 > Check the domain spelling before you submit: you wrote `extention` (not `extension`). Use whichever domain you actually own and replace it in `website/*.html` and here.
@@ -47,9 +47,9 @@ GOOD TO KNOW
 • Startnook changes the new tab page only. Your toolbar, tabs and themes stay as they are.
 • To go back to the normal new tab page, turn Startnook off in chrome://extensions.
 
-Support: https://scopiel.extention.in/support.html
-Privacy Policy: https://scopiel.extention.in/privacy.html
-Terms: https://scopiel.extention.in/terms.html
+Support: https://startnook.extention.in/support.html
+Privacy Policy: https://startnook.extention.in/privacy.html
+Terms: https://startnook.extention.in/terms.html
 
 Google Chrome is a trademark of Google LLC. Startnook is not made or endorsed by Google.
 ```

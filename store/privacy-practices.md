@@ -1,6 +1,6 @@
 # Startnook — "Privacy practices" tab (copy & paste)
 
-Dashboard → your item → **Privacy practices**. Every answer below matches what the code does in v1.93.0.
+Dashboard → your item → **Privacy practices**. Every answer below matches what the code does in v1.94.0.
 
 ## Single purpose (max 1000 chars)
 
@@ -120,7 +120,7 @@ Tick **only** these categories under "What user data do you plan to collect from
 
 ## Privacy policy URL
 
-`https://scopiel.extention.in/privacy.html`
+`https://startnook.extention.in/privacy.html`
 
 ## Test instructions for reviewers ("Test instructions" tab)
 

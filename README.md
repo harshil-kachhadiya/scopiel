@@ -4,7 +4,7 @@
 
 ![Startnook](public/icons/icon128.png)
 
-[Chrome Web Store](https://chromewebstore.google.com/detail/oacblkmnpkpfkpnceieoajibabgookip) · [Website](https://scopiel.extention.in) · [Support](https://scopiel.extention.in/support.html)
+[Chrome Web Store](https://chromewebstore.google.com/detail/oacblkmnpkpfkpnceieoajibabgookip) · [Website](https://startnook.extention.in) · [Support](https://startnook.extention.in/support.html)
 
 > **Startnook was called SCOPIEL until version 1.76.** Same extension, same account, new name and icon. See [The name](#the-name).
 
@@ -175,7 +175,7 @@ The visible name, the package and the repository are Startnook. `scopiel` remain
 
 - **Storage keys** (`scopiel_…`), the local database and the marker in backup files: renaming them would empty people's notes and settings or make old backups unreadable.
 - **Internal event and CSS names**, which nobody sees.
-- **The web address** `scopiel.extention.in`, until a new domain exists.
+- **The old web address** `scopiel.extention.in`: it must stay online, because installed versions up to 1.93 open pages and load videos from it. The address is `startnook.extention.in` since 1.94.
 
 More in [store/README.md](store/README.md#the-name).
 

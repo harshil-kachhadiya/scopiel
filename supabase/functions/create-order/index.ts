@@ -66,7 +66,7 @@ async function once(user: { id: string; email?: string }, plan: Plan, amount: nu
   const link = await razorpay<{ id: string; short_url: string }>('payment_links', {
     amount, currency: 'INR', description: NAME[plan], expire_by: expireBy(),
     customer: { email: user.email }, notify: { email: true, sms: false }, reminder_enable: false, notes: { user_id: user.id, plan },
-    callback_url: 'https://scopiel.extention.in/paid.html', callback_method: 'get',
+    callback_url: 'https://startnook.extention.in/paid.html', callback_method: 'get',
   }).catch(e => { throw readable(e) })
   const { error } = await db.from('payments').insert({ user_id: user.id, gateway: 'razorpay', gateway_ref: link.id, plan, amount_paise: amount, currency: 'INR', status: 'pending', url: link.short_url })
   if (error) {                                                     // never open a page whose payment we could not recognise
