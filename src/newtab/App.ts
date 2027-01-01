@@ -14,7 +14,7 @@ import { pomodoroModule } from '@/modules/pomodoro'
 import { eventBus } from '@/utils/EventBus'
 import { storageManager } from '@/utils/StorageManager'
 import { logger } from '@/utils/Logger'
-import { startReviewAsk } from '@/components/ReviewAsk/ReviewAsk'
+import { startNotices } from '@/components/Notices/Notices'
 import { ClockWidget } from '@/components/ClockWidget/ClockWidget'
 import { WeatherWidget } from '@/components/WeatherWidget/WeatherWidget'
 import { BookmarkSearch } from '@/components/BookmarkSearch/BookmarkSearch'
@@ -122,7 +122,7 @@ export class App {
       this.mountWeather()
       syncManager.init()
       subscriptionModule.check().catch(() => {})
-      void startReviewAsk()
+      void startNotices()
     }, 250)
 
     // Auth is quick (local session) and decides the account button, so it starts right away

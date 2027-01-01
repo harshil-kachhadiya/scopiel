@@ -28,7 +28,7 @@ import { toastManager } from '@/utils/ToastManager'
 import { icon } from '@/utils/icons'
 import {
   X, UserRound, MousePointer2, Search, Keyboard, Sparkles, RotateCcw, Command, Settings as GearIcon, House, HardDrive, LifeBuoy,
-  PanelLeft, Hourglass, Check, Minus, Plus, AudioLines, Download, Upload, ArchiveRestore, Bug, Lightbulb, Copy, MessageCircleQuestion,
+  PanelLeft, Hourglass, Check, Minus, Plus, AudioLines, Download, Upload, ArchiveRestore, Bug, Lightbulb, Copy, MessageCircleQuestion, Gift,
 } from 'lucide'
 
 /**
@@ -277,6 +277,7 @@ class SettingsPanel {
     const help = `
       <div class="set-actions">
         <button type="button" class="set-btn" data-act="tour">${icon(Sparkles, 16)}<span>Replay welcome tour</span></button>
+        <button type="button" class="set-btn" data-act="news">${icon(Gift, 16)}<span>What’s new</span></button>
         <button type="button" class="set-btn" data-act="keys">${icon(Keyboard, 16)}<span>Keyboard shortcuts</span></button>
         <button type="button" class="set-btn" data-act="palette">${icon(Command, 16)}<span>Command palette</span></button>
         <button type="button" class="set-btn" data-act="tips">${icon(MessageCircleQuestion, 16)}<span>Show tips again</span></button>
@@ -404,6 +405,9 @@ class SettingsPanel {
 
     r.querySelector('[data-act="tour"]')?.addEventListener('click', async () => {
       this.close(); const { openWelcome } = await import('@/components/Welcome/Welcome'); setTimeout(() => openWelcome(true), 260)
+    })
+    r.querySelector('[data-act="news"]')?.addEventListener('click', async () => {
+      this.close(); const { openNews } = await import('@/components/Notices/NewsModal'); setTimeout(() => openNews(), 260)
     })
     r.querySelector('[data-act="keys"]')?.addEventListener('click', async () => {
       this.close(); const { openShortcuts } = await import('@/components/ShortcutsModal/ShortcutsModal'); setTimeout(() => openShortcuts(), 260)

@@ -239,6 +239,30 @@ body:has(.once-tip) .scopiel-tooltip { display: none; }   /* the label of a butt
 .review-ask__close:focus-visible { outline: 2px solid var(--color-accent-primary); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .review-ask { animation: none; } }
 @media (max-width: 900px) { .review-ask { bottom: 84px; } }
+/* An update is ready, and what is new (components/Notices) */
+.notice {
+  position: fixed; z-index: 90; bottom: 28px; max-width: calc(100vw - 32px); border: 1px solid var(--color-border-hover); border-radius: var(--radius-lg);
+  background: var(--popover-bg); box-shadow: var(--shadow-float); color: var(--color-text-primary); font: 500 var(--text-sm)/1.45 var(--font-body); animation: review-in 260ms var(--ease-out);
+}
+.notice svg { flex: none; color: var(--color-accent-primary); }
+.notice .btn { flex: none; }
+.notice--update { left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; width: max-content; padding: 12px 12px 12px 20px; }
+.notice--update p { margin: 0; color: var(--color-text-secondary); }
+.notice--update strong { font-weight: 650; color: var(--color-text-primary); }
+.notice--update .review-ask__close svg { color: inherit; }
+.notice--news { right: 28px; bottom: 92px; width: 304px; padding: 18px 18px 16px; }
+.notice--news h2 { margin: 0 0 12px; font-size: var(--text-base); font-weight: 650; }
+.notice--news ul { display: grid; gap: 10px; margin: 0 0 16px; padding: 0; list-style: none; }
+.notice--news li { display: flex; align-items: center; gap: 12px; }
+.notice__row { display: flex; justify-content: flex-end; gap: 8px; }
+.news-list { display: grid; gap: 18px; margin: 0; padding: 0; list-style: none; }
+.news-list li { display: flex; gap: 14px; }
+.news-list svg { flex: none; margin-top: 1px; color: var(--color-accent-primary); }
+.news-list h4 { margin: 0 0 2px; color: var(--color-text-primary); font-size: var(--text-sm); font-weight: 650; }
+.news-list p { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--color-text-secondary); }
+@media (prefers-reduced-motion: reduce) { .notice { animation: none; } }
+@media (max-width: 900px) { .notice { bottom: 84px; } }
+@media (max-width: 480px) { .notice--news { right: 16px; } .notice--update > svg { display: none; } }
 .top-links[hidden] { display: none; }
 .top-link { text-decoration: none; }
 .header-bar .top-link-add { border: 1px dashed var(--color-border-hover); flex: none; }

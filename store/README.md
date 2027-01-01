@@ -12,7 +12,7 @@ store/
     promo-small-440x280.png      small promo tile
     promo-marquee-1400x560.png   marquee promo tile
     screenshots/01…05 (1280×800)
-  startnook-1.94.0.zip   ← the package to upload (built from dist/, not committed)
+  startnook-1.95.0.zip   ← the package to upload (built from dist/, not committed)
 website/                 ← static site for startnook.extention.in
   index.html  privacy.html  terms.html  refund.html  support.html  style.css  assets/
 ```
@@ -40,7 +40,7 @@ The site is plain static files, so any host works (Cloudflare Pages, Netlify, Gi
 npm run build
 ```
 
-Then zip the **contents** of `dist/` (not the `dist` folder itself). `store/startnook-1.94.0.zip` is already built from the current code; rebuild it after any change:
+Then zip the **contents** of `dist/` (not the `dist` folder itself). `store/startnook-1.95.0.zip` is already built from the current code; rebuild it after any change:
 
 ```powershell
 Compress-Archive -Path dist/* -DestinationPath store/startnook-<version>.zip -Force
@@ -83,6 +83,8 @@ These are the points most likely to cause a rejection or a policy question. I al
 
 * Store item: https://chromewebstore.google.com/detail/oacblkmnpkpfkpnceieoajibabgookip (the website's "Add to Chrome" button points there).
 * Updates: bump the version, `npm run build`, zip, upload as a new package, resubmit. Updates that add permissions are re-reviewed and disable the extension for users until they approve, so avoid new permissions. Version 1.75 adds `search` and `offscreen` (Chrome shows no warning for either) and drops two website permissions; fill in their texts from `privacy-practices.md`.
+* **Telling people what is new:** since 1.95 a card on the home screen names the news once after an update (`src/modules/news.ts`). For a release with something people will notice, put its news first there and set `version` to that release. For small fixes change nothing, and nobody is told anything. Settings → Help → What’s new always shows the list.
+* **Update now:** Chrome holds a new version back while a Startnook tab is open. Since 1.95 the home screen then offers it, and one click installs it.
 
 ## The name
 

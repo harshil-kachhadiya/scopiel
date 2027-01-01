@@ -36,6 +36,7 @@ export interface Prefs {
   gmailAccount:   number            // which signed-in Google account Gmail opens (0 = first)
   worldClocks:    string[]          // cities whose time stands under the clock ('' = none), see modules/worldClocks.ts
   reviewAsked:    boolean           // the question for a store review was shown: never again
+  newsSeen:       string            // the last version whose news was told ('' = none), see modules/news.ts
   ageOn:          boolean           // show the age countdown on the home screen
   birthDate:      string            // YYYY-MM-DD, '' = not set (synced with the other settings)
   targetAge:      number            // the birthday to count down to
@@ -68,6 +69,7 @@ const DEFAULTS: Omit<Prefs, 'engineMenu'> = {
   gmailAccount: 0,
   worldClocks: [],
   reviewAsked: false,
+  newsSeen: '',
   ageOn: false,
   birthDate: '',
   targetAge: 30,
@@ -101,7 +103,8 @@ export const userPrefs = {
   /** Everything back to normal. Returns the way back. */
   reset(): () => void {
     const before = storageManager.get<Partial<Prefs>>(KEY), menu = getEngineMenuStyle()
-    if (before?.reviewAsked) storageManager.set(KEY, { reviewAsked: true })     // not a setting: do not ask again
+    const { reviewAsked, newsSeen } = before ?? {}                              // not settings: do not ask or tell again
+    if (reviewAsked || newsSeen) storageManager.set(KEY, { ...(reviewAsked ? { reviewAsked } : {}), ...(newsSeen ? { newsSeen } : {}) })
     else storageManager.remove(KEY)
     setEngineMenuStyle('list')
     window.dispatchEvent(new CustomEvent('scopiel:prefs-changed', { detail: { key: '*', value: null } }))
